@@ -1,9 +1,0 @@
-UNIVERSO CHAT 3D — correção de rolagem e avatar
-
-Substitua somente os arquivos correspondentes no repositório:
-- app.js
-- avatar3d.js
-- perfil-info.css
-
-Mantenha os caminhos/pastas usados atualmente pelo projeto. Faça commit e publique o deploy.
-Este pacote contém apenas os três arquivos alterados, não o projeto completo.
