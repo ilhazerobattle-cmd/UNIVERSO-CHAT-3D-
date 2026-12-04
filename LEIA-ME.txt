@@ -1,0 +1,7 @@
+UNIVERSO CHAT 3D — correção de rolagem e avatar no perfil
+
+Substitua somente app.js, avatar3d.js e perfil-info.css pelos arquivos deste pacote.
+
+Mudanças: trava a rolagem da página de fundo enquanto o perfil está aberto e restaura a posição ao fechar; enquadra o avatar considerando largura e altura do espaço 3D para evitar cortes em telas estreitas; desativa âncora automática de rolagem no perfil.
+
+Este pacote contém somente os três arquivos alterados, não o projeto completo. Teste no navegador após publicar.
