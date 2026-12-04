@@ -1,0 +1,495 @@
+// Pets 3D de carne e osso: animais sólidos, opacos, em pé no chão, ao lado do personagem.
+// Cada pet é um THREE.Group com os pés em y = 0. userData.update(elapsed) faz a animação de respiração e cauda.
+import * as THREE from '/vendor/three/build/three.module.js';
+
+const skin = (color, rough = 0.62) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.02 });
+const dark = () => new THREE.MeshStandardMaterial({ color: 0x14110f, roughness: 0.4 });
+const eyeWhite = () => new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+const glow = (color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.9, roughness: 0.4 });
+const bone = () => new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.85 });
+
+function part(geo, material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const ball = (r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => part(new THREE.SphereGeometry(r, 20, 14), mat, x, y, z, sx, sy, sz);
+
+// Perna com articulação no topo: o pivô fica na anca e a pata desce até o chão.
+function leg(length, radius, mat, x, y, z) {
+  const g = new THREE.Group();
+  const seg = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 6, 12), mat);
+  seg.position.y = -(length / 2 + radius); seg.castShadow = true;
+  const paw = ball(radius * 1.25, dark(), 0, -(length + radius * 2) + radius * 0.4, radius * 0.3, 1.2, 0.6, 1.5);
+  g.add(seg, paw);
+  g.position.set(x, y, z);
+  return g;
+}
+
+function eyes(group, x, y, zSpread, r = 0.035) {
+  for (const s of [-1, 1]) {
+    group.add(ball(r * 1.3, eyeWhite(), x, y, s * zSpread));
+    group.add(ball(r, dark(), x + r * 0.7, y, s * zSpread));
+  }
+}
+
+// ---------- Quadrúpedes: lobo, cão, gato, coelho, raposa, panda, unicórnio, dragão ----------
+function quadruped(o) {
+  const root = new THREE.Group();
+  const legLen = o.legLen ?? 0.2, legR = o.legR ?? 0.055;
+  const hipY = legLen + legR * 2 + 0.01;
+  const bodyY = hipY + 0.12, bodyScale = o.bodyScale ?? 1;
+  const bodyMat = skin(o.body), bellyMat = skin(o.belly ?? o.body);
+
+  const torso = ball(0.25 * bodyScale, bodyMat, 0, bodyY, 0, 1.25, 0.82, 0.9);
+  const belly = ball(0.2 * bodyScale, bellyMat, 0.02, bodyY - 0.06, 0, 1.15, 0.6, 0.8);
+  root.add(torso, belly);
+  if (o.stripes) for (let i = 0; i < 5; i++) root.add(ball(0.05, dark(), 0.18 - i * 0.1, bodyY + 0.02, 0.22, 0.5, 1.6, 0.25));
+  if (o.cracks) for (let i = 0; i < 7; i++) root.add(part(new THREE.CapsuleGeometry(0.012, 0.12, 4, 6), glow(o.cracks), 0.2 - i * 0.07, bodyY + (i % 2 ? 0.06 : -0.04), (i % 2 ? 0.2 : -0.2), 1, 1, 1).rotateZ(i * 0.6));
+
+  const legColor = o.legs ?? o.body;
+  const legsArr = [];
+  // trote diagonal: frente direita e traseira esquerda andam juntas
+  for (const [x, z, ph] of [[0.18, 0.13, 0], [0.18, -0.13, Math.PI], [-0.18, 0.13, Math.PI], [-0.18, -0.13, 0]]) {
+    const L = taperLeg(legLen + legR * 1.4, legR, legR * 0.6, skin(legColor), x, hipY, z); L.userData.phase = ph; root.add(L); legsArr.push(L);
+  }
+
+  // Cabeça e focinho
+  const headY = bodyY + 0.2 * bodyScale, headX = 0.34 * bodyScale;
+  const head = new THREE.Group(); head.position.set(headX, headY, 0);
+  if (o.maneBall) head.add(ball(0.24, skin(o.maneBall, 0.9), -0.05, 0.0, 0, 1, 1, 0.95));
+  head.add(ball(0.17 * (o.headScale ?? 1), bodyMat, 0, 0, 0));
+  const snoutLen = o.snout ?? 0.1;
+  const sLen = 0.06 + snoutLen * 1.4;   // focinho cônico: mais largo na base, mais fino na ponta
+  const snoutMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.036, sLen, 14), bellyMat);
+  snoutMesh.rotation.z = Math.PI / 2; snoutMesh.position.set(0.08 + sLen / 2, -0.025, 0); snoutMesh.castShadow = true;
+  head.add(snoutMesh);
+  head.add(ball(0.03, dark(), 0.08 + sLen, -0.01, 0, 1.1, 0.9, 1)); // nariz
+  if (o.mask) head.add(ball(0.15, dark(), 0.02, 0.02, 0, 1, 0.8, 1.05));
+  eyes(head, 0.12, 0.05, 0.075, o.eyeR ?? 0.032);
+
+  // Orelhas
+  const earMat = skin(o.ear ?? o.body);
+  const earLen = o.earLen ?? 0.09, earGeo = new THREE.ConeGeometry(0.05, earLen, 10);
+  if (o.longEars) {
+    for (const s of [-1, 1]) {
+      const e = part(new THREE.CapsuleGeometry(0.035, 0.22, 6, 10), earMat, -0.02, 0.22, s * 0.06);
+      e.rotation.z = -0.12; head.add(e);
+    }
+  } else {
+    for (const s of [-1, 1]) head.add(part(earGeo, earMat, -0.04, 0.17, s * 0.09));
+  }
+
+  // Crina (cavalos): cones de chama ou de cristal ao longo do pescoço
+  if (o.mane) for (let i = 0; i < 4; i++) head.add(part(new THREE.ConeGeometry(0.03, 0.1, 8), skin(o.mane, 0.4), -0.04 - i * 0.04, 0.14 - i * 0.03, 0).rotateZ(0.3 + i * 0.1));
+  // Chifre (unicórnio) ou crista/chifres (dragão)
+  if (o.horn) head.add(part(new THREE.ConeGeometry(0.035, 0.26, 12), skin(o.horn, 0.3), 0.12, 0.25, 0));
+  if (o.horns) for (const s of [-1, 1]) head.add(part(new THREE.ConeGeometry(0.035, 0.16, 10), bone(), -0.02, 0.2, s * 0.09));
+
+  root.add(head);
+
+  // Cauda: pivô na base para a animação
+  const tail = new THREE.Group(); tail.position.set(-0.3 * bodyScale, bodyY + 0.05, 0);
+  const tailLen = o.tailLen ?? 0.22, tailR = o.tailR ?? 0.04;
+  const tailMesh = part(new THREE.CapsuleGeometry(tailR, tailLen, 6, 10), skin(o.tail ?? o.body), -tailLen / 2, 0.04, 0);
+  tailMesh.rotation.z = o.tailUp ? 0.9 : 0.35;
+  tail.add(tailMesh);
+  if (o.tipColor) tail.add(ball(tailR * 1.25, skin(o.tipColor), -tailLen * 0.85, 0.12, 0));
+  root.add(tail);
+
+  // Asas de dragão
+  if (o.wings) {
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.42, 3), skin(o.wings, 0.5));
+      wing.geometry.translate(0, -0.21, 0);
+      wing.position.set(-0.05, bodyY + 0.14, s * 0.18);
+      wing.rotation.set(s * 0.35, 0, s * 1.5);
+      wing.castShadow = true; root.add(wing);
+    }
+  }
+
+  root.userData.update = (t, dt = 0, walk = 0) => {
+    root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
+    const ph = root.userData.stride;
+    for (const L of legsArr) L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk;
+    root.position.y = Math.abs(Math.sin(ph)) * 0.02 * walk; // quique de cada passada
+    tail.rotation.y = Math.sin(t * 3.2 + ph * 0.5) * (0.35 + 0.25 * walk);
+    torso.scale.y = 0.82 + Math.sin(t * 2.2) * 0.02;
+  };
+  return root;
+}
+
+// ---------- Aves: pavão, pinguim, coruja ----------
+function bird(o) {
+  const root = new THREE.Group();
+  if (o.kind === 'penguin') {
+    const body = ball(0.22, skin(0x111827), 0, 0.3, 0, 0.9, 1.35, 0.85);
+    const belly = ball(0.16, skin(0xf8fafc), 0.05, 0.28, 0, 0.7, 1.2, 0.7);
+    const head = ball(0.14, skin(0x111827), 0, 0.56, 0);
+    const beak = part(new THREE.ConeGeometry(0.035, 0.1, 10), skin(0xf59e0b, 0.4), 0.14, 0.54, 0);
+    beak.rotation.z = -Math.PI / 2;
+    root.add(body, belly, head, beak);
+    eyes(root, 0.1, 0.58, 0.06, 0.02);
+    for (const s of [-1, 1]) {
+      const flip = ball(0.05, skin(0x111827), 0, 0.3, s * 0.2, 0.5, 1.8, 0.8);
+      flip.rotation.z = s * 0.3; root.add(flip);
+      const foot = ball(0.06, skin(0xf59e0b, 0.4), 0.05, 0.02, s * 0.1, 1.8, 0.4, 1.2);
+      root.add(foot);
+    }
+    root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; root.position.y = Math.abs(Math.sin(root.userData.stride)) * 0.025 * walk; };
+    return root;
+  }
+  if (o.kind === 'owl') {
+    const body = ball(0.22, skin(0x78350f), 0, 0.3, 0, 1, 1.25, 0.9);
+    const chest = ball(0.15, skin(0xd6a46a), 0.07, 0.27, 0, 0.8, 1.1, 0.7);
+    const head = ball(0.18, skin(0x92400e), 0, 0.58, 0);
+    for (const s of [-1, 1]) {
+      root.add(part(new THREE.ConeGeometry(0.045, 0.14, 10), skin(0x78350f), -0.02, 0.76, s * 0.09));
+      root.add(ball(0.075, eyeWhite(), 0.12, 0.6, s * 0.07));
+      root.add(ball(0.04, dark(), 0.16, 0.6, s * 0.07));
+      root.add(part(new THREE.ConeGeometry(0.03, 0.06, 8), skin(0xf59e0b), 0.17, 0.54, 0, 1, 1, 1).rotateZ(-Math.PI / 2));
+      const foot = ball(0.05, skin(0xf59e0b), 0.03, 0.03, s * 0.09, 1.4, 0.5, 1.2);
+      root.add(foot);
+    }
+    root.add(body, chest, head);
+    root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; root.position.y = Math.abs(Math.sin(root.userData.stride)) * 0.02 * walk; head.rotation.y = Math.sin(t * 0.9) * 0.25; };
+    return root;
+  }
+  // pavão
+  const body = ball(0.16, skin(0x0e7490), 0, 0.42, 0, 1.2, 1, 0.9);
+  const neck = part(new THREE.CapsuleGeometry(0.035, 0.12, 6, 10), skin(0x0891b2), 0.1, 0.62, 0); neck.rotation.z = -0.4;
+  const head = ball(0.07, skin(0x0891b2), 0.18, 0.74, 0);
+  root.add(body, neck, head);
+  root.add(part(new THREE.ConeGeometry(0.03, 0.08, 8), skin(0xf59e0b), 0.25, 0.73, 0).rotateZ(-Math.PI / 2));
+  eyes(root, 0.2, 0.76, 0.03, 0.012);
+  for (const s of [-1, 1]) root.add(leg(0.2, 0.02, skin(0xf59e0b), 0, 0.3, s * 0.06).translateX(0));
+  // cauda em leque, com "olhos" de pena
+  const fan = new THREE.Group(); fan.position.set(-0.14, 0.5, 0);
+  const colors = [0x16a34a, 0x0d9488, 0x2563eb, 0x7c3aed, 0x0891b2];
+  for (let i = 0; i < 9; i++) {
+    const a = -1.1 + i * 0.275;
+    const feather = ball(0.04, skin(colors[i % colors.length]), -Math.cos(a) * 0.25, 0.24 + Math.sin(a) * 0.25, 0, 0.6, 2.4, 0.5);
+    feather.rotation.z = a * -0.5;
+    const eye = ball(0.02, skin(0xfbbf24), -Math.cos(a) * 0.25, 0.24 + Math.sin(a) * 0.25 + 0.03, 0.005, 1, 1, 0.5);
+    fan.add(feather, eye);
+  }
+  root.add(fan);
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; root.position.y = Math.abs(Math.sin(root.userData.stride)) * 0.025 * walk; fan.rotation.z = Math.sin(t * 1.4) * 0.05; };
+  return root;
+}
+
+
+function phoenix() {
+  const root = new THREE.Group();
+  const body = ball(0.19, skin(0xc4b5fd, 0.5), 0, 0.42, 0, 1, 1.1, 0.9);
+  const chest = ball(0.14, skin(0xf0abfc, 0.5), 0.06, 0.38, 0, 0.9, 1.1, 0.8);
+  const head = ball(0.12, skin(0xc4b5fd, 0.5), 0.1, 0.6, 0);
+  root.add(body, chest, head);
+  eyes(root, 0.2, 0.63, 0.05, 0.02);
+  root.add(part(new THREE.ConeGeometry(0.02, 0.06, 6), skin(0xfbbf24, 0.3), 0.22, 0.58, 0).rotateZ(-Math.PI / 2));
+  // coroa de estrelas
+  for (let i = 0; i < 3; i++) root.add(part(new THREE.OctahedronGeometry(0.03, 0), glow(0xfde68a), 0.06 + i * 0.04, 0.78 + (i === 1 ? 0.03 : 0), 0));
+  const wings = [];
+  for (const s2 of [-1, 1]) {
+    const w = new THREE.Group(); w.position.set(-0.02, 0.5, s2 * 0.14); w.rotation.z = -0.2 * s2 ; root.add(w); wings.push(w);
+    for (let k = 0; k < 6; k++) {
+      const f = ball(0.06 - k * 0.004, skin(k % 2 ? 0x7c3aed : 0xf9a8d4, 0.4), -k * 0.07, 0.04 + k * 0.03, 0, 2.4, 0.5, 0.5);
+      f.rotation.z = 0.1 * k; w.add(f);
+      w.add(ball(0.012, glow(0xfff7ed), -k * 0.07, 0.04 + k * 0.03, s2 * 0.01));
+    }
+  }
+  // cauda longa em penas
+  const tail = new THREE.Group(); tail.position.set(-0.14, 0.36, 0); root.add(tail);
+  for (let i = 0; i < 4; i++) tail.add(ball(0.035, skin(i % 2 ? 0xf472b6 : 0xa78bfa, 0.4), -0.04 - i * 0.03, -0.12 - i * 0.04, (i - 1.5) * 0.05, 0.6, 2.6, 0.5));
+  for (const s2 of [-1, 1]) root.add(leg(0.14, 0.015, skin(0xfbbf24, 0.3), 0, 0.3, s2 * 0.05));
+  root.userData.update = (t, dt = 0, walk = 0) => {
+    root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
+    root.position.y = Math.abs(Math.sin(root.userData.stride)) * 0.02 * walk + Math.sin(t * 2) * 0.005;
+    wings.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * (-0.2 + Math.sin(t * 2.5) * 0.12); });
+    tail.rotation.y = Math.sin(t * 2.0) * 0.12;
+  };
+  return root;
+}
+
+// ---------- Kraken: manto roxo com oito tentáculos reais no chão ----------
+function kraken() {
+  const root = new THREE.Group();
+  const mantle = ball(0.2, skin(0x6d28d9), 0, 0.3, 0, 1, 1.15, 0.95);
+  root.add(mantle, ball(0.16, skin(0x7c3aed), 0, 0.2, 0, 1, 0.6, 1));
+  eyes(root, 0.12, 0.34, 0.08, 0.04);
+  const arms = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const arm = new THREE.Group(); arm.position.set(Math.cos(a) * 0.14, 0.12, Math.sin(a) * 0.14); arm.rotation.y = -a;
+    for (let k = 0; k < 4; k++) {
+      const r = 0.05 - k * 0.009;
+      const seg = ball(r, skin(0x8b5cf6, 0.5), 0.08 + k * 0.07, -0.02 - k * 0.018 + Math.sin(k) * 0.01, 0, 1.2, 1, 1);
+      arm.add(seg);
+    }
+    root.add(arm); arms.push(arm);
+  }
+  root.userData.update = (t) => arms.forEach((arm, i) => { arm.rotation.z = Math.sin(t * 1.5 + i) * 0.08; });
+  return root;
+}
+
+// ---------- Alien cristalino: humanoide, cabeça grande e olhos pretos ----------
+function alien() {
+  const root = new THREE.Group();
+  const skinMat = skin(0x22d3ee, 0.4);
+  const torso = ball(0.13, skinMat, 0, 0.3, 0, 1, 1.3, 0.8);
+  const head = ball(0.2, skinMat, 0, 0.6, 0, 1, 1.05, 1);
+  root.add(torso, head);
+  const legsA = [];
+  for (const s of [-1, 1]) {
+    head.add(ball(0.09, dark(), 0.15, -0.02, s * 0.075, 0.6, 1.4, 0.9));
+    const L = leg(0.2, 0.03, skinMat, 0, 0.25, s * 0.07); L.userData.phase = s > 0 ? Math.PI : 0; root.add(L); legsA.push(L);
+    const arm = leg(0.18, 0.025, skinMat, 0, 0.46, s * 0.15); arm.rotation.x = s * 0.2; root.add(arm);
+  }
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsA.forEach((L) => { L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); head.rotation.z = Math.sin(t * 1.3) * 0.05; };
+  return root;
+}
+
+// ---------- Rex nebuloso: dinossauro bípede, cauda longa e dentes ----------
+function rex() {
+  const root = new THREE.Group();
+  const mat = skin(0x4d7c0f, 0.7);
+  const torso = new THREE.Group(); torso.position.set(0, 0.36, 0); torso.rotation.z = -0.35;
+  torso.add(ball(0.2, mat, 0, 0, 0, 1.4, 0.9, 0.9));
+  const head = new THREE.Group(); head.position.set(0.22, 0.2, 0); torso.add(head);
+  head.add(ball(0.16, mat, 0, 0, 0, 1.3, 0.85, 0.85));
+  head.add(ball(0.09, skin(0x65a30d), 0.18, -0.03, 0, 1.8, 0.7, 0.8));
+  for (const s of [-1, 1]) {
+    head.add(ball(0.03, eyeWhite(), 0.1, 0.05, s * 0.09)); head.add(ball(0.018, dark(), 0.115, 0.05, s * 0.09));
+    head.add(part(new THREE.ConeGeometry(0.015, 0.035, 6), bone(), 0.24, -0.06, s * 0.04).rotateZ(Math.PI));
+  }
+  root.add(torso);
+  const legsR = [];
+  for (const s of [-1, 1]) {
+    const L = leg(0.22, 0.045, mat, 0, 0.34, s * 0.11); L.userData.phase = s > 0 ? Math.PI : 0; root.add(L); legsR.push(L);
+    const arm = leg(0.09, 0.02, mat, 0.2, 0.42, s * 0.1); arm.rotation.z = -0.5; root.add(arm);
+  }
+  const tail = new THREE.Group(); tail.position.set(-0.12, 0.36, 0); root.add(tail);
+  tail.add(part(new THREE.CapsuleGeometry(0.05, 0.3, 6, 10), mat, -0.16, -0.02, 0).rotateZ(1.3));
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsR.forEach((L) => { L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); tail.rotation.y = Math.sin(t * 2.4) * 0.12; head.rotation.z = Math.sin(t * 1.1) * 0.03; };
+  return root;
+}
+
+
+// ---------- Duendinho Pelúcia (original, inspirado em bonecos de pelúcia com dentinhos) ----------
+function plush() {
+  const root = new THREE.Group();
+  const fur = skin(0xf5d0fe, 0.95), inner = skin(0xfce7f3, 0.9);
+  const body = ball(0.19, fur, 0, 0.3, 0, 1, 1.05, 0.95);
+  const head = new THREE.Group(); head.position.set(0, 0.58, 0); root.add(head);
+  head.add(ball(0.22, fur, 0, 0, 0, 1.05, 0.95, 1));
+  for (const s of [-1, 1]) {
+    head.add(part(new THREE.ConeGeometry(0.1, 0.3, 4), fur, -0.02, 0.28, s * 0.16).rotateZ(s * 0.2));
+    head.add(part(new THREE.ConeGeometry(0.1, 0.16, 4), inner, -0.02, 0.2, s * 0.12).rotateZ(s * 0.2));
+    head.add(ball(0.09, eyeWhite(), 0.17, 0.04, s * 0.09, 0.8, 1.2, 0.8));
+    head.add(ball(0.055, dark(), 0.2, 0.03, s * 0.09, 0.8, 1.2, 0.8));
+    head.add(part(new THREE.ConeGeometry(0.02, 0.07, 6), bone(), 0.2, -0.1, s * 0.05).rotateZ(Math.PI));
+    head.add(part(new THREE.ConeGeometry(0.018, 0.06, 6), bone(), 0.19, -0.1, -s * 0.03).rotateZ(Math.PI));
+  }
+  head.add(ball(0.055, dark(), 0.23, -0.02, 0, 1, 0.8, 1.6));
+  head.add(ball(0.12, inner, 0.14, -0.08, 0, 1.2, 0.55, 1.2)); // queixo/boca
+  const legsP = [];
+  for (const s of [-1, 1]) {
+    const L = leg(0.14, 0.05, fur, 0, 0.12, s * 0.1); L.userData.phase = s > 0 ? Math.PI : 0; root.add(L); legsP.push(L);
+    root.add(ball(0.06, fur, 0.02, 0.12, s * 0.14 + 0, 1, 1, 0.9));
+  }
+  root.add(body);
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsP.forEach((L) => { L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); head.rotation.z = Math.sin(t * 1.6) * 0.06; body.scale.y = 1.05 + Math.sin(t * 2.4) * 0.02; };
+  return root;
+}
+
+
+// ---------- Bichos de fogo e gelo (lobos, cavalo e dragões): proporções de animal, pelagem natural ----------
+// O corpo é sólido e opaco. O brilho fica só nas brasas, no gelo e nos olhos.
+const accentMat = (color, k = 0.25) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.5 });
+
+// Perna que afina do quadril até a pata. O pivô fica no topo (quadril) e a pata toca o chão em y = 0.
+function taperLeg(len, rTop, rBot, mat, x, y, z) {
+  const g = new THREE.Group();
+  const seg = new THREE.Mesh(new THREE.CylinderGeometry(rBot, rTop, len, 12), mat);
+  seg.position.y = -len / 2; seg.castShadow = true;
+  const knee = ball(rTop * 1.02, mat, 0, -len * 0.02, 0);
+  const paw = part(new THREE.SphereGeometry(rBot * 1.35, 14, 10), dark(), 0.025, -(len + rTop * 0.15), rBot * 0.25, 1.2, 0.55, 1.5);
+  g.add(seg, knee, paw);
+  g.position.set(x, y, z);
+  return g;
+}
+
+function beast(o) {
+  const root = new THREE.Group();
+  const S = o.size ?? 1, hs = o.headSize ?? 1, bl = o.bodyLen ?? 1;
+  const legLen = o.legLen * S, legR = o.legR * S;
+  const pivotY = legLen + legR * 0.6;           // quadril e ombro, com a pata encostando no chão
+  const bodyY = pivotY + 0.1 * S;
+  const coat = skin(o.coat, o.rough ?? 0.78);
+  const under = skin(o.under ?? o.coat, 0.85);
+  const legMat = skin(o.legs ?? o.coat, 0.8);
+  const acc = accentMat(o.accent, o.accentGlow ?? 0.25);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: o.eye, emissive: o.eye, emissiveIntensity: 0.35, roughness: 0.2 });
+  const spikeMat = o.spikeMat === 'coat' ? coat : acc;
+
+  // Tronco: garupa e peito em elipsoides; barriga mais clara por baixo
+  root.add(ball(0.22 * S, coat, -0.06 * S, bodyY, 0, 1.35 * bl, 0.86, 0.95));
+  root.add(ball(0.2 * S, coat, 0.12 * S, bodyY + 0.02 * S, 0, 1.1 * bl, 0.95, 1));
+  root.add(ball(0.15 * S, under, 0.02 * S, bodyY - 0.08 * S, 0, 1.45 * bl, 0.7, 0.9));
+
+  // Pescoço inclinado e cabeça na ponta dele
+  const nl = 0.14 * S * (o.neckLen ?? 1), tilt = o.neck ?? 0.5, nh = nl / 2 + 0.085 * S;
+  const neck = part(new THREE.CapsuleGeometry(0.085 * S, nl, 6, 12), coat, 0.22 * S, bodyY + 0.14 * S, 0);
+  neck.rotation.z = -tilt; root.add(neck);
+  const head = new THREE.Group();
+  head.position.set(0.22 * S + Math.sin(tilt) * (nh + 0.04 * S), bodyY + 0.14 * S + Math.cos(tilt) * (nh + 0.04 * S), 0);
+  root.add(head);
+
+  head.add(ball(0.13 * S * hs, coat, 0, 0, 0, 1.15, 0.98, 0.92)); // crânio
+  const sl = (o.snout ?? 0.16) * S * hs;                          // focinho: cone afinado
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.056 * S * hs, 0.034 * S * hs, sl, 14), coat);
+  snout.rotation.z = Math.PI / 2; snout.position.set(0.1 * S * hs + sl / 2, -0.012 * S * hs, 0); snout.castShadow = true;
+  head.add(snout);
+  head.add(ball(0.026 * S * hs, dark(), 0.1 * S * hs + sl, -0.008 * S * hs, 0, 1.2, 0.9, 1)); // focinho/nariz
+  for (const s of [-1, 1]) {
+    head.add(ball(0.024 * S * hs, eyeWhite(), 0.085 * S * hs, 0.035 * S * hs, s * 0.07 * S * hs, 1.25, 0.7, 1));
+    head.add(ball(0.016 * S * hs, eyeMat, 0.095 * S * hs, 0.035 * S * hs, s * 0.07 * S * hs));
+    head.add(ball(0.008 * S * hs, dark(), 0.104 * S * hs, 0.035 * S * hs, s * 0.07 * S * hs));
+    const ear = part(new THREE.ConeGeometry(0.045 * S * hs, (o.earLen ?? 0.1) * S, 10), coat, -0.03 * S * hs, 0.13 * S * hs, s * 0.07 * S * hs);
+    ear.rotation.z = -0.25; ear.rotation.x = s * 0.2; head.add(ear);
+  }
+  if (o.horns) for (const s of [-1, 1]) {
+    const h = part(new THREE.ConeGeometry(0.024 * S * hs, 0.16 * S * hs, 10), o.hornMat === 'accent' ? acc : bone(), -0.02 * S * hs, 0.15 * S * hs, s * 0.05 * S * hs);
+    h.rotation.z = -0.55; head.add(h);
+  }
+
+  // Crina, cristas ou espinhos ao longo do pescoço e das costas
+  if (o.spikes) for (let i = 0; i < o.spikes; i++) {
+    const t = i / Math.max(1, o.spikes - 1);
+    const sp = part(new THREE.ConeGeometry(0.03 * S, 0.1 * S * (1 - t * 0.35), 6), spikeMat, 0.16 * S - t * 0.4 * S, bodyY + 0.2 * S - t * 0.05 * S, 0);
+    sp.rotation.z = -0.35; root.add(sp);
+  }
+
+  // Pernas: quatro patas que afinam e andam em trote diagonal
+  const legs = [];
+  for (const [x, z, ph] of [[0.2 * S, 0.1 * S, 0], [0.2 * S, -0.1 * S, Math.PI], [-0.18 * S, 0.1 * S, Math.PI], [-0.18 * S, -0.1 * S, 0]]) {
+    const L = taperLeg(legLen, legR, legR * 0.6, legMat, x, pivotY, z);
+    L.userData.phase = ph; root.add(L); legs.push(L);
+  }
+
+  // Cauda: afina até a ponta, que pode ter brasa ou gelo
+  const tail = new THREE.Group(); tail.position.set(-0.27 * S, bodyY + 0.04 * S, 0); root.add(tail);
+  const tl = (o.tailLen ?? 0.25) * S, lift = o.tailLift ?? 0.6;
+  const tm = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * S, 0.05 * S, tl, 12), coat);
+  tm.rotation.z = Math.PI / 2 - lift; tm.position.set(-Math.cos(lift) * tl / 2, Math.sin(lift) * tl / 2, 0); tm.castShadow = true;
+  tail.add(tm);
+  if (o.tipMat) tail.add(ball(0.03 * S, o.tipMat === 'accent' ? acc : coat, -Math.cos(lift) * tl, Math.sin(lift) * tl, 0));
+
+  // Asas de dragão: membrana opaca com bordas irregulares
+  const wings = [];
+  if (o.wings) {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0); shape.lineTo(0.1, 0.62);
+    shape.quadraticCurveTo(0.3, 0.42, 0.55, 0.5);
+    shape.quadraticCurveTo(0.42, 0.22, 0.62, 0.08);
+    shape.quadraticCurveTo(0.42, -0.02, 0.46, -0.16);
+    shape.quadraticCurveTo(0.24, -0.06, 0, 0);
+    const wingMat = new THREE.MeshStandardMaterial({ color: o.wings, roughness: 0.6, side: THREE.DoubleSide });
+    for (const s of [-1, 1]) {
+      const w = new THREE.Group();
+      w.position.set(-0.02 * S, bodyY + 0.16 * S, s * 0.14 * S);
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), wingMat);
+      mesh.rotation.x = s * Math.PI / 2;     // a asa abre para o lado, deitada
+      mesh.scale.set(-S * 0.85, S * 0.85, S * 0.85); // espelha: a ponta da asa vai para trás
+      mesh.castShadow = true;
+      w.add(mesh); root.add(w); wings.push(w);
+    }
+  }
+
+  root.userData.update = (t, dt = 0, walk = 0) => {
+    root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
+    const ph = root.userData.stride;
+    for (const L of legs) L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk;
+    root.position.y = Math.abs(Math.sin(ph)) * 0.02 * walk;
+    tail.rotation.y = Math.sin(t * 3.2 + ph * 0.5) * (0.3 + 0.2 * walk);
+    head.rotation.z = Math.sin(t * 1.2) * 0.04;
+    wings.forEach((w, i) => { w.rotation.x = Math.sin(t * 2.2 + i * Math.PI) * 0.12; });
+  };
+  return root;
+}
+
+const SPECIES = {
+  '🐺': () => quadruped({ body: 0x64748b, belly: 0xe2e8f0, ear: 0x475569, tailUp: true, tailLen: 0.26, snout: 0.12 }),
+  '🐕': () => quadruped({ body: 0xd97706, belly: 0xfef3c7, bodyScale: 0.78, legLen: 0.11, legR: 0.045, headScale: 1.1, longEars: false, earLen: 0.1, tailLen: 0.12, tailR: 0.035, tailUp: true }),
+  '🐶': () => quadruped({ body: 0x92400e, belly: 0xfde68a, bodyScale: 0.9, legLen: 0.16, legR: 0.05, longEars: true }),
+  '🐱': () => quadruped({ body: 0xf97316, belly: 0xffedd5, bodyScale: 0.85, legLen: 0.16, legR: 0.045, tailLen: 0.3, tailR: 0.028, tailUp: true, earLen: 0.1 }),
+  '🐰': () => quadruped({ body: 0xf8fafc, belly: 0xffffff, bodyScale: 0.9, legLen: 0.12, legR: 0.04, longEars: true, tailLen: 0.05, tailR: 0.05, tail: 0xffffff, headScale: 1.05 }),
+  '🦊': () => quadruped({ body: 0xea580c, belly: 0xfff7ed, ear: 0x9a3412, earLen: 0.12, tailLen: 0.34, tailR: 0.06, tailUp: false, tipColor: 0xf8fafc, snout: 0.16 }),
+  '🐼': () => quadruped({ body: 0xf8fafc, belly: 0xffffff, legs: 0x111827, ear: 0x111827, mask: true, bodyScale: 1.1, legLen: 0.16, legR: 0.06, tailLen: 0.06, tailR: 0.05, tail: 0x111827 }),
+  '🦄': () => quadruped({ body: 0xf5f3ff, belly: 0xffffff, legs: 0xe9d5ff, horn: 0xfacc15, tailUp: true, tailLen: 0.3, tail: 0xc084fc, bodyScale: 1.05 }),
+  '🐺❄️': () => beast({ coat: 0xcbd5e1, under: 0xf1f5f9, accent: 0xbae6fd, accentGlow: 0.12, spikeMat: 'accent', spikes: 4, eye: 0x7dd3fc, legLen: 0.2, legR: 0.045, snout: 0.17, earLen: 0.1, tailLen: 0.28, tailLift: 0.45, tipMat: 'accent', neck: 0.45 }),
+  '🐺🔥': () => beast({ coat: 0x44403c, under: 0x78716c, legs: 0x292524, accent: 0xf97316, accentGlow: 0.4, spikeMat: 'accent', spikes: 4, eye: 0xfbbf24, legLen: 0.2, legR: 0.045, snout: 0.17, earLen: 0.1, tailLen: 0.28, tailLift: 0.45, tipMat: 'accent', neck: 0.45 }),
+  '🐉': () => beast({ size: 1.1, coat: 0x94a3b8, under: 0xe0f2fe, legs: 0x64748b, accent: 0xbae6fd, accentGlow: 0.2, spikeMat: 'accent', spikes: 6, eye: 0x67e8f9, legLen: 0.2, legR: 0.055, snout: 0.12, headSize: 1.2, horns: true, hornMat: 'bone', wings: 0x3b6b8a, tailLen: 0.36, tailLift: 0.35, tipMat: 'accent', neck: 0.55, neckLen: 1.2, bodyLen: 1.1 }),
+  '🐲🔥': () => beast({ size: 1.1, coat: 0x7f1d1d, under: 0xb45309, legs: 0x3f1d1d, accent: 0xf97316, accentGlow: 0.45, spikeMat: 'accent', spikes: 6, eye: 0xfacc15, legLen: 0.2, legR: 0.055, snout: 0.12, headSize: 1.2, horns: true, hornMat: 'accent', wings: 0x431407, tailLen: 0.38, tailLift: 0.35, tipMat: 'accent', neck: 0.55, neckLen: 1.2, bodyLen: 1.1 }),
+  '🐎🔥': () => beast({ size: 1.1, coat: 0x7c2d12, under: 0x9a3412, legs: 0x1c1917, accent: 0xf97316, accentGlow: 0.4, spikeMat: 'accent', spikes: 6, eye: 0xfbbf24, legLen: 0.42, legR: 0.05, snout: 0.22, headSize: 0.9, earLen: 0.08, tailLen: 0.36, tailLift: 0.2, tipMat: 'accent', neck: 0.7, neckLen: 1.3, bodyLen: 1.1 }),
+  '🐲': () => quadruped({ body: 0xb91c1c, belly: 0xfca5a5, wings: 0x7f1d1d, horns: true, tailLen: 0.4, tailR: 0.055, tailUp: true, snout: 0.18, bodyScale: 1.15, legLen: 0.22 }),
+  '🦁': () => quadruped({ body: 0xd4a04a, belly: 0xf5deb3, legs: 0xc08a3a, ear: 0xb9782e, maneBall: 0xb45309, tailUp: true, tailLen: 0.32, tipColor: 0xb45309, bodyScale: 1.08, legLen: 0.2, snout: 0.12 }),
+  '🐯': () => quadruped({ body: 0xf97316, belly: 0xfef3c7, ear: 0x111827, stripes: true, tailUp: true, tailLen: 0.32, tipColor: 0x111827, bodyScale: 1.05, legLen: 0.2, snout: 0.12 }),
+  '🐵': () => quadruped({ body: 0x92400e, belly: 0xd6a36f, ear: 0xb45309, headScale: 1.2, legLen: 0.14, legR: 0.045, bodyScale: 0.95, tailUp: true, tailLen: 0.5, tailR: 0.03, snout: 0.04 }),
+  '🪶✨': () => phoenix(),
+  '🐎✨': () => quadruped({ body: 0xe2e8f0, belly: 0xf8fafc, legs: 0xcbd5e1, ear: 0xcbd5e1, legLen: 0.3, legR: 0.05, bodyScale: 1.15, snout: 0.16, tailLen: 0.3, tailR: 0.05, tail: 0x93c5fd, tipColor: 0x60a5fa, mane: 0x60a5fa }),
+  '🦉🌙': () => bird({ kind: 'owl' }),
+  '🧶': () => plush(),
+  '🐧': () => bird({ kind: 'penguin' }),
+  '🦉': () => bird({ kind: 'owl' }),
+  '🦚': () => bird({ kind: 'peacock' }),
+  '🐙': () => kraken(),
+  '👾': () => alien(),
+  '🦖': () => rex(),
+  '🔥': () => quadruped({ body: 0xef4444, belly: 0xfde68a, horns: true, tailUp: true, tailLen: 0.3, tipColor: 0xf97316 }),
+};
+
+// Pets com arte própria: a imagem vira um sprite redondo (as bordas somem) que flutua e fica sempre de frente para a câmera.
+// Todos os pets agora são modelos 3D sólidos (nada de foto achatada).
+const SPRITE_PETS = {};
+
+// Recorta a imagem em quadrado e apaga as bordas com um degradê radial, para não aparecer a moldura.
+function roundMaskedTexture(img) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const k = Math.max(256 / img.width, 256 / img.height) * 1.22; // um pouco de zoom para tirar o título e a moldura
+  x.drawImage(img, (256 - img.width * k) / 2, (256 - img.height * k) / 2, img.width * k, img.height * k);
+  x.globalCompositeOperation = 'destination-in';
+  const grd = x.createRadialGradient(128, 128, 78, 128, 128, 116);
+  grd.addColorStop(0, 'rgba(0,0,0,1)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = grd; x.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function spritePet(file) {
+  const root = new THREE.Group();
+  const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, alphaTest: 0.02 });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.25, 1.25, 1); sprite.position.y = 0.62;
+  root.add(sprite);
+  new THREE.TextureLoader().load(`/${file}`, (tex) => {
+    mat.map = roundMaskedTexture(tex.image); mat.needsUpdate = true;
+  });
+  root.userData.update = (t, dt = 0, walk = 0) => {
+    root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
+    sprite.position.y = 0.62 + Math.sin(t * 2.1) * 0.03 + Math.abs(Math.sin(root.userData.stride)) * 0.03 * walk;
+  };
+  return root;
+}
+
+// Pet visual: quem não tiver modelo próprio ganha um quadrúpede neutro, sempre sólido.
+export function buildPetMesh(emoji) {
+  const key = String(emoji || '').trim();
+  if (SPRITE_PETS[key]) { const s = spritePet(SPRITE_PETS[key]); s.name = 'pet3d'; return s; }
+  const make = SPECIES[key] || SPECIES[[...key][0]] || (() => quadruped({ body: 0x9ca3af, belly: 0xe5e7eb }));
+  const pet = make();
+  pet.name = 'pet3d';
+  pet.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return pet;
+}
