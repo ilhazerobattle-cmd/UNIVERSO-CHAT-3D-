@@ -66,9 +66,9 @@ export function createRendererAndEnv(width, height) {
   renderer.setSize(Math.max(1, width), Math.max(1, height), false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.10;
   // Visual vivo sem exagero. Em cada valor, 1 = sem alteração.
-  renderer.domElement.style.filter = 'saturate(0.09) contrast(1.02)';
+  renderer.domElement.style.filter = 'saturate(1.09) contrast(1.05)';
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
