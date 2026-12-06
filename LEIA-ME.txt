@@ -1,0 +1,17 @@
+Alterações feitas (UNIVERSO CHAT):
+
+1) Personagem "Borboleta Estelar" (feminino, 210 Cosmos)
+   - app.js: CATALOG.chars
+   - server.js: COSMETICS.char
+   - avatar3d.js: CHAR_THEMES + modelo 3D com asas que batem e antenas roxas
+
+2) Coleção completa no perfil
+   - Quando você junta todas as peças de uma coleção, aparece o botão
+     "🖼️ Mostrar no perfil" na aba Coleção (no menu).
+   - A coleção exibida aparece na seção de informações do perfil, para você e para
+     quem abrir seu perfil. Você pode exibir até 3 coleções.
+   - Se a coleção for trocada por Rubi de Autoridade, ela sai do perfil sozinha.
+   - app.js: colecaoHtml, colecshow, profileModalHtml
+   - server.js: ação 'colecshow', campo colecShow no perfil e no 'me'
+
+Se preferir o personagem grátis no cadastro, troque price para 0 nos três arquivos.
