@@ -1,0 +1,169 @@
+Alterações feitas (UNIVERSO CHAT):
+
+1) Personagem "Borboleta Estelar" (feminino, 210 Cosmos)
+   - app.js: CATALOG.chars
+   - server.js: COSMETICS.char
+   - avatar3d.js: CHAR_THEMES + modelo 3D com asas que batem e antenas roxas
+
+2) Coleção completa no perfil
+   - Quando você junta todas as peças de uma coleção, aparece o botão
+     "🖼️ Mostrar no perfil" na aba Coleção (no menu).
+   - A coleção exibida aparece na seção de informações do perfil, para você e para
+     quem abrir seu perfil. Você pode exibir até 3 coleções.
+   - Se a coleção for trocada por Rubi de Autoridade, ela sai do perfil sozinha.
+   - app.js: colecaoHtml, colecshow, profileModalHtml
+   - server.js: ação 'colecshow', campo colecShow no perfil e no 'me'
+
+3) Notificação de PV (mensagem privada / Correio)
+   - Quando chega mensagem de outro jogador, aparece a notificação do celular/computador
+     (com o nome do remetente e o começo da mensagem), com som.
+   - Se o app estiver aberto na tela, aparece um aviso no topo (toast) com som.
+   - Na aba Correio aparece o botão "🔔 Ativar notificações". Peça permissão uma vez.
+   - Não avisa quando você já está vendo a conversa daquele jogador.
+   - Limitação: funciona com o app aberto (mesmo em segundo plano). Com o app totalmente
+     fechado, precisa de Web Push (chave VAPID, pacote web-push no servidor e um evento
+     'push' no sw.js). Isso não está nesta versão.
+   - app.js: pvNotifyCheck, pvOsNotify, pvNotifBanner, pvnotifask
+
+4) Comando do Dono para ver código de acesso
+   - No chat, o Dono digita /codigo <nome> e recebe o código de acesso da conta, só para ele.
+   - Cada consulta fica registrada em db.codeLookups (quem consultou, de quem e quando).
+   - O jogador recebe um aviso no Correio dizendo que o Dono consultou o código dele.
+   - Como o código é a chave de login, proteja bem a conta do Dono (senha forte).
+   - server.js: comando 'codigo' e linha de ajuda em HELP_OWNER
+
+5) Ajuda no menu ⋮
+   - No menu ⋮ da sala há a seção "Ajuda" com o botão "❓ Ajuda e tutorial".
+   - Mostra um resumo de movimento, chat, Correio, planetas, loja, moedas, coleções,
+     amigos, denúncias, código da conta e Discord. Os textos ficam em HELP_TOPICS no app.js.
+
+6) Novos comandos do Dono (só leitura)
+   - /online: lista quem está online, agrupado por sala.
+   - /info <nome>: resumo da conta (cargo, estrelas, Cosmos, UniGemas, amigos, datas, status, banimento e prisão).
+   - /status: total de contas, online agora, banidas, presas e verificadas.
+   - Todos aparecem em /comandosdono. Nenhum deles altera dados.
+
+7) Doar estrelas de autoridade
+   - Pelo perfil do jogador (botão "🎁 Doar estrela", aparece quando ele está com 0 estrelas e você tem estrelas).
+   - Também funciona pelo chat: /doarestrela <nome> <quantidade>
+   - Doa de 1 a 20 estrelas por vez, só para quem está com 0 estrelas.
+   - Não dá para doar para si mesmo, enquanto está preso ou para conta banida.
+   - Espera de 10 minutos entre doações.
+   - Só move as estrelas: não altera progresso nem cargo de ninguém, então não cria estrelas novas.
+   - Cada doação fica registrada em db.starGifts e os dois jogadores recebem aviso no correio.
+
+8) Mensagem de voz mais natural
+   - Microfone sem supressão de ruído (que deixava a voz robótica), com cancelamento de eco e controle de volume.
+   - Gravação em 1 canal, 48 kHz, com 32 kbps (antes 24 kbps), dentro do limite de 30 s do servidor.
+   - Os dados são enviados a cada 250 ms, então o começo da fala não é perdido.
+   - O áudio carrega automaticamente (preload=auto), para tocar sem atraso ao apertar play.
+
+9) Notificação de PV com o app fechado (Web Push)
+   Passos para ativar:
+   a) Gere as chaves no terminal: npx web-push generate-vapid-keys
+   b) No servidor, adicione as variáveis de ambiente VAPID_PUBLIC, VAPID_PRIVATE e VAPID_SUBJECT (ex: mailto:seu@email.com).
+   c) Instale o pacote: npm install web-push (no package.json do projeto).
+   d) Cole o conteúdo de sw/adicionar-no-sw.js no final do arquivo sw.js.
+   e) Suba server.js, app.js e sw.js. O site precisa estar em HTTPS.
+   Como funciona: o jogador ativa as notificações na aba Correio; o aparelho se inscreve
+   sozinho. Quando chega PV e o jogo não está aberto e visível, a notificação aparece na tela
+   do celular/computador, mesmo com o app fechado. Tocar nela abre a conversa.
+   iPhone: precisa instalar o app na tela inicial (iOS 16.4+) antes de ativar.
+   Sem as variáveis VAPID, o jogo funciona normal, só não envia com o app fechado.
+
+10) Controle Bluetooth (Xbox, PlayStation, 8BitDo etc.)
+   - Na sala: o analógico esquerdo anda o personagem (ou use o D-pad).
+   - Nos menus (⋮, Ações, Ajuda) e nos minijogos que usam botões: analógico ou D-pad escolhe o botão (fica com contorno amarelo); A toca; B fecha.
+   - Minijogos que usam mira ou arrastar (canhão, pesca, bowling) ainda precisam de mapeamento próprio. Diga quais jogos quer e eu faço.
+   - avatar3d.js: leitura do analógico no movimento. app.js: loop de navegação no final do arquivo.
+
+11) Controle nos minijogos
+   - Canhão: o analógico esquerdo ajusta ângulo (esquerda/direita) e força (cima/baixo). A dispara.
+   - Outros minijogos (boliche, pesca, futebol, zumbi, caverna): A toca o botão principal da tela
+     (ex.: lançar, puxar, chutar, procurar). Mira por analógico nesses ainda não existe.
+
+12) Três novas auras de autoridade (loja ✨ Auras)
+   - Autoridade Branca Lunar (200 Cosmos): halo branco-prateado com raios de luz.
+   - Autoridade Preta Abissal (230 Cosmos): esfera escura com fumaça e contorno azul.
+   - Autoridade Azul Profunda (210 Cosmos): chamas azuis em espiral.
+   - Definidas em COSMETICS.aura (server.js), CATALOG.auras (app.js) e AURA_SPECS (avatar3d.js).
+   - As imagens que você mandou ainda não são usadas como textura. As auras são feitas com partículas e cores.
+
+13) Recompensas por vara e por bola
+   PESCA:
+   - Vara Bambu (grátis): pega peixe. Não paga Cosmos nem UniGemas.
+   - Vara Titânio (60 Cosmos): pega peixe e paga Cosmos.
+   - Vara Estelar (140 Cosmos): pega peixe e paga Cosmos. Também pode dar 💎 UniGema (25%),
+     🎄 item de Natal (12%) e 🌌 aura de autoridade (6%).
+   BOLICHE:
+   - Bola verde: Cosmos por pino derrubado (como antes).
+   - Bola vermelha: Cosmos por pino + um bônus extra de Cosmos.
+   - Bola elétrica: Cosmos por pino + 💎 UniGema (35%), 🎄 item de Natal (10%) e 🌌 aura de autoridade (8%).
+   - Auras de autoridade: Branca Lunar, Preta Abissal e Azul Profunda. Quem já tem todas recebe 40 Cosmos no lugar.
+   - Itens de Natal: são os acessórios de Natal (chapéu, meia, presente etc.) que já existem no jogo.
+   - Observação: os itens de Natal entram na Bolsa como acessórios. Não entram ainda numa coleção própria de Natal.
+     Se quiser uma "Coleção de Natal" separada, me diga e eu adiciono.
+
+14) Canhão: munições e drops
+   - 🥇 Dourada (nova, grátis): drops ×0,5 (pega pouco).
+   - 🔥 Fogo (padrão): drops ×2.
+   - 💣 Explosiva (gasta bala): drops ×3.
+   - Em cada acerto podem cair (antes de multiplicar): ⭐ estrela de autoridade (35%), 💎 UniGema (25%),
+     🎄 item de Natal (12%), 🌌 aura de autoridade (6%), 🧩 peça de coleção (20%), 🎁 baú (15%) e
+     💣 bala explosiva (20%, item do jogo). Os drops antigos (estrela, chave, fuga) continuam, também multiplicados.
+   - Cosmos no acerto não mudou.
+
+15) Casamento
+   - No perfil de outro jogador: "💍 Pedir em casamento (1 💎)". Custa 1 UniGema (MARRY_COST_UG no server.js).
+   - O pedido aparece no topo da aba Correio do outro jogador, com Aceitar e Recusar. Vale 5 minutos (MARRY_TTL).
+   - Quem pagou não recebe o UniGema de volta se o pedido for recusado ou expirar.
+   - Só quem não é casado pode casar. Os dois ficam casados ao aceitar e aparecem no perfil.
+   - No seu próprio perfil, "💔 Divorciar" desfaz o casamento (sem custo).
+
+16) Guilda por 0,50 UniGema
+   - Criar guilda custa 0,50 💎 (GUILD_COST_UG no server.js). Aparece no botão "Criar Guilda".
+   - Se não tiver saldo, o servidor avisa e a guilda não é criada.
+
+17) Auras especiais no menu de Autoridade
+   - Menu → Bolsa → 👑 Autoridade: abaixo dos níveis de cargo aparecem as três auras
+     (Branca Lunar, Preta Abissal, Azul Profunda). Se você tem, dá para ativar ou desativar.
+     Se não tem, aparece "Ainda não possui".
+
+18) Baú comum de 1 hora, árvore de 1 hora, código de VIP e menu organizado
+   - Baú comum: depois de abrir um, o próximo só abre 1 hora depois. Chave continua abrindo na hora.
+   - Árvore de Natal: sacudir dá prêmio 1 vez por hora (antes era 24 h).
+   - Código de VIP: o Dono digita /gerarvip e manda o código para o jogador. O jogador resgata em
+     Menu → 🎟️ Resgatar Código. Cada código vale uma vez.
+   - Menu: as seções agora são recolhíveis: 👤 Minha conta, 🎭 Personalização, 🎁 Recompensas e trocas,
+     💎 Recarregar UniGemas, 📋 Informações.
+
+19) Novo pet: 🦄 Unicórnio Estelar (0,99 💎, super épico). Adicionado em COSMETICS.pet (server.js) e CATALOG.pets (app.js).
+
+20) Aviso de nova versão
+   - O servidor manda um código de versão (BUILD_ID, vem do commit do Render) ao conectar.
+   - Se o jogador está com uma versão antiga da página e o servidor foi atualizado,
+     aparece uma barra no topo: "Nova versão do UNIVERSO CHAT disponível" com botão Atualizar.
+   - Não recarrega sozinho, para não tirar quem está jogando ou digitando.
+   - Funciona só quando o servidor reinicia (o jogador reconecta). Sem RENDER_GIT_COMMIT, usa a hora do start.
+
+21) Balão de mensagem sobre o personagem desligado. A mensagem continua aparecendo no chat. Para ligar de novo, mude SHOW_CHAT_BUBBLES para true em avatar3d.js.
+
+22) Granada no minijogo de zumbi
+   - Painel de armas do zumbi: "💣 Comprar granada — 🪙 20 CS" e "💣 Granada (N)".
+   - Para jogar: aperte "💣 Granada" (ativa o modo granada) e toque num zumbi.
+   - A granada explode na mesma faixa do zumbi escolhido e atinge os zumbis até 2 casas de distância nela,
+     com 4 de dano. Quem morre paga Cosmos normalmente. Depois de jogar, o modo volta ao tiro normal.
+   - Servidor: ações buygranada e zgrenade (server.js). Cliente: botões e ação zgrenade (app.js).
+   - Sem efeito visual de explosão: o zombie3d.js não está nesta versão. Só o aviso e os zumbis removidos.
+
+23) Menu reorganizado (seções recolhíveis)
+   - 👤 Perfil (aberto por padrão): perfil, foto, bio e verificação.
+   - 🎭 Guarda-roupa e coleção: Camarim, coleção e trocas de peças.
+   - 🛍️ Loja e música: loja de decoração e Estúdio de música IA.
+   - 🎁 Recompensas e trocas: abrir baú, resgatar código, trocas e presentes.
+   - 🔐 Conta e segurança: e-mail de recuperação, código da conta, modo invisível e sair.
+   - 💎 Recarregar UniGemas.
+   - 📋 Informações (agora no topo, logo abaixo das estatísticas): regras, patch notes e divulgação.
+   - Os botões e os dados são os mesmos; só mudou a organização.
+
+Se preferir o personagem grátis no cadastro, troque price para 0 nos três arquivos.
