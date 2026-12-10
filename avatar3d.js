@@ -2555,6 +2555,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
 
 
 
+    const now = Date.now();
     // Joystick & keyboard drive self avatar
     let ix = joyX;
     let iz = joyY;
