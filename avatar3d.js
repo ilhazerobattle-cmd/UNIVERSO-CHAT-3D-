@@ -2621,6 +2621,9 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const w = container.clientWidth || 480;
     const h = container.clientHeight || 235;
 
+    // Atualiza a matriz da câmera antes de posicionar os nomes: sem isso, o nome
+    // usava a posição da câmera do quadro anterior e ficava para trás/longe do personagem.
+    camera.updateMatrixWorld();
     for (const ent of avatars.values()) {
       const dx = ent.tx - ent.x;
       const dz = ent.tz - ent.z;
