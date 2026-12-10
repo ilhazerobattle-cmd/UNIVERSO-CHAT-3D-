@@ -1624,7 +1624,7 @@ function mailRefresh() {
   const fb = $('#fambar'); if (fb) fb.innerHTML = mailFamBar();
   if (S.mailThread) l.lastElementChild?.scrollIntoView({ block: 'end' });
 }
-const voiceInfo = () => { const e = $('#vinfo'); if (e) e.innerHTML = (S.voice ? `🎤 Áudio pronto (${Math.round(S.voice.dur)}s) <button class="sec" data-a="delvoice">✕</button>` : '') + (S.photo ? ` 📷 Foto pronta <button class="sec" data-a="delphoto">✕</button>` : ''); };
+const voiceInfo = () => { const e = $('#vinfo'); if (e) e.innerHTML = (S.voice ? `<div class="voice-prev">🎤 Prévia do áudio (${Math.round(S.voice.dur)}s) <audio controls preload="auto" src="data:${esc(S.voice.mime)};base64,${S.voice.data}"></audio> <button class="sec" data-a="delvoice">✕</button></div>` : '') + (S.photo ? ` 📷 Foto pronta <button class="sec" data-a="delphoto">✕</button>` : ''); };
 // Reduz a foto no navegador (até 720 px, JPEG) para caber no limite de 200 KB.
 async function shrinkPhoto(file) {
   const url = URL.createObjectURL(file);
