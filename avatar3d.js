@@ -2249,9 +2249,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   let curMyCargo = myCargo;
   let myEnt = null; // referência direta ao avatar local (não depende só do nome)
   let typingSet = new Set();
-  const chatBubbles = new Map(); // name -> { text, until }
-  let labelErr = false;
-  let avErr = false;
   const avatars = new Map(); // name -> { member, mesh, x, z, ry, tx, tz, try, sig, lbl, bubEl, typEl }
 
   function memberSig(m) {
@@ -2305,18 +2302,12 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const rankColor = supOnly ? '#facc15' : (CARGO_COLORS[m.cargo || 0] || '#94a3b8');
     const rankName = supOnly ? '⭐ Supervisor' : (CARGO_NAMES[m.cargo || 0] || 'Explorador');
     const nmColor = m.nameColor || rankColor;
-    const bub = chatBubbles.get(m.name);
-    const showBub = bub && bub.until > Date.now();
     const isTyp = typingSet.has(m.name);
 
     ent.lbl.innerHTML =
-      (showBub ? `<div class="av3d-bub"></div>` : isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
+      (isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
       `<span class="av3d-rank" style="color:${rankColor}">${rankName}</span>` +
       `<span class="av3d-nm" style="color:${nmColor}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${m.name}</span>`;
-    if (showBub) {
-      const bEl = ent.lbl.querySelector('.av3d-bub');
-      if (bEl) bEl.textContent = bub.text;
-    }
   }
 
   function safeMesh(m) {
@@ -2437,9 +2428,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     ev.stopPropagation();
     joyPid = ev.pointerId;
     joy.classList.add('on');
-    // try/catch: o fallback por toque passa um id que não é de ponteiro e o
-    // setPointerCapture lançava erro, impedindo o analógico de ler o toque.
-    try { joy.setPointerCapture?.(ev.pointerId); } catch (_) {}
+    joy.setPointerCapture?.(ev.pointerId);
     updateJoyFromPointer(ev);
   };
   const onJoyMove = (ev) => {
@@ -2566,16 +2555,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
 
 
 
-    // Expira os balões de chat
-    const nowB = Date.now();
-    for (const [name, b] of chatBubbles) {
-      if (b.until <= nowB) {
-        chatBubbles.delete(name);
-        const ent = avatars.get(name);
-        if (ent) updateLabelContent(ent);
-      }
-    }
-
     // Joystick & keyboard drive self avatar
     let ix = joyX;
     let iz = joyY;
@@ -2623,9 +2602,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const w = container.clientWidth || 480;
     const h = container.clientHeight || 235;
 
-    camera.updateMatrixWorld(); // a etiqueta do nome usa a câmera atual deste quadro
     for (const ent of avatars.values()) {
-    try {
       const dx = ent.tx - ent.x;
       const dz = ent.tz - ent.z;
       const dist = Math.hypot(dx, dz);
@@ -2651,7 +2628,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
       if (anim) animateCharacter(anim, dt, elapsed, moving, ent.x * 1.3 + ent.z * 0.7, activeEmote);
 
       // Project label
-      try {
       proj.set(ent.x, ent.mesh.userData.supGroup ? 2.2 : 1.56, ent.z).project(camera);
       if (proj.z > 1) {
         ent.lbl.style.display = 'none';
@@ -2661,8 +2637,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         const sy = (-proj.y * 0.5 + 0.5) * h;
         ent.lbl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       }
-      } catch (e) { if (!labelErr) { labelErr = true; console.error('[stage] nome do personagem:', e); } }
-    } catch (e) { if (!avErr) { avErr = true; console.error('[stage] personagem:', e); } }
     }
 
     } catch (e) {
@@ -2723,7 +2697,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     },
     triggerChat(name, text) {
       if (!name || !text) return;
-      chatBubbles.set(name, { text: String(text).slice(0, 48), until: Date.now() + 4500 });
       const ent = avatars.get(name);
       if (ent) {
         updateLabelContent(ent);
