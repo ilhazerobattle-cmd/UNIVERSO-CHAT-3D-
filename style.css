@@ -566,3 +566,6 @@ button.danger{background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.55)
 .fam-bar{margin-bottom:10px}
 .fam-bar .fam-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
 .fam-bar .fam-line button{min-height:38px;padding:6px 12px}
+
+.fj .umodal-bio-edit{padding:10px 12px;margin-bottom:10px;border:1px solid rgba(139,92,246,.4);border-radius:14px;background:rgba(18,10,46,.6)}
+.fj .umodal-bio-edit textarea{width:100%;box-sizing:border-box;resize:none;border-radius:12px;border:1px solid rgba(139,92,246,.5);background:rgba(10,6,30,.7);color:#fff;padding:10px;font:inherit}

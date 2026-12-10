@@ -2626,8 +2626,19 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
       const activeEmote = (!moving && (ent.emotePersistent || ent.emoteUntil > now)) ? ent.emote : 'idle';
       const anim = ent.mesh.userData.anim;
       if (anim) animateCharacter(anim, dt, elapsed, moving, ent.x * 1.3 + ent.z * 0.7, activeEmote);
+    }
 
-      // Project label
+    // A câmera segue o personagem DEPOIS que ele andou neste quadro, e só então os nomes são
+    // projetados. Antes a câmera ficava 1 quadro atrasada: o boneco saía do centro/do nick.
+    const meCam = myEnt || avatars.get(curMyName);
+    if (meCam) {
+      const cdx = meCam.x - controls.target.x;
+      const cdz = meCam.z - controls.target.z;
+      camera.position.x += cdx; camera.position.z += cdz;
+      controls.target.x += cdx; controls.target.z += cdz;
+    }
+    camera.updateMatrixWorld(true);
+    for (const ent of avatars.values()) {
       proj.set(ent.x, ent.mesh.userData.supGroup ? 2.2 : 1.56, ent.z).project(camera);
       if (proj.z > 1) {
         ent.lbl.style.display = 'none';

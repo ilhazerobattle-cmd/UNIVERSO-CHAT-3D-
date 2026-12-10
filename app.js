@@ -3995,6 +3995,19 @@ const A = {
     renderProfileModal();
     toast(`🚨 Denúncia #${r.report.id} enviada para os Moderadores e Dono!`);
   },
+  profilebiosave: async () => {
+    const bio = ($('#pbio')?.value || '').trim();
+    const r = await api({ type: 'updateprofile', bio, nameColor: S.me?.nameColor || null });
+    if (r.error) return toast(r.error);
+    toast('📝 Biografia salva!');
+    if (S.profileModal?.name) openUserProfile(S.profileModal.name);
+  },
+  profilebioclear: async () => {
+    const r = await api({ type: 'updateprofile', bio: '', nameColor: S.me?.nameColor || null });
+    if (r.error) return toast(r.error);
+    toast('📝 Biografia limpa.');
+    if (S.profileModal?.name) openUserProfile(S.profileModal.name);
+  },
   profileedit: () => {
     closeUserProfile();
     S.tab = 'menu'; S.menuView = 'perfil';
@@ -4171,7 +4184,7 @@ function profileModalHtml() {
       </div>
     </div>
     ${p.photo?.gallery ? `<div class="umodal-section"><div class="umodal-stitle">📷 Fotos</div><div class="photo-grid">${Array.from({ length: p.photo.gallery }, (_, i) => `<div class="photo-th"><img src="${photoSrc(p.name, i, p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="${i}" alt=""></div>`).join('')}</div></div>` : ''}
-    <div class="umodal-bio ${p.bio ? '' : 'empty'}">${p.bio ? `⭐ ${esc(p.bio)}` : 'Este jogador ainda não adicionou uma biografia pessoal.'}</div>
+    ${p.isSelf ? `<div class="umodal-bio-edit"><textarea id="pbio" maxlength="160" rows="2" placeholder="Escreva sua biografia (até 160 letras)">${esc(p.bio || '')}</textarea><div class="row" style="gap:8px;margin-top:6px"><button type="button" data-a="profilebiosave">💾 Salvar bio</button><button type="button" class="sec" data-a="profilebioclear">🧹 Limpar</button></div></div>` : `<div class="umodal-bio ${p.bio ? '' : 'empty'}">${p.bio ? `⭐ ${esc(p.bio)}` : 'Este jogador ainda não adicionou uma biografia pessoal.'}</div>`}
     <div class="umodal-stats">
       <div class="umodal-stat"><span>Estrelas</span><b>⭐ ${p.stars}</b></div>
       <div class="umodal-stat"><span>Cosmos</span><b>🪙 ${p.coins}</b></div>
@@ -4207,7 +4220,7 @@ function profileModalHtml() {
       </div>
     </div>` : ''}
     <div class="umodal-actions">
-      ${p.isSelf ? `<button type="button" data-a="profileedit">✏️ Editar Biografia & Cor</button>` : `
+      ${p.isSelf ? `<button type="button" data-a="profileedit">🎨 Cor do nome</button>` : `
         ${p.online && p.room ? `<button type="button" data-a="profilego" data-r="${esc(p.room)}">🚀 Ir até ${esc(p.room)}</button>` : ''}
         ${friendBtn}
         ${p.canInviteGuild ? `<button type="button" class="sec" data-a="profileguildinv" data-n="${esc(p.name)}">🛡️ Convidar Guilda</button>` : ''}
