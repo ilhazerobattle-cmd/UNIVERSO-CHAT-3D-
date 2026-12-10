@@ -2428,7 +2428,9 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     ev.stopPropagation();
     joyPid = ev.pointerId;
     joy.classList.add('on');
-    joy.setPointerCapture?.(ev.pointerId);
+    // try/catch: o fallback por toque passa um id que não é de ponteiro e o
+    // setPointerCapture lançava erro, impedindo o analógico de ler o toque.
+    try { joy.setPointerCapture?.(ev.pointerId); } catch (_) {}
     updateJoyFromPointer(ev);
   };
   const onJoyMove = (ev) => {
