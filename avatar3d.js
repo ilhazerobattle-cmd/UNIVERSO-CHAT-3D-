@@ -2531,10 +2531,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   });
   ro.observe(container);
 
-  const tickErrors = new Set();
-  const safeTick = (name, fn) => {
-    try { fn(); } catch (e) { if (!tickErrors.has(name)) { tickErrors.add(name); console.error('[stage] erro em ' + name + ':', e); } }
-  };
   const proj = new THREE.Vector3();
   // Câmera seguindo o seu personagem: câmera e alvo andam junto com o seu avatar,
   // então você continua podendo girar e dar zoom sem perder a posição.
@@ -2542,13 +2538,22 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   let followZ = null;
   const stopLoop = setupLoop(renderer, (dt, elapsed) => {
     try {
-    // Cada atualização do cenário roda isolada: se uma lançar erro num quadro,
-    // o movimento do personagem (analógico/teclado) continua funcionando.
-    safeTick('ambience', () => ambience.update(elapsed));
-    safeTick('novato', () => { if (novato) novato.update(dt, elapsed); });
-    safeTick('bots', () => updateBot(dt));
-    safeTick('scenery', () => { if (scenery) scenery.update(dt, elapsed); });
-    safeTick('namedScenery', () => { if (namedScenery) namedScenery.scene.update(dt, elapsed); });
+    const meFollow = myEnt || avatars.get(curMyName);
+    if (meFollow) {
+      // Câmera presa no seu personagem: a cada quadro, a mira e a câmera acompanham o avatar exatamente (sem atraso).
+      const dx = meFollow.x - controls.target.x;
+      const dz = meFollow.z - controls.target.z;
+      camera.position.x += dx;
+      camera.position.z += dz;
+      controls.target.x += dx;
+      controls.target.z += dz;
+    }
+    controls.update();
+    ambience.update(elapsed);
+    if (novato) novato.update(dt, elapsed);
+    updateBot(dt);
+    if (scenery) scenery.update(dt, elapsed);
+    if (namedScenery) namedScenery.scene.update(dt, elapsed);
 
 
 
@@ -2576,7 +2581,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
       const meEnt = myEnt || avatars.get(curMyName);
       if (meEnt) {
         const len = Math.hypot(ix, iz);
-        const speed = 3.2; // mesma velocidade do toque no planeta
+        const speed = 2.6;
         let nx = meEnt.x + (ix / len) * speed * dt;
         let nz = meEnt.z + (iz / len) * speed * dt;
         const r = Math.hypot(nx, nz);
@@ -2589,26 +2594,12 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         meEnt.tx = nx;
         meEnt.tz = nz;
         meEnt.try = nry;
-        meEnt.ry = nry; // vira na hora (sem a suavização que atrasava a resposta)
         if (onMove && now - lastMoveSent > 90) {
           lastMoveSent = now;
           onMove(nx, nz, nry);
         }
       }
     }
-
-    // Câmera depois do movimento do personagem: sem atraso de um quadro.
-    const meFollow = myEnt || avatars.get(curMyName);
-    if (meFollow) {
-      // Câmera presa no seu personagem: a cada quadro, a mira e a câmera acompanham o avatar exatamente (sem atraso).
-      const dx = meFollow.x - controls.target.x;
-      const dz = meFollow.z - controls.target.z;
-      camera.position.x += dx;
-      camera.position.z += dz;
-      controls.target.x += dx;
-      controls.target.z += dz;
-    }
-    controls.update();
 
     const w = container.clientWidth || 480;
     const h = container.clientHeight || 235;
