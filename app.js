@@ -1056,6 +1056,10 @@ function roomMenuHtml() {
       <button type="button" class="sec" data-a="togglemusic">${mState.playing ? '⏸️ Pausar música' : '🎵 Música do jogo'}</button>
       <button type="button" class="sec" data-a="toggleaudio">${spatialAudio.isMuted() ? '🔇 Ativar efeitos sonoros' : '🔊 Desativar efeitos sonoros'}</button>
     </div>
+    <div class="rm-sec">Minha conta</div>
+    <div class="rm-list">
+      <button type="button" class="sec" data-a="menucodigo">💻 Sistema de código (copiar e salvar a conta)</button>
+    </div>
     <div class="rm-sec">Sala</div>
     <div class="rm-list">
       ${game ? `<button type="button" class="sec" data-a="rm" data-go="togglegame">${S.showGame ? '💬 Voltar ao chat' : '🎮 Jogar'}</button>` : ''}
@@ -2854,6 +2858,7 @@ const A = {
     render();
   },
   menucfg: (d) => { S.showTopOptions = false; S.tab = 'menu'; S.menuView = d.v; render(); },
+  menucodigo: () => { closeRoomMenu(); S.showTopOptions = false; S.tab = 'menu'; S.menuView = 'codigo'; render(); },
   menuview: (d) => { S.menuView = d.v || null; if (d.v === 'autoridades') S.bagTab = 'autoridade'; if (d.v === 'itens' && S.bagTab === 'autoridade') S.bagTab = 'chars'; render(); },
   socialtab: (d) => {
     const isStaff = (S.me?.cargo || 0) >= 2;
