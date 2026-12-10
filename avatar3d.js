@@ -2250,6 +2250,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   let myEnt = null; // referência direta ao avatar local (não depende só do nome)
   let typingSet = new Set();
   const chatBubbles = new Map(); // name -> { text, until }
+  let labelErr = false;
   const avatars = new Map(); // name -> { member, mesh, x, z, ry, tx, tz, try, sig, lbl, bubEl, typEl }
 
   function memberSig(m) {
@@ -2621,6 +2622,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const w = container.clientWidth || 480;
     const h = container.clientHeight || 235;
 
+    camera.updateMatrixWorld(); // a etiqueta do nome usa a câmera atual deste quadro
     for (const ent of avatars.values()) {
       const dx = ent.tx - ent.x;
       const dz = ent.tz - ent.z;
@@ -2647,6 +2649,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
       if (anim) animateCharacter(anim, dt, elapsed, moving, ent.x * 1.3 + ent.z * 0.7, activeEmote);
 
       // Project label
+      try {
       proj.set(ent.x, ent.mesh.userData.supGroup ? 2.2 : 1.56, ent.z).project(camera);
       if (proj.z > 1) {
         ent.lbl.style.display = 'none';
@@ -2656,6 +2659,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         const sy = (-proj.y * 0.5 + 0.5) * h;
         ent.lbl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       }
+      } catch (e) { if (!labelErr) { labelErr = true; console.error('[stage] nome do personagem:', e); } }
     }
 
     } catch (e) {
