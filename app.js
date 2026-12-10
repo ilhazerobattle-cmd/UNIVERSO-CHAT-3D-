@@ -659,7 +659,7 @@ function topbar() {
   t.hidden = false;
   const mState = musicPlayer.state();
   t.style.gap = '4px';
-  t.innerHTML = `<span class="logo">UNIVERSO CHAT</span><span class="sp"></span><span class="chip">🪙 ${S.me.coins} CS</span><span class="chip">💎 ${S.me.uc || 0} UG</span><button class="sec" data-a="menucfg" data-v="recarga" title="Recarregar" style="padding:2px 9px;font-size:15px">+</button><button class="sec top-kebab" data-a="topoptions" aria-label="Configurações" title="Configurações">⋮</button>${S.showTopOptions ? `<div class="top-options"><b>⚙️ CONFIGURAÇÕES</b><button class="sec w" data-a="menucfg" data-v="codigo">&lt;/&gt; Sistema de código</button><button class="sec w" data-a="menucfg" data-v="recarga">💳 Sistema de recarga</button><button class="sec w" data-a="menucfg" data-v="denuncia">⚠️ Denúncia</button></div>` : ''}`;
+  t.innerHTML = `<span class="logo">UNIVERSO CHAT</span><span class="sp"></span><span class="chip">🪙 ${S.me.coins} CS</span><span class="chip">💎 ${S.me.uc || 0} UG</span><button class="sec" data-a="menucfg" data-v="recarga" title="Recarregar" style="padding:2px 9px;font-size:15px">+</button>`;
 }
 function disposeStage3D() {
   if (stage3d) { stage3d.dispose(); stage3d = null; stageElRef = null; }
