@@ -2576,7 +2576,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
       const meEnt = myEnt || avatars.get(curMyName);
       if (meEnt) {
         const len = Math.hypot(ix, iz);
-        const speed = 2.6;
+        const speed = 3.2; // mesma velocidade do toque no planeta
         let nx = meEnt.x + (ix / len) * speed * dt;
         let nz = meEnt.z + (iz / len) * speed * dt;
         const r = Math.hypot(nx, nz);
@@ -2589,6 +2589,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         meEnt.tx = nx;
         meEnt.tz = nz;
         meEnt.try = nry;
+        meEnt.ry = nry; // vira na hora (sem a suavização que atrasava a resposta)
         if (onMove && now - lastMoveSent > 90) {
           lastMoveSent = now;
           onMove(nx, nz, nry);
