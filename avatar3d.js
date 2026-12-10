@@ -2249,6 +2249,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   let curMyCargo = myCargo;
   let myEnt = null; // referência direta ao avatar local (não depende só do nome)
   let typingSet = new Set();
+  const chatBubbles = new Map(); // name -> { text, until }
   const avatars = new Map(); // name -> { member, mesh, x, z, ry, tx, tz, try, sig, lbl, bubEl, typEl }
 
   function memberSig(m) {
@@ -2302,12 +2303,18 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const rankColor = supOnly ? '#facc15' : (CARGO_COLORS[m.cargo || 0] || '#94a3b8');
     const rankName = supOnly ? '⭐ Supervisor' : (CARGO_NAMES[m.cargo || 0] || 'Explorador');
     const nmColor = m.nameColor || rankColor;
+    const bub = chatBubbles.get(m.name);
+    const showBub = bub && bub.until > Date.now();
     const isTyp = typingSet.has(m.name);
 
     ent.lbl.innerHTML =
-      (isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
+      (showBub ? `<div class="av3d-bub"></div>` : isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
       `<span class="av3d-rank" style="color:${rankColor}">${rankName}</span>` +
       `<span class="av3d-nm" style="color:${nmColor}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${m.name}</span>`;
+    if (showBub) {
+      const bEl = ent.lbl.querySelector('.av3d-bub');
+      if (bEl) bEl.textContent = bub.text;
+    }
   }
 
   function safeMesh(m) {
@@ -2557,6 +2564,16 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
 
 
 
+    // Expira os balões de chat
+    const nowB = Date.now();
+    for (const [name, b] of chatBubbles) {
+      if (b.until <= nowB) {
+        chatBubbles.delete(name);
+        const ent = avatars.get(name);
+        if (ent) updateLabelContent(ent);
+      }
+    }
+
     // Joystick & keyboard drive self avatar
     let ix = joyX;
     let iz = joyY;
@@ -2699,6 +2716,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     },
     triggerChat(name, text) {
       if (!name || !text) return;
+      chatBubbles.set(name, { text: String(text).slice(0, 48), until: Date.now() + 4500 });
       const ent = avatars.get(name);
       if (ent) {
         updateLabelContent(ent);
