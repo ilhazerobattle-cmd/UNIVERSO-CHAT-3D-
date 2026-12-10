@@ -2251,6 +2251,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   let typingSet = new Set();
   const chatBubbles = new Map(); // name -> { text, until }
   let labelErr = false;
+  let avErr = false;
   const avatars = new Map(); // name -> { member, mesh, x, z, ry, tx, tz, try, sig, lbl, bubEl, typEl }
 
   function memberSig(m) {
@@ -2624,6 +2625,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
 
     camera.updateMatrixWorld(); // a etiqueta do nome usa a câmera atual deste quadro
     for (const ent of avatars.values()) {
+    try {
       const dx = ent.tx - ent.x;
       const dz = ent.tz - ent.z;
       const dist = Math.hypot(dx, dz);
@@ -2660,6 +2662,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         ent.lbl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       }
       } catch (e) { if (!labelErr) { labelErr = true; console.error('[stage] nome do personagem:', e); } }
+    } catch (e) { if (!avErr) { avErr = true; console.error('[stage] personagem:', e); } }
     }
 
     } catch (e) {
