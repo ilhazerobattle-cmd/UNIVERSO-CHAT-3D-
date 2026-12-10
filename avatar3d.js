@@ -2538,17 +2538,6 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   let followZ = null;
   const stopLoop = setupLoop(renderer, (dt, elapsed) => {
     try {
-    const meFollow = myEnt || avatars.get(curMyName);
-    if (meFollow) {
-      // Câmera presa no seu personagem: a cada quadro, a mira e a câmera acompanham o avatar exatamente (sem atraso).
-      const dx = meFollow.x - controls.target.x;
-      const dz = meFollow.z - controls.target.z;
-      camera.position.x += dx;
-      camera.position.z += dz;
-      controls.target.x += dx;
-      controls.target.z += dz;
-    }
-    controls.update();
     ambience.update(elapsed);
     if (novato) novato.update(dt, elapsed);
     updateBot(dt);
@@ -2600,6 +2589,19 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         }
       }
     }
+
+    // Câmera depois do movimento do personagem: sem atraso de um quadro.
+    const meFollow = myEnt || avatars.get(curMyName);
+    if (meFollow) {
+      // Câmera presa no seu personagem: a cada quadro, a mira e a câmera acompanham o avatar exatamente (sem atraso).
+      const dx = meFollow.x - controls.target.x;
+      const dz = meFollow.z - controls.target.z;
+      camera.position.x += dx;
+      camera.position.z += dz;
+      controls.target.x += dx;
+      controls.target.z += dz;
+    }
+    controls.update();
 
     const w = container.clientWidth || 480;
     const h = container.clientHeight || 235;
