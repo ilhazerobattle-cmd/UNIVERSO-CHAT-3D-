@@ -1022,8 +1022,6 @@ const ROOM_ACTIONS = [
   { id: 'bow', icon: '🙇', label: 'Reverência', persistent: false, quick: false },
   { id: 'laugh', icon: '😂', label: 'Rir', persistent: false, quick: false },
   { id: 'spin', icon: '🌀', label: 'Girar', persistent: false, quick: false },
-  { id: 'holdhands', icon: '🤝', label: 'Mãos dadas', persistent: true, quick: false },
-  { id: 'kiss', icon: '💋', label: 'Beijar', persistent: false, quick: true },
 ];
 const CHAT_EMOJIS = ['😀', '😂', '😍', '😘', '😜', '🤪', '😎', '🥰', '😭', '😡', '😴', '🤔', '😱', '😈', '👻', '👽', '🤖', '💀', '👀', '🙏', '👏', '👍', '👎', '🙌', '💪', '🤝', '💋', '❤️', '💔', '🔥', '⭐', '🌟', '🎉', '🥳', '🦄', '🌈', '☀️', '🌙', '⚡', '💎', '🍕', '🎮', '⚽'];
 function roomActionsHtml() {
