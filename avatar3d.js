@@ -1993,7 +1993,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   const knob = document.createElement('div');
   knob.className = 'stage-joy-knob';
   joy.appendChild(knob);
-  container.appendChild(joy);
+  // Analógico da tela removido (a pedido): o personagem anda tocando no chão ou com teclado/controle.
 
   const scene = new THREE.Scene();
   scene.environment = envTex;
