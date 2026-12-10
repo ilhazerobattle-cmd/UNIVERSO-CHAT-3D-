@@ -1429,7 +1429,7 @@ function postPhotoInput() {
 }
 function feedListHtml(u) {
   const list = S.posts || [];
-  if (!list.length) return '<div class="card muted">Nenhuma postagem ainda. Seja o primeiro a postar uma foto! 📸</div>';
+  if (!list.length) return '<div class="card muted">Nenhuma postagem ainda. Seja o primeiro a postar um momento! 📸</div>';
   return list.map((p) => {
     const comments = p.comments || [];
     const expanded = S.expandedPostId === p.id || (S.expandedPostId === null && p.id === list[0]?.id);
@@ -1471,7 +1471,7 @@ function feedBodyHtml(u) {
     <div class="row mt"><button class="sec" data-a="postpick" style="flex:1">🖼️ ${S.postPhoto ? 'Trocar foto' : 'Escolher foto da galeria'}</button></div>
     <textarea id="postcaption" class="topic-textarea" maxlength="200" placeholder="Escreva uma legenda… (opcional)"></textarea>
     <div class="row mt">
-      <button data-a="postcreate" style="flex:1">📸 Postar foto</button>
+      <button data-a="postcreate" style="flex:1">📸 Postar momento</button>
       <button class="sec" data-a="togglenewpost">Cancelar</button>
     </div>
   </div>` : '';
