@@ -1194,6 +1194,10 @@ const COSMETICS = {
     aura_sakura: { name: 'Aura Pétalas Estelares', emoji: '🌸', color: '#f472b6', price: 155 },
     aura_arcana: { name: 'Aura Círculo Arcano', emoji: '🔮', color: '#22d3ee', price: 185 },
     aura_celestial: { name: 'Aura Chama Divina', emoji: '✨', color: '#fbbf24', price: 220 },
+    aura_fogo_azul: { name: 'Aura Fogo Azul', emoji: '🔵', color: '#3b82f6', price: 200 },
+    aura_magma: { name: 'Aura Magma', emoji: '🌋', color: '#ea580c', price: 210 },
+    aura_estrelas: { name: 'Aura Chuva de Estrelas', emoji: '🌟', color: '#facc15', price: 190 },
+    aura_petalas_sakura: { name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180 },
   },
 };
 

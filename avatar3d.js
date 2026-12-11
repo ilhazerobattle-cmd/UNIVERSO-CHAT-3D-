@@ -178,6 +178,10 @@ const AURA_SPECS = {
   aura_sakura: { primary: 0xf472b6, secondary: 0xfbcfe8, count: 10, shape: 'petal', speed: 1.3 },
   aura_arcana: { primary: 0x22d3ee, secondary: 0x818cf8, count: 6, shape: 'rune', speed: 1.5 },
   aura_celestial: { primary: 0xfbbf24, secondary: 0xfef9c3, count: 8, shape: 'star', speed: 1.9 },
+  aura_fogo_azul: { primary: 0x2563eb, secondary: 0x67e8f9, count: 10, shape: 'ember', speed: 2.4 },
+  aura_magma: { primary: 0xea580c, secondary: 0xfbbf24, count: 10, shape: 'ember', speed: 2.0 },
+  aura_estrelas: { primary: 0xfacc15, secondary: 0xffffff, count: 11, shape: 'star', speed: 1.8 },
+  aura_petalas_sakura: { primary: 0xff8fb3, secondary: 0xffd6e7, count: 12, shape: 'petal', speed: 1.1 },
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
@@ -217,7 +221,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria') {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura') {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),

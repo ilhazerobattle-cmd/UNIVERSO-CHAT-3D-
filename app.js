@@ -234,6 +234,10 @@ const CATALOG = {
     aura_sakura: { id: 'aura_sakura', name: 'Aura Pétalas Estelares', emoji: '🌸', color: '#f472b6', price: 155, desc: 'Pétalas rosadas luminosas flutuando em espiral' },
     aura_arcana: { id: 'aura_arcana', name: 'Aura Círculo Arcano', emoji: '🔮', color: '#22d3ee', price: 185, desc: 'Selo geométrico hexagonal e runas em rotação' },
     aura_celestial: { id: 'aura_celestial', name: 'Aura Chama Divina', emoji: '✨', color: '#fbbf24', price: 220, desc: 'Hélice dourada celestial com estrelas ascendentes' },
+    aura_fogo_azul: { id: 'aura_fogo_azul', name: 'Aura Fogo Azul', emoji: '🔵', color: '#3b82f6', price: 200, desc: 'Chamas azuis e ciano subindo com brasas azuis flutuando' },
+    aura_magma: { id: 'aura_magma', name: 'Aura Magma', emoji: '🌋', color: '#ea580c', price: 210, desc: 'Brilho laranja de lava com rachaduras incandescentes e brasas subindo' },
+    aura_estrelas: { id: 'aura_estrelas', name: 'Aura Chuva de Estrelas', emoji: '🌟', color: '#facc15', price: 190, desc: 'Estrelinhas douradas e brancas caindo e piscando com poeira dourada' },
+    aura_petalas_sakura: { id: 'aura_petalas_sakura', name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180, desc: 'Pétalas cor-de-rosa caindo e girando devagar com brilho suave' },
   },
 };
 let toastT;
