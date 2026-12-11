@@ -200,6 +200,16 @@ for (const u of Object.values(db.users || {})) {
   u.tools = Array.isArray(u.tools) ? u.tools : [];
   u.items = Array.isArray(u.items) ? u.items : [];
   u.balls = Array.isArray(u.balls) && u.balls.length ? u.balls : ['verde', 'vermelha'];
+  // Migração das bolas (dez/2026): preta removida (reembolso de 80 Cosmos, 1 vez);
+  // prata → branca, gold → amarela, fire → fogo. Roda 1 vez na inicialização:
+  // depois da migração não sobra chave antiga, então não repete o reembolso.
+  {
+    const mig = { prata: 'branca', gold: 'amarela', fire: 'fogo' };
+    const validas = ['verde', 'vermelha', 'eletrica', 'branca', 'amarela', 'fogo', 'cosmica'];
+    if (u.balls.includes('preto')) { u.balls = u.balls.filter((b) => b !== 'preto'); u.coins = (Number(u.coins) || 0) + 80; }
+    u.balls = [...new Set(u.balls.map((b) => mig[b] || b).filter((b) => validas.includes(b)))];
+    if (!u.balls.length) u.balls = ['verde', 'vermelha'];
+  }
   u.armas = Array.isArray(u.armas) && u.armas.length ? u.armas : ['pistola'];
   u.varas = Array.isArray(u.varas) && u.varas.length ? u.varas : ['vara_bambu'];
   u.unlockedChars = Array.isArray(u.unlockedChars) && u.unlockedChars.length ? u.unlockedChars : ['piloto', 'estrela'];
@@ -965,6 +975,50 @@ function pieceByWeights(u, pesos) {
 }
 const dropColecPiece = (u) => pieceByWeights(u, PESOS_COMUM);
 
+// ---------- Prêmios por colocação nos minijogos (1º–4º) ----------
+// 1º lugar (base): 1 peça de coleção + 1 UniGema
+// 2º lugar: o dobro (2 peças + 2 UniGemas)
+// 3º lugar: o triplo (3 peças + 3 UniGemas)
+// 4º lugar: item exclusivo (Bola Cósmica, melhor que a elétrica) + 4 peças repetidas
+// A Bola Cósmica não é vendida na loja: só ganha quem chega ao 4º lugar num minijogo.
+// Quem já tem a bola ganha 4 UniGemas no lugar dela.
+const COSMIC_BALL = 'cosmica';
+function grantRepeatedPieces(u, n, rewards) {
+  const bag = (u.colec && u.colec[COL_ID]) || {};
+  const owned = Object.keys(bag).filter((id) => bag[id] > 0);
+  const got = [];
+  for (let i = 0; i < n; i++) {
+    if (owned.length) {
+      const id = owned[Math.floor(Math.random() * owned.length)];
+      bag[id] = (bag[id] || 0) + 1;
+      got.push(pieceTxt(id));
+    } else {
+      const pc = dropColecPiece(u);
+      if (pc) got.push(pc);
+    }
+  }
+  if (got.length) rewards.push(`🧩 +${got.length} peça(s) repetida(s) da coleção: ${got.join(', ')}`);
+  return got.length;
+}
+function grantTierPrize(u, tier, rewards) {
+  tier = Math.max(1, Math.min(4, tier | 0 || 1));
+  if (tier >= 4) {
+    if (!u.balls.includes(COSMIC_BALL)) {
+      u.balls.push(COSMIC_BALL);
+      rewards.push('🌌 4º lugar! Você ganhou a Bola Cósmica EXCLUSIVA (melhor que a elétrica)! 🎳');
+    } else {
+      u.uc = (u.uc || 0) + 4;
+      rewards.push('🌌 4º lugar! Você já tem a Bola Cósmica: 💎 +4 UniGemas!');
+    }
+    grantRepeatedPieces(u, 4, rewards);
+    return;
+  }
+  const pcs = [];
+  for (let i = 0; i < tier; i++) { const pc = dropColecPiece(u); if (pc) pcs.push(pc); }
+  u.uc = (u.uc || 0) + tier;
+  rewards.push(`🏅 ${tier}º lugar! 🧩 +${pcs.length} peça(s) de coleção${pcs.length ? ` (${pcs.join(', ')})` : ''} + 💎 ${tier} UniGema(s)!`);
+}
+
 // Trocas entre jogadores: { id: { id, cid, from, to, give, want, ts } } em db.trades
 function tradesStore() { return (db.trades ||= {}); }
 function tradesFor(u) {
@@ -1212,17 +1266,20 @@ function openChestRewardAura(u) {
 }
 
 // ---------- jogos ----------
-const BALLS = { verde: [0.35, 0], vermelha: [0.45, 0], eletrica: [0.6, 30], prata: [0.5, 50], preto: [0.55, 80], gold: [0.65, 120], fire: [0.75, 200] };
+const BALLS = { verde: [0.35, 0], vermelha: [0.45, 0], eletrica: [0.6, 30], branca: [0.5, 50], amarela: [0.65, 120], fogo: [0.75, 200], cosmica: [0.85, 0] };
+// Bola Cósmica: exclusiva do 4º lugar nos minijogos, não vendida (preço 0 = não pode comprar).
+// A bola preta foi removida (quem tinha ganha reembolso de 80 Cosmos na migração abaixo);
+// prata → branca, gold → amarela, fire → fogo.
 const newBowl = () => ({ pins: Array(10).fill(1), throws: 0, total: 0 });
 const newTarget = () => ({ target: 20 + Math.floor(Math.random() * 100), kind: Math.random() < 0.5 ? 'barril' : 'bicho' });
 const ARMAS = { pistola: [1, 0], espingarda: [2, 40], metralhadora: [3, 100] };
 const VARAS = { vara_bambu: ['Bambu', 0, 0], vara_titanio: ['Titânio', 16, 60], vara_estelar: ['Estelar', 32, 140] };
 const FISH_POOL = [
-  { name: 'Peixe Lunar', emoji: '🐟', coins: 6, w: 45 },
-  { name: 'Carpa Nebulosa', emoji: '🐠', coins: 12, w: 28 },
-  { name: 'Tubarão Estelar', emoji: '🦈', coins: 24, w: 15 },
-  { name: 'Baleia Dourada', emoji: '🐳', coins: 45, star: true, w: 7 },
-  { name: 'Baú Submerso', emoji: '🎁', coins: 15, chest: true, w: 5 },
+  { name: 'Peixe Lunar', emoji: '🐟', coins: 6, w: 45, tier: 1 },
+  { name: 'Carpa Nebulosa', emoji: '🐠', coins: 12, w: 28, tier: 2 },
+  { name: 'Tubarão Estelar', emoji: '🦈', coins: 24, w: 15, tier: 3 },
+  { name: 'Baleia Dourada', emoji: '🐳', coins: 45, star: true, w: 7, tier: 4 },
+  { name: 'Baú Submerso', emoji: '🎁', coins: 15, chest: true, w: 5, tier: 4 },
 ];
 const ensureZ = (u) => { u.armas ||= ['pistola']; u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 }; u.best.zumbi ||= 0; };
 const rnd = (n) => Math.floor(Math.random() * n);
@@ -2734,6 +2791,8 @@ function handleAction(d) {
         if (goals > u.best.soccer) u.best.soccer = goals;
         if (goals === 5) { const bc = gameCoins(20); grant(u, 'star'); grant(u, 'coins', bc); rewards.push(`🏆 5/5! +1 estrela${bc ? ` e 🪙 +${bc} Cosmos` : ''}`); }
         else if (goals >= 3) { const bc = gameCoins(5); grant(u, 'coins', bc); if (bc) rewards.push(`🥅 Bom jogo! 🪙 +${bc} Cosmos`); }
+        // Prêmio por colocação: 5 gols = 4º lugar, 3-4 gols = 3º, 2 gols = 2º, 0-1 gol = 1º
+        grantTierPrize(u, goals === 5 ? 4 : goals >= 3 ? 3 : goals === 2 ? 2 : 1, rewards);
         o.g.soccer = newSoccer();
       }
       save(); pushMe(k);
@@ -2778,6 +2837,9 @@ function handleAction(d) {
             if (Math.random() < 0.35 * GAME_ECON.keys) { grant(u, 'chave'); rewards.push('🗝️ +1 chave de baú'); }
             if (Math.random() < 0.3) { u.chests = (u.chests || 0) + 1; rewards.push('🎁 +1 baú'); }
             if (Math.random() < 0.55) { grant(u, 'bala_explosiva'); rewards.push('💣 +1 item para o Canhão'); }
+            // Prêmio por colocação: fugiu com o relicário e rápido = 4º lugar; com relicário = 3º;
+            // fugiu rápido (≤6 turnos) = 2º; fugiu = 1º
+            grantTierPrize(u, (c.relic && c.turns <= 6) ? 4 : c.relic ? 3 : c.turns <= 6 ? 2 : 1, rewards);
             let code; do { code = 'CAVERNA-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.caveRedeemCodes[code]);
             db.caveRedeemCodes[code] = { key: k, createdAt: Date.now(), used: false };
             addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → 🎟️ Resgatar Código. Este código é só seu.`);
@@ -2792,7 +2854,8 @@ function handleAction(d) {
     case 'bowl': {
       if (!u.balls.includes(d.ball)) return { error: 'Bola não disponível.' };
       const g = (o.g.bowl ||= newBowl()), full = g.pins.every(Boolean);
-      const p = Math.min(0.92, BALLS[d.ball][0] + Math.random() * 0.15);
+      const ballDef = BALLS[d.ball] || BALLS.verde;
+      const p = Math.min(0.92, ballDef[0] + Math.random() * 0.15);
       const down = []; g.pins.forEach((s, i) => { if (s && Math.random() < p) { g.pins[i] = 0; down.push(i); } });
       const k2 = down.length; g.total += k2; g.throws++;
       const rewards = [];
@@ -2801,7 +2864,13 @@ function handleAction(d) {
       const strike = full && k2 === 10; if (strike) { grant(u, 'star'); rewards.push('⭐ Strike! +1 estrela'); }
       const cleared = !g.pins.some(Boolean), over = g.throws >= 10, total = g.total;
       if (cleared) g.pins = Array(10).fill(1);
-      if (over) { if (total > u.best.bowling) u.best.bowling = total; o.g.bowl = newBowl(); }
+      if (over) {
+        if (total > u.best.bowling) u.best.bowling = total;
+        // Prêmio por colocação no fim da partida (10 arremessos): 60+ pinos = 4º lugar,
+        // 35+ = 3º, 15+ = 2º, menos = 1º
+        grantTierPrize(u, total >= 60 ? 4 : total >= 35 ? 3 : total >= 15 ? 2 : 1, rewards);
+        o.g.bowl = newBowl();
+      }
       save(); pushMe(k);
       return { ok: true, down, pins: over ? Array(10).fill(1) : g.pins, total, throws: over ? 10 : g.throws, over, strike, rewards, best: u.best.bowling };
     }
@@ -2820,7 +2889,10 @@ function handleAction(d) {
       const lost = z.zs.filter((x) => x.dist <= 0).length; z.zs = z.zs.filter((x) => x.dist > 0); z.lives -= lost;
       let over = false, clear = 0, bonus = 0, reached = 0;
       if (z.lives <= 0) {
-        over = true; reached = z.wave - 1; o.g.zumbi = newZ();
+        over = true; reached = z.wave - 1;
+        // Prêmio por colocação no fim da partida: 10+ ondas = 4º lugar, 5+ = 3º, 3-4 = 2º, 1-2 = 1º
+        grantTierPrize(u, reached >= 10 ? 4 : reached >= 5 ? 3 : reached >= 3 ? 2 : 1, rewards);
+        o.g.zumbi = newZ();
       } else if (!z.zs.length) {
         clear = z.wave; grantMiniGameUniGema(u, o, 'zombie', rewards, 0.25); bonus = gameCoins(5 * z.wave); coins += bonus;
         if (z.wave % 5 === 0) { grant(u, 'star'); rewards.push('⭐ Chefe derrotado! +1 estrela'); }
@@ -2874,6 +2946,8 @@ function handleAction(d) {
       if (fishCoins) rewards.push(`🪙 +${fishCoins} Cosmos`);
       if (caughtFish.star) { grant(u, 'star'); rewards.push('⭐ +1 estrela de autoridade'); }
       if (caughtFish.chest) { u.chests++; rewards.push('🎁 +1 baú!'); }
+      // Prêmio por colocação conforme o peixe: Lunar = 1º, Carpa = 2º, Tubarão = 3º, Baleia/Baú = 4º
+      grantTierPrize(u, caughtFish.tier || 1, rewards);
       u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
       u.best.fishing = (u.best.fishing || 0) + 1;
       o.g.lastFish = { name: caughtFish.name, emoji: caughtFish.emoji };
@@ -2892,8 +2966,16 @@ function handleAction(d) {
         grantMiniGameUniGema(u, o, 'cannon', rewards, 0.20);
         const cc = gameCoins(10); grant(u, 'coins', cc); if (cc) rewards.push(`🪙 ${cc} Cosmos`); u.best.cannon++;
         if (Math.random() < (t.kind === 'bicho' ? 0.8 : 0.5)) pushGameReward(rewards, u);
+        // Prêmio por colocação pela sequência de acertos sem errar:
+        // 2 seguidos = 1º lugar, 4 = 2º, 6 = 3º, 8 = 4º (Bola Cósmica). Errou, zera.
+        o.g.cannonStreak = (o.g.cannonStreak || 0) + 1;
+        const streak = o.g.cannonStreak;
+        if (streak === 2) grantTierPrize(u, 1, rewards);
+        else if (streak === 4) grantTierPrize(u, 2, rewards);
+        else if (streak === 6) grantTierPrize(u, 3, rewards);
+        else if (streak >= 8) { grantTierPrize(u, 4, rewards); o.g.cannonStreak = 0; }
         o.g.cannon = newTarget();
-      }
+      } else o.g.cannonStreak = 0;
       save(); pushMe(k);
       return { ok: true, hit, range, was, next: o.g.cannon, rewards, hits: u.best.cannon };
     }

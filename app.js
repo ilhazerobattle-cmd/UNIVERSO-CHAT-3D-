@@ -27,7 +27,8 @@ const load3DAll = () => Promise.all([
 const $ = (s) => document.querySelector(s);
 const COR = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c'];
 const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura'];
-const BOLAS = { verde: ['🟢', 0], vermelha: ['🔴', 0], eletrica: ['⚡', 30], prata: ['⚪', 50], preto: ['⚫', 80], gold: ['🟡', 120], fire: ['🔥', 200] };
+const BOLAS = { verde: ['🟢', 0], vermelha: ['🔴', 0], eletrica: ['⚡', 30], branca: ['⚪', 50], amarela: ['🟡', 120], fogo: ['🔥', 200], cosmica: ['🌌', 0] };
+// Bola preta removida; prata → branca, gold → amarela, fire → fogo; 🌌 Cósmica é exclusiva do 4º lugar (não vendida).
 const ARMAS = { pistola: ['🔫', 1, 0], espingarda: ['🧨', 2, 40], metralhadora: ['⚡', 3, 100] };
 const VARAS = { vara_bambu: ['🎋', 'Bambu', 0, 0], vara_titanio: ['🪝', 'Titânio', 16, 60], vara_estelar: ['🌟', 'Estelar', 32, 140] };
 const ICON = { chat: '🪐', prison: '🔒', vip: '👑', bowling: '🎳', cannon: '💥', zombie: '🧟', fishing: '🎣', cave: '🕯️', soccer: '⚽' };
@@ -2413,7 +2414,7 @@ function cavePanelHtml(G) {
   const status = stage === 'search' ? 'Procure a chave ou o relicário.' : stage === 'escape' ? 'O Guardião está atrás de você! Corra até a saída.' : stage === 'won' ? 'Você conseguiu escapar!' : stage === 'lost' ? 'A tentativa terminou.' : 'Uma aventura de fuga na caverna.';
   return `<div class="cave-status">${status}</div>
     <div class="cave-inventory row"><span>${G.key ? '🗝️ Chave encontrada' : '🗝️ Chave: —'}</span><span>${G.relic ? '✨ Relicário encontrado' : '✨ Relicário: —'}</span><span>🏃 Passos: ${G.escapeSteps || 0}/2</span></div>
-    ${stage === 'intro' ? `<p class="muted">Explore a caverna, encontre a chave ou um relicário raro, abra o portão reforçado e escape do Guardião. Recompensas virtuais são concedidas ao vencer.</p><button class="w" data-a="cavestart">▶️ Entrar na caverna</button>` : ''}
+    ${stage === 'intro' ? `<p class="muted">Explore a caverna, encontre a chave ou um relicário raro, abra o portão reforçado e escape do Guardião. Recompensas virtuais são concedidas ao vencer. Prêmio por colocação na fuga: fugiu = 1º lugar, fugiu rápido (≤6 turnos) = 2º, com o relicário = 3º e com o relicário e rápido = 4º (Bola Cósmica exclusiva + 4 peças repetidas)!</p><button class="w" data-a="cavestart">▶️ Entrar na caverna</button>` : ''}
     ${stage === 'search' ? `<div class="grid2 mt"><button data-a="caveaction" data-action="search">🔎 Procurar</button><button class="sec" data-a="caveaction" data-action="hide">🪨 Esconder-se</button>${(G.key || G.relic) ? `<button class="w" data-a="caveaction" data-action="unlock">🔓 Abrir portão</button>` : ''}</div>` : ''}
     ${stage === 'escape' ? `<div class="grid2 mt"><button data-a="caveaction" data-action="run">🏃 Correr para a saída</button><button class="sec" data-a="caveaction" data-action="hide">🪨 Esconder-se</button></div>` : ''}
     ${stage === 'won' || stage === 'lost' ? `<div class="card mt"><b>${G.result || status}</b><button class="w mt" data-a="cavestart">🔁 Jogar novamente</button></div>` : ''}`;
@@ -2430,7 +2431,7 @@ function zombieHtml(G) {
   return `<div class="row between"><b>🧟 Derrubar os Zumbis 3D</b><span id="zhead" class="muted">onda ${G.wave} • ${'❤️'.repeat(Math.max(0, G.lives))} • recorde ${G.best}</span></div>
   <div id="zombie3d" class="zombie3d"></div>
   <div id="zarmas" class="row mt">${own.map((n) => `<button class="sec ${S.arma === n ? 'sel' : ''}" data-a="arma" data-n="${n}">${ARMAS[n]?.[0] || '🔫'} ${n} (dano ${ARMAS[n]?.[1] ?? 1})</button>`).join('')}</div>
-  <p class="muted mt">Toque num zumbi 3D para atirar. A cada tiro todos avançam 1 casa — se chegarem na barreira você perde ❤️. Vença ondas para ganhar Cosmos, e a cada 5 ondas um chefe 👹 dá estrela!</p>`;
+  <p class="muted mt">Toque num zumbi 3D para atirar. A cada tiro todos avançam 1 casa — se chegarem na barreira você perde ❤️. Vença ondas para ganhar Cosmos, e a cada 5 ondas um chefe 👹 dá estrela! Quando morrer, tem prêmio por colocação pelas ondas: 1-2 ondas = 1º lugar, 3-4 = 2º, 5-9 = 3º e 10+ = 4º (Bola Cósmica exclusiva + 4 peças repetidas)!</p>`;
 }
 // Se qualquer minijogo falhar ao desenhar, mostra aviso só na área do jogo em vez da tela "Algo deu errado".
 function drawGame(shotMeta) {
@@ -2510,14 +2511,14 @@ function drawGameInner(shotMeta) {
       disposeBowling3D();
       g.innerHTML = `<div class="row between"><b>🎳 Boliche 3D</b><span id="bhead" class="muted">arremesso ${G.throws}/10 • pontos ${G.total} • recorde ${G.best}</span></div>
       <div id="bowling3d" class="game3d"></div>
-      <div id="bballs" class="row">${S.me.balls.map((b) => `<button class="sec ${S.ball === b ? 'sel' : ''}" data-a="ball" data-b="${b}">${BOLAS[b][0]}</button>`).join('')}</div>
-      <button data-a="bowl" class="w mt">🎳 Arremessar</button><p class="muted mt">Cada pino derrubado dá Cosmos e chance de prêmio. Strike dá estrela. Compre bolas melhores no Menu.</p>`;
+      <div id="bballs" class="row">${S.me.balls.map((b) => `<button class="sec ${S.ball === b ? 'sel' : ''}" data-a="ball" data-b="${b}">${(BOLAS[b] || BOLAS.verde)[0]}</button>`).join('')}</div>
+      <button data-a="bowl" class="w mt">🎳 Arremessar</button><p class="muted mt">Cada pino derrubado dá Cosmos e chance de prêmio. Strike dá estrela. No fim da partida (10 arremessos) tem prêmio por colocação: 1º lugar 1 peça de coleção + 1 UniGema, 2º o dobro, 3º o triplo e 4º a Bola Cósmica exclusiva + 4 peças repetidas!</p>`;
       bv = $('#bowling3d');
     } else {
       const bh = $('#bhead');
       if (bh) bh.textContent = `arremesso ${G.throws}/10 • pontos ${G.total} • recorde ${G.best}`;
       const bb = $('#bballs');
-      if (bb) bb.innerHTML = S.me.balls.map((b) => `<button class="sec ${S.ball === b ? 'sel' : ''}" data-a="ball" data-b="${b}">${BOLAS[b][0]}</button>`).join('');
+      if (bb) bb.innerHTML = S.me.balls.map((b) => `<button class="sec ${S.ball === b ? 'sel' : ''}" data-a="ball" data-b="${b}">${(BOLAS[b] || BOLAS.verde)[0]}</button>`).join('');
     }
     if (!bowling3d || bowlingElRef !== bv) {
       disposeBowling3D();
@@ -2550,7 +2551,7 @@ function drawGameInner(shotMeta) {
       <label class="muted">Ângulo <span id="av">${ang}</span>°</label><input type="range" id="ang" min="5" max="85" value="${ang}">
       <label class="muted">Força <span id="pv">${pow}</span></label><input type="range" id="pow" min="10" max="40" value="${pow}">
       <div id="cammo" class="row" style="margin:10px 0"><button class="sec ${S.ammo === 'fogo' ? 'sel' : ''}" data-a="ammo" data-m="fogo">🔥 fogo</button><button class="sec ${S.ammo === 'explosiva' ? 'sel' : ''}" data-a="ammo" data-m="explosiva">💣 explosiva (${S.me.inv.bala_explosiva || 0})</button><button class="sec ${S.traj ? 'sel' : ''}" data-a="traj">📈 trajetória</button></div>
-      <button data-a="fire" class="w">💥 FOGO!</button><p class="muted mt">Acertando barril ou bicho: Cosmos e chance de estrela, chave ou fuga.</p>`;
+      <button data-a="fire" class="w">💥 FOGO!</button><p class="muted mt">Acertando barril ou bicho: Cosmos e chance de estrela, chave ou fuga. Acerte em sequência sem errar: 2 acertos = 1º lugar, 4 = 2º, 6 = 3º e 8 = 4º (Bola Cósmica exclusiva + 4 peças repetidas)!</p>`;
       cv = $('#cannon3d');
       $('#ang').oninput = $('#pow').oninput = () => {
         S.ang = +$('#ang').value;
@@ -2592,7 +2593,7 @@ function drawGameInner(shotMeta) {
       <div id="soccer3d" class="game3d"></div>
       <label class="muted">Força <span id="spv">${S.spow || 70}</span>%</label><input type="range" id="spow" min="20" max="100" value="${S.spow || 70}">
       <button data-a="soccerkick" class="w mt">⚽ CHUTAR!</button>
-      <p class="muted mt">Toque no gol para mirar e ajuste a força. Chute fraco o goleiro pega; mirar fora do gol é erro! Cantinhos no ângulo valem mais. 5 chutes por rodada: faça 3+ gols para bônus e 5/5 para ganhar estrela.</p>`;
+      <p class="muted mt">Toque no gol para mirar e ajuste a força. Chute fraco o goleiro pega; mirar fora do gol é erro! Cantinhos no ângulo valem mais. 5 chutes por rodada: faça 3+ gols para bônus e 5/5 para ganhar estrela. No fim tem prêmio por colocação: 0-1 gol = 1º lugar, 2 gols = 2º, 3-4 = 3º e 5/5 = 4º (Bola Cósmica exclusiva + 4 peças repetidas)!</p>`;
       sv = $('#soccer3d');
       $('#spow').oninput = () => { S.spow = +$('#spow').value; $('#spv').textContent = S.spow; };
     } else {
@@ -2636,7 +2637,7 @@ function drawGameInner(shotMeta) {
       <div id="fvaras" class="row">${ownVaras.map((v) => `<button class="sec ${S.vara === v ? 'sel' : ''}" data-a="vara" data-v="${v}">${VARAS[v][0]} ${VARAS[v][1]}</button>`).join('')}</div>
       <div id="fstatus" class="muted mt">${stageLbl}</div>
       <button id="fishbtn" data-a="fishaction" class="w mt ${S.fishStage === 'bite' ? 'fish-bite' : ''}">${btnLbl}</button>
-      <p class="muted mt">Pesque Peixe Lunar, Tubarão Estelar, Baleia Dourada ⭐ ou Baú Submerso 🎁.</p>`;
+      <p class="muted mt">Pesque Peixe Lunar, Tubarão Estelar, Baleia Dourada ⭐ ou Baú Submerso 🎁. Cada peixe dá prêmio por colocação: Lunar = 1º lugar, Carpa = 2º, Tubarão = 3º e Baleia/Baú = 4º (Bola Cósmica exclusiva + 4 peças repetidas)!</p>`;
       fv = $('#fishing3d');
     } else {
       const fh = $('#fhead');

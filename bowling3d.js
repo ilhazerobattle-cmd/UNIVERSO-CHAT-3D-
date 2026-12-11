@@ -14,11 +14,13 @@ const BALL_STYLES = {
   verde: { color: 0x22c55e, emissive: 0x15803d, emissiveInt: 0.25, rough: 0.16, metal: 0.15 },
   vermelha: { color: 0xef4444, emissive: 0x991b1b, emissiveInt: 0.25, rough: 0.16, metal: 0.15 },
   eletrica: { color: 0x22d3ee, emissive: 0x06b6d4, emissiveInt: 0.7, rough: 0.12, metal: 0.35 },
-  prata: { color: 0xe2e8f0, emissive: 0x334155, emissiveInt: 0.1, rough: 0.12, metal: 0.92 },
-  preto: { color: 0x0f172a, emissive: 0x1e293b, emissiveInt: 0.15, rough: 0.08, metal: 0.45 },
-  gold: { color: 0xfbbf24, emissive: 0xb45309, emissiveInt: 0.35, rough: 0.14, metal: 0.94 },
-  fire: { color: 0xf97316, emissive: 0xea580c, emissiveInt: 0.85, rough: 0.18, metal: 0.25 },
+  branca: { color: 0xf8fafc, emissive: 0x94a3b8, emissiveInt: 0.15, rough: 0.1, metal: 0.1 },
+  amarela: { color: 0xfacc15, emissive: 0xeab308, emissiveInt: 0.35, rough: 0.14, metal: 0.94 },
+  fogo: { color: 0xf97316, emissive: 0xea580c, emissiveInt: 0.85, rough: 0.18, metal: 0.25 },
+  cosmica: { color: 0x7c3aed, emissive: 0xa855f7, emissiveInt: 0.9, rough: 0.08, metal: 0.45 },
 };
+// Bola preta removida; prata → branca, gold → amarela, fire → fogo.
+// 🌌 Cósmica: exclusiva do 4º lugar nos minijogos, com estrelas e anel brilhante.
 
 // Exact 10-pin coordinates matching [0], [1,2], [3,4,5], [6,7,8,9]
 const PIN_POS = [
@@ -130,6 +132,30 @@ function buildBallMesh(ballType) {
     const hole = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), holeMat);
     hole.position.set(hx, hy, hz);
     g.add(hole);
+  }
+
+  // Bola Cósmica: estrelinhas brancas na superfície + anel violeta brilhante ao redor
+  if (ballType === 'cosmica') {
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const starGeo = new THREE.SphereGeometry(0.012, 6, 6);
+    for (let i = 0; i < 14; i++) {
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      const r = 0.222;
+      const star = new THREE.Mesh(starGeo, starMat);
+      star.position.set(
+        r * Math.sin(ph) * Math.cos(th),
+        r * Math.cos(ph),
+        r * Math.sin(ph) * Math.sin(th),
+      );
+      g.add(star);
+    }
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.225, 0.012, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0xc084fc }),
+    );
+    ring.rotation.x = Math.PI / 2 - 0.5;
+    g.add(ring);
   }
 
   return g;
