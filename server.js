@@ -300,14 +300,18 @@ const findDeletedByName = (name) => {
   const e = Object.entries(db.deletedUsers || {}).find(([, r]) => norm(r?.name) === norm(name));
   return e ? { key: e[0], rec: e[1] } : null;
 };
-const PLANET_SALE_PRICE = 0.5; // UniGemas: planeta de conta purgada entra à venda por este preço
-function putDeletedPlanetsForSale(key) {
+const PLANET_SALE_PRICE = 0.5; // UniGemas: planeta de conta apagada entra à venda por este preço
+function putDeletedPlanetsForSale(key, finalize = false) {
   let n = 0;
   for (const p of db.planets || []) {
     if (p.owner !== key) continue;
-    // Conta apagada para sempre: o planeta pessoal fica à venda para outro jogador.
-    p.owner = null; p.pass = null; p.supervisors = [];
-    p.forSale = true; p.salePrice = PLANET_SALE_PRICE; p.saleAt = Date.now();
+    // O planeta entra à venda na hora em que a conta vai para a lixeira. Enquanto
+    // não for comprado, o vínculo com a conta apagada fica guardado: se ela for
+    // restaurada, o planeta sai da venda e volta ao dono. Na purga definitiva,
+    // um planeta ainda não vendido continua à venda, já sem esse vínculo.
+    if (finalize) { p.owner = null; p.pass = null; p.supervisors = []; }
+    if (!p.forSale) p.saleAt = Date.now();
+    p.forSale = true; p.salePrice = PLANET_SALE_PRICE;
     n++;
   }
   return n;
@@ -315,7 +319,7 @@ function putDeletedPlanetsForSale(key) {
 function purgeDeletedAccount(key) {
   const rec = (db.deletedUsers || {})[key];
   if (!rec) return null;
-  putDeletedPlanetsForSale(key);
+  putDeletedPlanetsForSale(key, true);
   for (const [code, vc] of Object.entries(db.vipCodes || {})) if (vc?.key === key) delete db.vipCodes[code];
   delete db.deletedUsers[key];
   try { pushPlanets(); } catch {}
@@ -337,8 +341,10 @@ function cleanupDeletedReferences(key) {
   const to = online.get(key);
   if (to) { const oldRoom = to.room; try { to.res.end(); } catch {} online.delete(key); if (oldRoom) pushRoom(oldRoom); pushPlanets(); }
   for (const p of db.planets) {
-    // Planeta pessoal continua do dono durante os 30 dias da lixeira: se a conta
-    // for restaurada, nada muda. Só na purga definitiva ele entra à venda.
+    // O planeta pessoal entra à venda assim que a conta vai para a lixeira (em
+    // moveAccountToTrash), mas o vínculo com o dono apagado fica guardado até a
+    // compra ou a purga. Supervisores dele também ficam até um desses momentos,
+    // para a restauração sem venda devolver o planeta como estava.
     if (p.owner !== key) p.supervisors = (p.supervisors || []).filter((x) => x !== key);
   }
   for (const [gid, g] of Object.entries(db.guilds || {})) {
@@ -366,6 +372,8 @@ function moveAccountToTrash(user, by, reason) {
   (db.deletedUsers ||= {})[key] = snap;
   cleanupDeletedReferences(key);
   delete db.users[key];
+  putDeletedPlanetsForSale(key);
+  try { pushPlanets(); } catch {}
   return snap;
 }
 function restoreDeletedAccount(key) {
@@ -384,6 +392,12 @@ function restoreDeletedAccount(key) {
   if (user.guildId && (!db.guilds[user.guildId] || !(db.guilds[user.guildId].members || []).includes(key))) user.guildId = null;
   db.users[key] = user;
   delete db.deletedUsers[key];
+  // Se o planeta ainda não foi comprado, ele sai da venda e volta ao dono.
+  // Se já foi vendido, o dono é o comprador e nada aqui mexe nele.
+  for (const p of db.planets || []) {
+    if (p.owner === key && p.forSale) { delete p.forSale; delete p.salePrice; delete p.saleAt; }
+  }
+  try { pushPlanets(); } catch {}
   return user;
 }
 
@@ -2028,7 +2042,7 @@ function command(k, u, text) {
     if (!found) return reply('Conta não encontrada na lixeira. Veja /lixeira. Se a conta ainda está ativa, use /apagarconta primeiro.');
     purgeDeletedAccount(found.key);
     saveNow();
-    return reply(`🗑️ Conta ${found.rec.name} apagada PARA SEMPRE. Não dá mais para restaurar. Se ela tinha planeta pessoal, ele entrou à venda por 0,50 UniGemas.`);
+    return reply(`🗑️ Conta ${found.rec.name} apagada PARA SEMPRE. Não dá mais para restaurar. Se ela tinha planeta pessoal ainda não comprado, ele continua à venda por 0,50 UniGemas.`);
   }
   if (c === 'gerarcodigo') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;

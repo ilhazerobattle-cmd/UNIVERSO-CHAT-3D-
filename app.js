@@ -2094,7 +2094,7 @@ function menuShopHtml(u) {
     body = `<p class="muted">Você tem 💎 <b>${u.uc || 0} UG</b>. Recarregue em Menu → Configuração → Sistema de recarga.</p>
       <b>🐾 Pets Super Épicos</b><div class="cgrid mt">${Object.entries(UG_SHOP.pet).map(([id, x]) => card('pet', id, x, 'Super épico · te segue em todos os planetas')).join('')}</div>
       <b class="mt" style="display:block">🪐 Planetas Pessoais</b><div class="cgrid mt">${Object.entries(UG_SHOP.planeta).map(([id, x]) => card('planeta', id, x, 'Seu próprio planeta de chat (até 3)')).join('')}</div>
-      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas de contas apagadas para sempre, por 0,50 UniGemas.</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">Planeta pessoal à venda · você vira o novo dono</span><div class="row between mt"><span>💎 ${String(p.salePrice ?? 0.5).replace('.', ',')} UG</span><button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button></div></div>`).join('')}</div>` : ''}
+      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas de contas apagadas, por 0,50 UniGemas.</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">Planeta pessoal à venda · você vira o novo dono</span><div class="row between mt"><span>💎 ${String(p.salePrice ?? 0.5).replace('.', ',')} UG</span><button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button></div></div>`).join('')}</div>` : ''}
       <b class="mt" style="display:block">🎭 Traje exclusivo</b><div class="cgrid mt">${Object.entries(UG_SHOP.traje).map(([id, x]) => { const own = ownsItem(u, 'traje', id); return `<div class="citem"><img src="${esc(x.image)}" alt="${esc(x.name)}" style="width:100%;max-height:210px;object-fit:contain;border-radius:12px;background:#171323"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">Traje especial de Natal · máscara e capuz</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="traje" data-id="${id}">Comprar</button>`}</div></div>`; }).join('')}</div>`;
   } else if (cat === 'chars') {
     const list = Object.values(CATALOG.chars).filter((c) => S.genderFilter === 'all' || c.g === S.genderFilter);
@@ -2348,7 +2348,7 @@ function menuHtml() {
   <div class="card" id="chestbox" style="margin-bottom:12px">${chestBoxHtml(u)}</div>
   <div class="card"><b>👤 Conta</b>
     <div class="row mt"><button class="sec" data-a="logout" style="flex:1">🚪 Sair da conta</button><button class="danger" data-a="deleteaccount" style="flex:1">🗑️ Apagar minha conta</button></div>
-    <div class="muted" style="margin:6px 0 0">Apagar a conta: ela fica 30 dias na lixeira e só o Dono pode restaurar. Depois disso some para sempre.</div>
+    <div class="muted" style="margin:6px 0 0">Apagar a conta: ela fica 30 dias na lixeira e só o Dono pode restaurar. Depois disso some para sempre. Seu planeta pessoal entra à venda na hora por 0,50 UniGemas; se alguém comprar, ele não volta mesmo se a conta for restaurada.</div>
     <div id="menuemail" class="mt">${menuEmailHtml(u)}</div>
   </div>`;
 }
@@ -3426,7 +3426,7 @@ const A = {
   logout: () => { LS.del('uc_key'); LS.del('uc_mail_seen'); location.reload(); },
   deleteaccount: async () => {
     if (!S.me) return;
-    if (!confirm(`Apagar a conta ${S.me.name} para sempre?\n\nVocê perde amigos, planetas, itens, Cosmos e UniGemas.\nA conta fica 30 dias na lixeira e só o Dono pode restaurar.`)) return;
+    if (!confirm(`Apagar a conta ${S.me.name} para sempre?\n\nVocê perde amigos, planetas, itens, Cosmos e UniGemas.\nA conta fica 30 dias na lixeira e só o Dono pode restaurar.\nSeu planeta pessoal entra à venda na hora por 0,50 UniGemas; se alguém comprar, ele não volta mesmo se a conta for restaurada.`)) return;
     const code = prompt('Para confirmar, digite o CÓDIGO da sua conta (Menu → Configuração) ou a senha antiga, se tiver:');
     if (code === null) return;
     const r = await api({ type: 'deleteaccount', confirm: true, code: (code || '').trim(), pass: (code || '').trim() });
