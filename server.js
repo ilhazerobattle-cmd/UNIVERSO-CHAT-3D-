@@ -1313,6 +1313,7 @@ const HELP_OWNER = [
   '/apagardefinitivo <nome> — Apaga para sempre uma conta da lixeira (sem volta)',
   '/gerarcodigo <nome> [cosmos] [ug] [baus] — Gera código de resgate e manda no correio do jogador',
   '/anuncio <mensagem> — Envia anúncio global em todas as salas',
+  '/festa — Lança uma festa surpresa na sala (só o Dono, mensagem aleatória)',
   '/promover <nome> <cargo> — Promove jogador (0..10, exceto 6 que é só o Dono; 7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura)',
   '/banir <nome> [motivo] — Bane a conta e desconecta imediatamente',
   '/desbanir <nome> — Remove banimento da conta',
@@ -1600,6 +1601,18 @@ function command(k, u, text) {
     for (const rm of rooms) say(rm, null, `👑 [ANÚNCIO DO DONO ${u.name}]: ${msg}`, true);
     for (const key of online.keys()) sendTo(key, 'staffalert', { msg: `👑 ${u.name}: ${msg}` });
     return reply(`📢 Anúncio global enviado para ${online.size} jogador(es).`);
+  }
+  if (c === 'festa') {
+    if (!need(R.DEV)) return;
+    const sala = online.get(k)?.room; if (!sala) return reply('Entre em um planeta primeiro.');
+    const msgs = [
+      '🎉 FESTA DO DONO! O Dono chegou e a festa começou! 🥳🎊',
+      '🎉 O Dono está na área! FESTA! 🎊✨',
+      '🥳 FESTA DO DONO! Todo mundo dançando! 💃🕺',
+      '🎊 O Dono liberou a festa! Confete pra todo lado! 🎉',
+    ];
+    say(sala, null, `👑 ${msgs[Math.floor(Math.random() * msgs.length)]}`, true);
+    return reply('🎉 Festa lançada na sala!');
   }
   if (c === 'promover') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
