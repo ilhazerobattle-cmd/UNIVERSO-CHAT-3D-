@@ -239,6 +239,8 @@ const CATALOG = {
     aura_magma: { id: 'aura_magma', name: 'Aura Magma', emoji: '🌋', color: '#ea580c', price: 210, desc: 'Brilho laranja de lava com rachaduras incandescentes e brasas subindo' },
     aura_estrelas: { id: 'aura_estrelas', name: 'Aura Chuva de Estrelas', emoji: '🌟', color: '#facc15', price: 190, desc: 'Estrelinhas douradas e brancas caindo e piscando com poeira dourada' },
     aura_petalas_sakura: { id: 'aura_petalas_sakura', name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180, desc: 'Pétalas cor-de-rosa caindo e girando devagar com brilho suave' },
+    aura_neon_cyber: { id: 'aura_neon_cyber', name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200, desc: 'Anéis neon ciano e magenta girando, estilo cyberpunk bem visível' },
+    aura_veneno: { id: 'aura_veneno', name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210, desc: 'Bolhas verde-limão subindo com fumaça tóxica verde ao redor' },
   },
 };
 let toastT;
@@ -1700,6 +1702,13 @@ const COLEC_UI = {
 };
 const RAR_NOME = { raro: 'Raro', diferenciado: 'Diferenciado', mistico: 'Místico', lendario: 'Lendário' };
 const BAUS_UI = [['bau_raro', '/bau-raro.png', 'Baú Raro'], ['bau_mistico', '/bau-mistico.png', 'Baú Místico'], ['bau_lendario', '/bau-lendario.png', 'Baú Lendário'], ['saco_arvore', '/saco-arvore.png', 'Saco de Árvore']];
+// Itens exclusivos que podem vir em cada baú do evento (50% de chance por abertura).
+const BAUS_ITENS_UI = {
+  bau_raro: 'Camisa Xadrez, Jaqueta Jeans, Boné Estelar, Pingente de Lua, Aura Aurora Boreal',
+  bau_mistico: 'Vestido Lilás, Terno Prata, Máscara de Raposa, Asas de Morcego, Aura Eclipse',
+  bau_lendario: 'Armadura Dourada, Vestido Aurora, Coroa de Cristal, Espada nas Costas, Aura Luz Divina',
+  saco_arvore: 'Casaco Outono, Jaqueta de Couro, Chapéu de Palha, Cesta de Flores, Aura Ciclone',
+};
 const colecInfo = (u, cid = COL_CUR) => {
   const col = COLEC_UI[cid]; const bag = (u.colec || {})[cid] || {};
   const have = col.items.filter(([id]) => bag[id] > 0).length;
@@ -1713,7 +1722,7 @@ function colecaoHtml(u) {
   const { col, bag, have, total, complete, done } = colecInfo(u);
   const inv = u.inv || {};
   const status = done ? '✅ Trocada por 💎 Rubi de Autoridade' : complete ? '🎉 Coleção completa! Pronta para trocar.' : `${have}/${total} peças · saem de baús e podem ser trocadas com jogadores`;
-  const chestCards = BAUS_UI.map(([k, img, nm]) => { const n = inv[k] || 0; return `<div class="bau-card k-${k} ${n ? '' : 'locked'}"><canvas data-chest3d="${k}" width="160" height="160" aria-label="${nm}"></canvas><b>${nm}</b><small>${n ? `× ${n}` : 'Nenhum'}</small>${n ? `<button class="sec" data-a="openbau" data-kind="${k}">Abrir</button>` : ''}</div>`; }).join('');
+  const chestCards = BAUS_UI.map(([k, img, nm]) => { const n = inv[k] || 0; return `<div class="bau-card k-${k} ${n ? '' : 'locked'}"><canvas data-chest3d="${k}" width="160" height="160" aria-label="${nm}"></canvas><b>${nm}</b><small>${n ? `× ${n}` : 'Nenhum'}</small><small class="muted">✨ Pode vir: ${esc(BAUS_ITENS_UI[k] || '')}</small>${n ? `<button class="sec" data-a="openbau" data-kind="${k}">Abrir</button>` : ''}</div>`; }).join('');
   const furacaoBtn = inv.bau_furacao > 0 ? `<div class="row mt"><button class="sec" data-a="openfuracao">🌪️ Baú Furacão (${inv.bau_furacao})</button></div>` : '';
   return `<b>🖼️ Coleção: ${esc(col.name)}</b>
     <div class="muted mt">${status}</div>

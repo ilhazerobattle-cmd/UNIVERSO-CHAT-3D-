@@ -945,6 +945,55 @@ const BAUS_NOVOS = {
   bau_lendario: { name: 'Baú Lendário', emoji: '👑', pecas: 2, pesos: { lendario: 60, mistico: 40 }, chance: 0.004 },
   saco_arvore: { name: 'Saco de Árvore', emoji: '🎄', pecas: 2, pesos: { raro: 40, diferenciado: 35, mistico: 20, lendario: 5 }, chance: 0.03 },
 };
+// Itens exclusivos dos baús do evento (escolhidos pelo Gilberto na prévia): cada baú
+// tem 2 roupas + 2 acessórios + 1 aura. Só caem no baú do evento correspondente —
+// não estão à venda (a compra é bloqueada no 'buycosmetic'). As peças de coleção
+// continuam caindo normalmente; o item do evento é um prêmio extra.
+const BAUS_ITENS = {
+  bau_raro: [
+    ['roupa', 'roupa_xadrez_vermelha'], ['roupa', 'roupa_jaqueta_jeans'],
+    ['acessorio', 'bone_estelar'], ['acessorio', 'pingente_lua'],
+    ['aura', 'aura_aurora_boreal'],
+  ],
+  bau_mistico: [
+    ['roupa', 'roupa_vestido_lilas'], ['roupa', 'roupa_terno_prata'],
+    ['acessorio', 'mascara_raposa'], ['acessorio', 'asas_morcego'],
+    ['aura', 'aura_eclipse'],
+  ],
+  bau_lendario: [
+    ['roupa', 'roupa_armadura_dourada'], ['roupa', 'roupa_vestido_aurora'],
+    ['acessorio', 'coroa_cristal'], ['acessorio', 'espada_costas'],
+    ['aura', 'aura_luz_divina'],
+  ],
+  saco_arvore: [
+    ['roupa', 'roupa_casaco_outono'], ['roupa', 'roupa_jaqueta_couro'],
+    ['acessorio', 'chapeu_palha'], ['acessorio', 'cesta_flores'],
+    ['aura', 'aura_ciclone'],
+  ],
+};
+const BAUS_ITENS_CHANCE = 0.5; // 50% de chance de vir 1 item exclusivo por abertura do baú do evento
+const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
+// Sorteia 1 item exclusivo do baú que o jogador ainda não tem; null se já tem todos.
+function openBauEventItem(u, kind) {
+  const pool = (BAUS_ITENS[kind] || []).filter(([, id]) => !u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.outfitId === id || x.accId === id || x.auraId === id));
+  if (!pool.length) return null;
+  const [k2, id] = pick(pool);
+  const s = COSMETICS[k2]?.[id];
+  if (!s) return null;
+  if (k2 === 'roupa') {
+    if (!addItem(u, { id: 'roupa:' + id, type: 'roupa', outfitId: id, name: s.name, color: s.color })) return null;
+    return `👕 ${s.name}`;
+  }
+  if (k2 === 'acessorio') {
+    if (!addItem(u, { id: 'acessorio:' + id, type: 'acessorio', accId: id, name: s.name, emoji: s.emoji })) return null;
+    return `${s.emoji} ${s.name}`;
+  }
+  if (k2 === 'aura') {
+    if (!addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: s.name, emoji: s.emoji, color: s.color })) return null;
+    return `${s.emoji} ${s.name}`;
+  }
+  return null;
+}
 const PESOS_COMUM = { raro: 55, diferenciado: 30, mistico: 12, lendario: 3 };
 const PESOS_FURACAO = { raro: 40, diferenciado: 30, mistico: 20, lendario: 10 };
 const COLEC_DROP_CHANCE = 0.2;    // chance de uma peça em cada baú comum
@@ -1207,6 +1256,15 @@ const COSMETICS = {
     roupa_capa_acolchoada: { name: 'Capa Acolchoada', color: '#b91c1c', price: 150 },
     roupa_sueter_la: { name: 'Suéter de Lã', color: '#e7e5e4', price: 120 },
     roupa_cachecol_festivo: { name: 'Cachecol Festivo', color: '#166534', price: 80 },
+    // Roupas dos baús do evento (só caem no baú — compra bloqueada no 'buycosmetic').
+    roupa_xadrez_vermelha: { name: 'Camisa Xadrez Vermelha', color: '#dc2626', price: 120 },
+    roupa_jaqueta_jeans: { name: 'Jaqueta Jeans Azul', color: '#2563eb', price: 130 },
+    roupa_vestido_lilas: { name: 'Vestido Lilás Místico', color: '#a78bfa', price: 140 },
+    roupa_terno_prata: { name: 'Terno Prata Lunar', color: '#cbd5e1', price: 150 },
+    roupa_armadura_dourada: { name: 'Armadura Dourada Lendária', color: '#f59e0b', price: 200 },
+    roupa_vestido_aurora: { name: 'Vestido Aurora Boreal', color: '#2dd4bf', price: 180 },
+    roupa_casaco_outono: { name: 'Casaco Outono', color: '#b45309', price: 110 },
+    roupa_jaqueta_couro: { name: 'Jaqueta de Couro Marrom', color: '#78350f', price: 120 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -1234,6 +1292,15 @@ const COSMETICS = {
     mochila_estelar: { name: 'Mochila Estelar', emoji: '🎒', price: 140 },
     manoplas: { name: 'Manoplas', emoji: '🧤', price: 75 },
     oculos_festivos: { name: 'Óculos Festivos', emoji: '🥽', price: 95 },
+    // Acessórios dos baús do evento (só caem no baú — compra bloqueada no 'buycosmetic').
+    bone_estelar: { name: 'Boné Estelar', emoji: '🧢', price: 90 },
+    pingente_lua: { name: 'Pingente de Lua', emoji: '🌙', price: 95 },
+    mascara_raposa: { name: 'Máscara de Raposa', emoji: '🦊', price: 120 },
+    asas_morcego: { name: 'Asas de Morcego', emoji: '🦇', price: 150 },
+    coroa_cristal: { name: 'Coroa de Cristal', emoji: '💠', price: 170 },
+    espada_costas: { name: 'Espada nas Costas', emoji: '⚔️', price: 160 },
+    chapeu_palha: { name: 'Chapéu de Palha', emoji: '👒', price: 85 },
+    cesta_flores: { name: 'Cesta de Flores', emoji: '💐', price: 100 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -1252,6 +1319,14 @@ const COSMETICS = {
     aura_magma: { name: 'Aura Magma', emoji: '🌋', color: '#ea580c', price: 210 },
     aura_estrelas: { name: 'Aura Chuva de Estrelas', emoji: '🌟', color: '#facc15', price: 190 },
     aura_petalas_sakura: { name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180 },
+    // Auras dos baús do evento (só caem no baú — compra bloqueada no 'buycosmetic').
+    aura_aurora_boreal: { name: 'Aura Aurora Boreal', emoji: '🌌', color: '#34d399', price: 200 },
+    aura_eclipse: { name: 'Aura Eclipse', emoji: '🌘', color: '#fbbf24', price: 210 },
+    aura_luz_divina: { name: 'Aura Luz Divina', emoji: '🕊️', color: '#fef9c3', price: 220 },
+    aura_ciclone: { name: 'Aura Ciclone', emoji: '🌪️', color: '#22d3ee', price: 190 },
+    // Auras extras escolhidas pelo Gilberto — à venda na Loja → Auras.
+    aura_neon_cyber: { name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200 },
+    aura_veneno: { name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210 },
   },
 };
 
@@ -2556,6 +2631,11 @@ function handleAction(d) {
         if (pc) out.push(`🧩 ${pc}`);
         else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); }
       }
+      // Item exclusivo do baú do evento (50% de chance; só os que o jogador ainda não tem).
+      if (Math.random() < BAUS_ITENS_CHANCE) {
+        const ev = openBauEventItem(u, kind);
+        if (ev) out.push(`✨ ${ev} (item do evento!)`);
+      }
       save(); pushMe(k); pushRoom(o.room); return { ok: true, rewards: out };
     }
     case 'tradeoffer': {
@@ -2675,6 +2755,7 @@ function handleAction(d) {
       const spec = COSMETICS[kind]?.[id];
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
       if (kind === 'char') {
         u.unlockedChars ||= ['piloto', 'estrela'];
         if (u.unlockedChars.includes(id) || spec.price === 0) return { error: 'Você já tem esse personagem.' };

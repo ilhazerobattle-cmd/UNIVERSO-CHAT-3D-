@@ -127,6 +127,15 @@ const OUTFIT_COLORS = {
   roupa_carmesim: 0xbe123c,
   roupa_neon: 0x06b6d4,
   roupa_imperial: 0x7c3aed,
+  // Roupas dos baús do evento
+  roupa_xadrez_vermelha: 0xdc2626,
+  roupa_jaqueta_jeans: 0x2563eb,
+  roupa_vestido_lilas: 0xa78bfa,
+  roupa_terno_prata: 0xcbd5e1,
+  roupa_armadura_dourada: 0xf59e0b,
+  roupa_vestido_aurora: 0x2dd4bf,
+  roupa_casaco_outono: 0xb45309,
+  roupa_jaqueta_couro: 0x78350f,
 };
 
 const CHAR_THEMES = {
@@ -182,6 +191,13 @@ const AURA_SPECS = {
   aura_magma: { primary: 0xea580c, secondary: 0xfbbf24, count: 10, shape: 'ember', speed: 2.0 },
   aura_estrelas: { primary: 0xfacc15, secondary: 0xffffff, count: 11, shape: 'star', speed: 1.8 },
   aura_petalas_sakura: { primary: 0xff8fb3, secondary: 0xffd6e7, count: 12, shape: 'petal', speed: 1.1 },
+  // Auras dos baús do evento + extras da loja (escolhidas pelo Gilberto)
+  aura_aurora_boreal: { primary: 0x34d399, secondary: 0x8b5cf6, count: 10, shape: 'orb', speed: 1.6 },
+  aura_eclipse: { primary: 0x1e1b4b, secondary: 0xfbbf24, count: 9, shape: 'orb', speed: 1.5 },
+  aura_luz_divina: { primary: 0xfef9c3, secondary: 0xffffff, count: 10, shape: 'petal', speed: 1.4 },
+  aura_ciclone: { primary: 0xe0f2fe, secondary: 0x22d3ee, count: 10, shape: 'bolt', speed: 3.0 },
+  aura_neon_cyber: { primary: 0x22d3ee, secondary: 0xec4899, count: 10, shape: 'bolt', speed: 2.8 },
+  aura_veneno: { primary: 0x84cc16, secondary: 0x4ade80, count: 9, shape: 'orb', speed: 1.6 },
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
@@ -221,7 +237,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura') {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno') {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -1209,7 +1225,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       ball(0.03, 0, 0.18, 0.215, new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.6 }));
     }
     // O gorro do traje sai de cena se o jogador equipar outro item no topo da cabeça
-    const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve'].includes(m.acc);
+    const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'bone_estelar', 'chapeu_palha', 'coroa_cristal'].includes(m.acc);
     if (!outroChapeu) {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.232, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), red);
       dome.position.y = 0.25;
@@ -1722,10 +1738,118 @@ export function buildCharacterMesh(member = {}, forGame = false) {
     }
     bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), goldMat));
     headGroup.add(bow);
+  } else if (acc === 'bone_estelar') {
+    // Boné Estelar (Baú Raro): boné azul-marinho com estrela dourada na frente.
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.6 });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.235, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45), capMat);
+    dome.position.y = 0.26;
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.025, 0.16), capMat);
+    brim.position.set(0, 0.3, 0.28);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), goldMat);
+    star.position.set(0, 0.42, 0.2);
+    headGroup.add(dome, brim, star);
+  } else if (acc === 'pingente_lua') {
+    // Pingente de Lua (Baú Raro): lua crescente dourada no peito.
+    const moonMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.7, roughness: 0.3 });
+    const cord = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.18, 0.012), goldMat);
+    cord.position.set(0, 0.4, 0.2);
+    const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.02, 8, 16, Math.PI * 1.35), moonMat);
+    crescent.position.set(0, 0.3, 0.21);
+    const moonStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.025, 0), moonMat);
+    moonStar.position.set(0.07, 0.33, 0.21);
+    upperBody.add(cord, crescent, moonStar);
+  } else if (acc === 'mascara_raposa') {
+    // Máscara de Raposa (Baú Místico): máscara laranja com orelhas pontudas.
+    const foxMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.5 });
+    const foxWhite = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.7 });
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.06), foxMat);
+    mask.position.set(0, 0.17, 0.2);
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.05, 0.04), foxWhite);
+    snout.position.set(0, 0.14, 0.23);
+    headGroup.add(mask, snout);
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 4), foxMat);
+      ear.position.set(sx * 0.12, 0.46, 0);
+      ear.rotation.z = sx * -0.2;
+      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 4), foxWhite);
+      inner.position.set(sx * 0.12, 0.45, 0.02);
+      inner.rotation.z = sx * -0.2;
+      headGroup.add(ear, inner);
+    }
+  } else if (acc === 'asas_morcego') {
+    // Asas de Morcego (Baú Místico): asas escuras com brilho roxo.
+    const batMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, emissive: 0x7c3aed, emissiveIntensity: 0.45, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+    for (const sx of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.36, 0.02), batMat);
+      wing.position.set(sx * 0.36, 0.34, -0.18);
+      wing.rotation.y = sx * -0.38;
+      wing.rotation.z = sx * 0.3;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 4), batMat);
+      tip.position.set(sx * 0.58, 0.52, -0.18);
+      tip.rotation.z = sx * -0.7;
+      upperBody.add(wing, tip);
+    }
+  } else if (acc === 'coroa_cristal') {
+    // Coroa de Cristal (Baú Lendário): coroa de gelo azul brilhante com cristais.
+    const ice = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.8, roughness: 0.15 });
+    const base = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 24), ice);
+    base.rotation.x = Math.PI / 2;
+    base.position.y = 0.44;
+    headGroup.add(base);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), ice);
+      gem.position.set(Math.cos(a) * 0.15, 0.52, Math.sin(a) * 0.15);
+      headGroup.add(gem);
+    }
+  } else if (acc === 'espada_costas') {
+    // Espada nas Costas (Baú Lendário): espada presa na diagonal nas costas.
+    const steel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 });
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 8), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 }));
+    grip.position.set(0.14, 0.62, -0.22);
+    grip.rotation.z = -0.7;
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.04), goldMat);
+    guard.position.set(0.07, 0.52, -0.22);
+    guard.rotation.z = -0.7;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.55, 0.015), steel);
+    blade.position.set(-0.1, 0.22, -0.22);
+    blade.rotation.z = -0.7;
+    const swordTip = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.1, 4), steel);
+    swordTip.position.set(-0.27, -0.02, -0.22);
+    swordTip.rotation.z = -0.7 + Math.PI;
+    upperBody.add(grip, guard, blade, swordTip);
+  } else if (acc === 'chapeu_palha') {
+    // Chapéu de Palha (Saco de Árvore): chapéu amarelo de aba larga com faixa marrom.
+    const straw = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.9 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.8 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 20), straw);
+    brim.position.y = 0.42;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.13, 16), straw);
+    top.position.y = 0.49;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.172, 0.04, 16), bandMat);
+    band.position.y = 0.44;
+    headGroup.add(brim, top, band);
+  } else if (acc === 'cesta_flores') {
+    // Cesta de Flores (Saco de Árvore): cestinha com flores coloridas na mão direita.
+    const basket = new THREE.Group();
+    const wicker = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.85 });
+    const bbody = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.09, 12), wicker);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI), wicker);
+    handle.position.y = 0.05;
+    basket.add(bbody, handle);
+    const petalColors = [0xf472b6, 0xfacc15, 0xfb7185, 0xa78bfa, 0xffffff];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), new THREE.MeshStandardMaterial({ color: petalColors[i], roughness: 0.6 }));
+      flower.position.set(Math.cos(a) * 0.05, 0.07, Math.sin(a) * 0.05);
+      basket.add(flower);
+    }
+    basket.position.set(0, -0.14, 0);
+    elbows[1].add(basket);
   }
 
   // VIP Crown (escondida quando um chapéu ou coroa já ocupa o topo da cabeça)
-  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente'].includes(acc);
+  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal'].includes(acc);
   if (m.vip && !topoOcupado && traje !== 'papai_noel' && traje !== 'mamae_noel') {
     const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.12, 5), goldMat);
     crown.position.set(0, 0.49, 0);
