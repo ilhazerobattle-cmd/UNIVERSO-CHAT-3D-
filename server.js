@@ -1393,8 +1393,12 @@ function command(k, u, text) {
     return reply('🙂 Agora você é um jogador normal. Sua autoridade ficou guardada — para voltar, digite /dono (sem senha).');
   }
   if (c === 'dono' || c === 'dev') {
-    if (!a[0] && u.savedCargo === R.DEV && norm(u.name) === norm(DEV_NAME)) {
-      u.cargo = u.savedCargo; u.vip = !!u.savedVip; u.banned = null; u.savedCargo = 0; u.savedVip = false;
+    // Volta sem senha: vale para a conta do Dono (IIBERTOX) mesmo se a guarda
+    // (savedCargo) se perdeu num reinício — o login na conta já é a prova.
+    // Se a guarda existir, usa ela; se não, volta como Dono (cargo 6) e VIP.
+    if (!a[0] && norm(u.name) === norm(DEV_NAME)) {
+      u.cargo = (u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : R.DEV;
+      u.vip = true; u.banned = null; u.savedCargo = 0; u.savedVip = false;
       if (u.cargo === R.DEV) ensureOwnerGuild();
       saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
       return reply(`👑 Você voltou a ser ${CARGOS[u.cargo]}! Sua autoridade estava guardada.`);
