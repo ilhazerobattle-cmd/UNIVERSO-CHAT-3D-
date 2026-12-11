@@ -848,7 +848,7 @@ function grant(u, kind, n = 1) {
   if (kind === 'star') {
     u.stars += n;
     addProgress(u, n * STAR_POINTS);
-    grantRanking1000Reward(u);
+    grantRankingPrizeReward(u);
   } else if (kind === 'coins') u.coins += n;
   else u.inv[kind] = (u.inv[kind] || 0) + n;
 }
@@ -1285,7 +1285,7 @@ const COSMETICS = {
     roupa_vestido_aurora: { name: 'Vestido Aurora Boreal', color: '#2dd4bf', price: 180 },
     roupa_casaco_outono: { name: 'Casaco Outono', color: '#b45309', price: 110 },
     roupa_jaqueta_couro: { name: 'Jaqueta de Couro Marrom', color: '#78350f', price: 120 },
-    // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
+    // Prêmio exclusivo de 1.000 pontos no ranking = 100 ⭐ (compra bloqueada no 'buycosmetic').
     roupa_mestre_ranking: { name: 'Traje Mestre do Ranking', color: '#facc15', price: 300 },
   },
   traje: {
@@ -1323,7 +1323,7 @@ const COSMETICS = {
     espada_costas: { name: 'Espada nas Costas', emoji: '⚔️', price: 160 },
     chapeu_palha: { name: 'Chapéu de Palha', emoji: '👒', price: 85 },
     cesta_flores: { name: 'Cesta de Flores', emoji: '💐', price: 100 },
-    // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
+    // Prêmio exclusivo de 1.000 pontos no ranking = 100 ⭐ (compra bloqueada no 'buycosmetic').
     coroa_mestre_ranking: { name: 'Coroa Mestre do Ranking', emoji: '👑', price: 300 },
   },
   colecao: {
@@ -1351,40 +1351,42 @@ const COSMETICS = {
     // Auras extras escolhidas pelo Gilberto — à venda na Loja → Auras.
     aura_neon_cyber: { name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200 },
     aura_veneno: { name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210 },
-    // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
+    // Prêmio exclusivo de 1.000 pontos no ranking = 100 ⭐ (compra bloqueada no 'buycosmetic').
     aura_mestre_ranking: { name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300 },
     // Item lendário exclusivo da troca da coleção completa (compra bloqueada no 'buycosmetic').
     aura_lendaria_crepusculo: { name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300 },
   },
 };
 
-// Prêmio único de 1.000 ⭐ no ranking: conjunto dourado exclusivo, entregue uma
-// única vez (a marca ranking1000Reward fica salva na conta). Não é vendido na
-// Loja nem sorteado em baú comum.
-const RANKING_1000_STARS = 1000;
-const RANKING_1000_ITEMS = [
+// Prêmio único de 1.000 pontos no ranking: como 1 estrela = 10 pontos
+// (STAR_POINTS), a meta é 100 ⭐. Conjunto dourado exclusivo, entregue uma
+// única vez (a marca ranking1000Reward — nome antigo, dos 1.000 pontos —
+// fica salva na conta). Não é vendido na Loja nem sorteado em baú comum.
+const RANKING_PRIZE_POINTS = 1000;
+const RANKING_PRIZE_STARS = RANKING_PRIZE_POINTS / STAR_POINTS; // 100 ⭐
+const RANKING_PRIZE_ITEMS = [
   ['roupa', 'roupa_mestre_ranking'],
   ['acessorio', 'coroa_mestre_ranking'],
   ['aura', 'aura_mestre_ranking'],
 ];
-const RANKING_1000_IDS = RANKING_1000_ITEMS.map(([, id]) => id);
-function grantRanking1000Reward(u) {
-  if (!u || u.ranking1000Reward || (Number(u.stars) || 0) < RANKING_1000_STARS) return false;
+const RANKING_PRIZE_IDS = RANKING_PRIZE_ITEMS.map(([, id]) => id);
+function grantRankingPrizeReward(u) {
+  if (!u || u.ranking1000Reward || (Number(u.stars) || 0) < RANKING_PRIZE_STARS) return false;
   u.items = Array.isArray(u.items) ? u.items : [];
   u.mail = Array.isArray(u.mail) ? u.mail : [];
-  for (const [kind, id] of RANKING_1000_ITEMS) {
+  for (const [kind, id] of RANKING_PRIZE_ITEMS) {
     const s = COSMETICS[kind][id];
     if (kind === 'roupa') addItem(u, { id: 'roupa:' + id, type: 'roupa', outfitId: id, name: s.name, color: s.color });
     else if (kind === 'acessorio') addItem(u, { id: 'acessorio:' + id, type: 'acessorio', accId: id, name: s.name, emoji: s.emoji });
     else if (kind === 'aura') addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: s.name, emoji: s.emoji, color: s.color });
   }
   u.ranking1000Reward = true;
-  addMail(u, '🏆 Parabéns! Você chegou a 1.000 ⭐ no ranking e ganhou o conjunto exclusivo Mestre do Ranking: 👕 Traje Mestre do Ranking, 👑 Coroa Mestre do Ranking e 🏆 Aura Mestre do Ranking. Equipe tudo no Menu → Itens. Esses itens não são vendidos na Loja!');
+  addMail(u, '🏆 Parabéns! Você chegou a 1.000 pontos (100 ⭐) no ranking e ganhou o conjunto exclusivo Mestre do Ranking: 👕 Traje Mestre do Ranking, 👑 Coroa Mestre do Ranking e 🏆 Aura Mestre do Ranking. Equipe tudo no Menu → Itens. Esses itens não são vendidos na Loja!');
   return true;
 }
 
 function openChestRewardAura(u) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_1000_IDS.includes(id) && id !== COLEC_LENDARIO_ID);
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID);
   const id = pick(keys);
   const spec = COSMETICS.aura[id];
   if (addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: spec.name, emoji: spec.emoji, color: spec.color })) {
@@ -1851,7 +1853,7 @@ function command(k, u, text) {
     if (!t || !n) return reply('Uso: /estrelas <nome> <quantidade>');
     if (Math.abs(n) > 100000) return reply('Valor grande demais.');
     t.stars = Math.max(0, (t.stars || 0) + n);
-    grantRanking1000Reward(t);
+    grantRankingPrizeReward(t);
     addMail(t, n > 0 ? `⭐ Você recebeu ${n} estrela(s) do Dono ${u.name}!` : `⭐ ${-n} estrela(s) foram removidas da sua conta.`);
     save(); pushMe(t.key); return reply(`⭐ ${t.name} agora tem ${t.stars} estrela(s).`);
   }
@@ -2195,10 +2197,10 @@ const PLAY_ACTIONS = new Set(['bowl', 'zshoot', 'fire', 'fishcast', 'fishcatch',
 const lastPlayPoint = new Map();
 function handle(d) {
   const res = handleAction(d);
-  // Quem já tinha 1.000+ ⭐ antes deste prêmio recebe na próxima ação/login.
+  // Quem já tinha 100+ ⭐ (1.000 pontos) recebe na próxima ação/login.
   const rewardKey = d.key || res?.key;
   const rewardUser = rewardKey ? db.users[rewardKey] : null;
-  if (res && !res.error && rewardUser && grantRanking1000Reward(rewardUser)) {
+  if (res && !res.error && rewardUser && grantRankingPrizeReward(rewardUser)) {
     save();
     if (online.has(rewardKey)) pushMe(rewardKey);
   }
@@ -2415,7 +2417,7 @@ function handleAction(d) {
       const tIsSup = (planet.supervisors || []).includes(targetKey);
       if (action === 'star') {
         target.stars = Math.min(999999, (Number(target.stars) || 0) + 1);
-        grantRanking1000Reward(target);
+        grantRankingPrizeReward(target);
         save(); pushMe(targetKey); pushRoom(planet.n);
         return { ok: true, msg: `⭐ Uma estrela foi adicionada para ${target.name}.` };
       }
@@ -2902,7 +2904,7 @@ function handleAction(d) {
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
-      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_1000_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 ⭐ no ranking. Chegue a 1.000 estrelas para ganhar o conjunto Mestre do Ranking!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
       if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
       if (kind === 'char') {
         u.unlockedChars ||= ['piloto', 'estrela'];
@@ -4488,7 +4490,7 @@ const server = http.createServer(async (req, res) => {
     const o = { res, room: old?.room || null, g: old?.g || {}, pos: old?.pos || null };
     online.set(k, o);
     u.lastSeen = Date.now();
-    if (grantRanking1000Reward(u)) save();
+    if (grantRankingPrizeReward(u)) save();
     if (old) { try { old.res.end(); } catch {} }
     send(res, 'hello', { me: me(u), planets: planetList(), cargos: CARGOS, decorShop: DECOR, discord: db.discord.url, topics: topicsForUser(u), feed: postsForUser(u), feedbacks: feedbacksForUser(u), aiSongs: (db.aiSongs || []).slice(-10) });
     const hb = setInterval(() => { try { res.write(':\n\n'); } catch {} }, 20000);

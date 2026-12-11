@@ -222,7 +222,7 @@ const CATALOG = {
     mochila_estelar: { id: 'mochila_estelar', name: 'Mochila Estelar', price: 140, emoji: '🎒', desc: 'Mochila cósmica de inverno' },
     manoplas: { id: 'manoplas', name: 'Manoplas', price: 75, emoji: '🧤', desc: 'Manoplas quentinhas de tricô' },
     oculos_festivos: { id: 'oculos_festivos', name: 'Óculos Festivos', price: 95, emoji: '🥽', desc: 'Óculos de festa com brilho dourado' },
-    coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 ⭐ no ranking', exclusive: true },
+    coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking', exclusive: true },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -243,7 +243,7 @@ const CATALOG = {
     aura_petalas_sakura: { id: 'aura_petalas_sakura', name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180, desc: 'Pétalas cor-de-rosa caindo e girando devagar com brilho suave' },
     aura_neon_cyber: { id: 'aura_neon_cyber', name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200, desc: 'Anéis neon ciano e magenta girando, estilo cyberpunk bem visível' },
     aura_veneno: { id: 'aura_veneno', name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210, desc: 'Bolhas verde-limão subindo com fumaça tóxica verde ao redor' },
-    aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 ⭐ no ranking: estrelas douradas bem visíveis', exclusive: true },
+    aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking: estrelas douradas bem visíveis', exclusive: true },
     aura_lendaria_crepusculo: { id: 'aura_lendaria_crepusculo', name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300, desc: 'Item lendário exclusivo da troca da coleção completa Relíquias do Crepúsculo', exclusive: true },
   },
 };
@@ -2354,9 +2354,9 @@ async function loadPix() {
 async function loadTop() {
   const r = await api({ type: 'top' }); const m = $('#main'); if (S.tab !== 'events') return;
   if (!r.top) { m.innerHTML = `<h2>🔔 Eventos</h2><div class="card muted">${esc(r.error || 'Não foi possível carregar.')}</div>`; return; }
-  m.innerHTML = `<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 ⭐</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
+  m.innerHTML = `<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
 }
-const eventsHtml = () => '<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 ⭐</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>';
+const eventsHtml = () => '<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>';
 
 const FB_CATS = {
   sugestao: { label: '💡 Sugestão', cls: 'sugestao' },
