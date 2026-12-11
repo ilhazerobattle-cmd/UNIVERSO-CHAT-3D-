@@ -191,19 +191,10 @@ for (const u of Object.values(db.users || {})) {
   u.profileViewsTotal = Math.max(0, Number(u.profileViewsTotal) || 0);
   u.savedCargo = (Number(u.savedCargo) >= R.DEV && Number(u.savedCargo) <= MAX_CARGO) ? Math.trunc(Number(u.savedCargo)) : 0;
   u.savedVip = !!u.savedVip;
-  // Marca permanente de Dono: a conta IIBERTOX só nasce com a senha do Dono,
-  // então o nome já prova. A marca sobrevive a /sairdono, troca de nome e reinício,
-  // e a guarda (savedCargo) nunca fica menor que a autoridade atual dele.
-  const nomeNorm = String(u.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const donoNorm = String(DEV_NAME).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  u.isOwner = !!u.isOwner || nomeNorm === donoNorm;
-  if (u.isOwner && u.cargo >= R.DEV) {
-    u.savedCargo = Math.max(u.savedCargo, u.cargo);
-    u.savedVip = u.savedVip || !!u.vip;
-  }
   u.coins = Number(u.coins) || 0;
   u.uc = Number(u.uc) || 0;
   u.stars = Number(u.stars) || 0;
+  u.ranking1000Reward = !!u.ranking1000Reward;
   u.progress = Math.max(0, Number(u.progress) || 0);
   u.chests = Number(u.chests) || 0;
   u.inv ||= {};
@@ -842,6 +833,7 @@ function grant(u, kind, n = 1) {
   if (kind === 'star') {
     u.stars += n;
     addProgress(u, n * STAR_POINTS);
+    grantRanking1000Reward(u);
   } else if (kind === 'coins') u.coins += n;
   else u.inv[kind] = (u.inv[kind] || 0) + n;
 }
@@ -1275,6 +1267,8 @@ const COSMETICS = {
     roupa_vestido_aurora: { name: 'Vestido Aurora Boreal', color: '#2dd4bf', price: 180 },
     roupa_casaco_outono: { name: 'Casaco Outono', color: '#b45309', price: 110 },
     roupa_jaqueta_couro: { name: 'Jaqueta de Couro Marrom', color: '#78350f', price: 120 },
+    // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
+    roupa_mestre_ranking: { name: 'Traje Mestre do Ranking', color: '#facc15', price: 300 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -1311,6 +1305,8 @@ const COSMETICS = {
     espada_costas: { name: 'Espada nas Costas', emoji: '⚔️', price: 160 },
     chapeu_palha: { name: 'Chapéu de Palha', emoji: '👒', price: 85 },
     cesta_flores: { name: 'Cesta de Flores', emoji: '💐', price: 100 },
+    // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
+    coroa_mestre_ranking: { name: 'Coroa Mestre do Ranking', emoji: '👑', price: 300 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -1337,11 +1333,38 @@ const COSMETICS = {
     // Auras extras escolhidas pelo Gilberto — à venda na Loja → Auras.
     aura_neon_cyber: { name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200 },
     aura_veneno: { name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210 },
+    // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
+    aura_mestre_ranking: { name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300 },
   },
 };
 
+// Prêmio único de 1.000 ⭐ no ranking: conjunto dourado exclusivo, entregue uma
+// única vez (a marca ranking1000Reward fica salva na conta). Não é vendido na
+// Loja nem sorteado em baú comum.
+const RANKING_1000_STARS = 1000;
+const RANKING_1000_ITEMS = [
+  ['roupa', 'roupa_mestre_ranking'],
+  ['acessorio', 'coroa_mestre_ranking'],
+  ['aura', 'aura_mestre_ranking'],
+];
+const RANKING_1000_IDS = RANKING_1000_ITEMS.map(([, id]) => id);
+function grantRanking1000Reward(u) {
+  if (!u || u.ranking1000Reward || (Number(u.stars) || 0) < RANKING_1000_STARS) return false;
+  u.items = Array.isArray(u.items) ? u.items : [];
+  u.mail = Array.isArray(u.mail) ? u.mail : [];
+  for (const [kind, id] of RANKING_1000_ITEMS) {
+    const s = COSMETICS[kind][id];
+    if (kind === 'roupa') addItem(u, { id: 'roupa:' + id, type: 'roupa', outfitId: id, name: s.name, color: s.color });
+    else if (kind === 'acessorio') addItem(u, { id: 'acessorio:' + id, type: 'acessorio', accId: id, name: s.name, emoji: s.emoji });
+    else if (kind === 'aura') addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: s.name, emoji: s.emoji, color: s.color });
+  }
+  u.ranking1000Reward = true;
+  addMail(u, '🏆 Parabéns! Você chegou a 1.000 ⭐ no ranking e ganhou o conjunto exclusivo Mestre do Ranking: 👕 Traje Mestre do Ranking, 👑 Coroa Mestre do Ranking e 🏆 Aura Mestre do Ranking. Equipe tudo no Menu → Itens. Esses itens não são vendidos na Loja!');
+  return true;
+}
+
 function openChestRewardAura(u) {
-  const keys = Object.keys(COSMETICS.aura);
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_1000_IDS.includes(id));
   const id = pick(keys);
   const spec = COSMETICS.aura[id];
   if (addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: spec.name, emoji: spec.emoji, color: spec.color })) {
@@ -1483,18 +1506,6 @@ const HELP_OWNER = [
 ];
 
 const fails = new Map();
-// A autoridade do Dono fica SEMPRE guardada na conta (savedCargo/savedVip + marca
-// isOwner): /sairdono, /promover, /rebaixar e reinício nunca apagam a guarda,
-// e /dono sem senha devolve exatamente a autoridade guardada (6..10).
-const isOwnerAccount = (x) => !!x && (!!x.isOwner || norm(x.name) === norm(DEV_NAME));
-const guardOwnerAuthority = (x) => {
-  if (!isOwnerAccount(x)) return;
-  x.isOwner = true;
-  if ((x.cargo || 0) >= R.DEV) {
-    x.savedCargo = Math.max((x.savedCargo >= R.DEV && x.savedCargo <= MAX_CARGO) ? x.savedCargo : 0, x.cargo);
-    x.savedVip = !!x.savedVip || !!x.vip;
-  }
-};
 function command(k, u, text) {
   const [cmd, ...a] = text.slice(1).trim().split(/\s+/);
   const c = norm(cmd), r = permCargo(u.cargo);
@@ -1552,27 +1563,19 @@ function command(k, u, text) {
     return;
   }
   if (c === 'sairdono' || c === 'normal' || c === 'sairdev') {
-    // Vale para qualquer autoridade do Dono (6 Dono e 7..10 conquistadas) e
-    // mesmo se a conta estiver com outro nome — a marca isOwner é a prova.
-    if (!isOwnerAccount(u)) return reply('Esse comando é só do Dono.');
-    if ((u.cargo || 0) < R.DEV) {
-      guardOwnerAuthority(u); saveNow();
-      return reply(`🙂 Você já está como jogador normal. Sua autoridade (${CARGOS[(u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : R.DEV]}) está guardada — para voltar, digite /dono (sem senha).`);
-    }
-    guardOwnerAuthority(u);
+    if (u.cargo !== R.DEV || norm(u.name) !== norm(DEV_NAME)) return reply('Esse comando é só do Dono.');
     u.savedCargo = u.cargo; u.savedVip = !!u.vip; u.cargo = 0; u.vip = false;
     saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
-    return reply(`🙂 Agora você é um jogador normal. Sua autoridade (${CARGOS[u.savedCargo]}) ficou guardada — para voltar, digite /dono (sem senha).`);
+    return reply('🙂 Agora você é um jogador normal. Sua autoridade ficou guardada — para voltar, digite /dono (sem senha).');
   }
   if (c === 'dono' || c === 'dev') {
-    // Volta sem senha: vale para a conta do Dono (marca isOwner ou nome IIBERTOX)
-    // mesmo se a guarda (savedCargo) se perdeu num reinício — o login na conta
-    // já é a prova. A guarda NÃO é apagada ao voltar: fica salva para sempre.
-    if (!a[0] && isOwnerAccount(u)) {
-      u.isOwner = true;
+    // Volta sem senha: vale para a conta do Dono (IIBERTOX) mesmo se a guarda
+    // (savedCargo) se perdeu num reinício — o login na conta já é a prova.
+    // Se a guarda existir, usa ela; se não, volta como Dono (cargo 6) e VIP.
+    if (!a[0] && norm(u.name) === norm(DEV_NAME)) {
       u.cargo = (u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : R.DEV;
-      u.vip = true; u.banned = null; u.savedCargo = u.cargo; u.savedVip = true;
-      ensureOwnerGuild();
+      u.vip = true; u.banned = null; u.savedCargo = 0; u.savedVip = false;
+      if (u.cargo === R.DEV) ensureOwnerGuild();
       saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
       return reply(`👑 Você voltou a ser ${CARGOS[u.cargo]}! Sua autoridade estava guardada.`);
     }
@@ -1581,10 +1584,7 @@ function command(k, u, text) {
     fails.delete(k);
     const taken = Object.values(db.users).find((x) => norm(x.name) === norm(DEV_NAME) && x !== u);
     if (!taken) u.name = DEV_NAME;
-    u.isOwner = true;
-    u.cargo = R.DEV; u.vip = true; u.banned = null;
-    u.savedCargo = Math.max((u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : 0, R.DEV);
-    u.savedVip = true;
+    u.cargo = R.DEV; u.vip = true; u.banned = null; u.savedCargo = 0; u.savedVip = false;
     ensureOwnerGuild();
     saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
     return reply(`👑 Você agora é Dono (${u.name})! Use /comandosdono para ver os comandos do Dono ou /mod para moderação.`);
@@ -1740,7 +1740,6 @@ function command(k, u, text) {
   if (c === 'rebaixar') {
     if (!need(R.IMP)) return; const t = target(); if (!t) return;
     if (t.cargo === 0 || (t.cargo >= r && r < R.DEV)) return reply('Não é possível rebaixar esse jogador.');
-    guardOwnerAuthority(t); // rebaixar o Dono não apaga a autoridade guardada
     t.cargo--; if (t.cargo === R.DEV) t.cargo = R.ARQ; addMail(t, `⬇️ Sua autoridade agora é ${CARGOS[t.cargo]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[t.cargo]}.`);
   }
@@ -1754,7 +1753,6 @@ function command(k, u, text) {
     if (!need(R.SOB)) return; const t = target(); if (!t) return;
     const n = CARGOS.findIndex((x) => norm(x) === norm(a[1]));
     if (n < 0 || n >= r || t.cargo >= r) return reply('Cargo inválido ou acima da sua autoridade.');
-    guardOwnerAuthority(t);
     t.cargo = n; addMail(t, `🎖️ Sua autoridade agora é ${CARGOS[n]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[n]}.`);
   }
@@ -1796,10 +1794,7 @@ function command(k, u, text) {
     const raw = a[1] || '';
     const n = /^\d+$/.test(raw) ? parseInt(raw) : CARGOS.findIndex((x) => norm(x) === norm(raw));
     if (n < 0 || n > MAX_CARGO || n === R.DEV) return reply('Cargo inválido. Use 0..10 (exceto 6, que é só o Dono) ou o nome: Viajante, Sentinela, Comandante, Arconte, Celestial, Arquiteto, Branca, Preta, Azul Escuro, Laranja Escura.');
-    guardOwnerAuthority(t); // promover/rebaixar o Dono não apaga a autoridade guardada
-    t.cargo = n;
-    if (isOwnerAccount(t) && n >= R.DEV) { t.savedCargo = n; t.savedVip = true; }
-    addMail(t, `👑 O Dono ${u.name} definiu seu cargo para ${CARGOS[n]}!`);
+    t.cargo = n; addMail(t, `👑 O Dono ${u.name} definiu seu cargo para ${CARGOS[n]}!`);
     save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`🎖️ ${t.name} agora é ${CARGOS[n]}.`);
   }
@@ -1808,6 +1803,7 @@ function command(k, u, text) {
     if (!t || !n) return reply('Uso: /estrelas <nome> <quantidade>');
     if (Math.abs(n) > 100000) return reply('Valor grande demais.');
     t.stars = Math.max(0, (t.stars || 0) + n);
+    grantRanking1000Reward(t);
     addMail(t, n > 0 ? `⭐ Você recebeu ${n} estrela(s) do Dono ${u.name}!` : `⭐ ${-n} estrela(s) foram removidas da sua conta.`);
     save(); pushMe(t.key); return reply(`⭐ ${t.name} agora tem ${t.stars} estrela(s).`);
   }
@@ -2052,13 +2048,11 @@ function create(d) {
     gallery: [],
     photoV: 0,
     cargo: isOwnerCreate ? R.DEV : 0,
-    isOwner: isOwnerCreate,
-    savedCargo: isOwnerCreate ? R.DEV : 0,
-    savedVip: isOwnerCreate,
     vip: isOwnerCreate,
     coins: 50,
     uc: 0,
     stars: 0,
+    ranking1000Reward: false,
     chests: 1,
     inv: {},
     tools: [],
@@ -2149,6 +2143,13 @@ const PLAY_ACTIONS = new Set(['bowl', 'zshoot', 'fire', 'fishcast', 'fishcatch',
 const lastPlayPoint = new Map();
 function handle(d) {
   const res = handleAction(d);
+  // Quem já tinha 1.000+ ⭐ antes deste prêmio recebe na próxima ação/login.
+  const rewardKey = d.key || res?.key;
+  const rewardUser = rewardKey ? db.users[rewardKey] : null;
+  if (res && !res.error && rewardUser && grantRanking1000Reward(rewardUser)) {
+    save();
+    if (online.has(rewardKey)) pushMe(rewardKey);
+  }
   const u = db.users[d.key];
   if (PLAY_ACTIONS.has(d.type) && u && res && !res.error) {
     const now = Date.now();
@@ -2362,6 +2363,7 @@ function handleAction(d) {
       const tIsSup = (planet.supervisors || []).includes(targetKey);
       if (action === 'star') {
         target.stars = Math.min(999999, (Number(target.stars) || 0) + 1);
+        grantRanking1000Reward(target);
         save(); pushMe(targetKey); pushRoom(planet.n);
         return { ok: true, msg: `⭐ Uma estrela foi adicionada para ${target.name}.` };
       }
@@ -2806,6 +2808,7 @@ function handleAction(d) {
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_1000_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 ⭐ no ranking. Chegue a 1.000 estrelas para ganhar o conjunto Mestre do Ranking!' };
       if (kind === 'char') {
         u.unlockedChars ||= ['piloto', 'estrela'];
         if (u.unlockedChars.includes(id) || spec.price === 0) return { error: 'Você já tem esse personagem.' };
@@ -4390,6 +4393,7 @@ const server = http.createServer(async (req, res) => {
     const o = { res, room: old?.room || null, g: old?.g || {}, pos: old?.pos || null };
     online.set(k, o);
     u.lastSeen = Date.now();
+    if (grantRanking1000Reward(u)) save();
     if (old) { try { old.res.end(); } catch {} }
     send(res, 'hello', { me: me(u), planets: planetList(), cargos: CARGOS, decorShop: DECOR, discord: db.discord.url, topics: topicsForUser(u), feed: postsForUser(u), feedbacks: feedbacksForUser(u), aiSongs: (db.aiSongs || []).slice(-10) });
     const hb = setInterval(() => { try { res.write(':\n\n'); } catch {} }, 20000);

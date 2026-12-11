@@ -136,6 +136,8 @@ const OUTFIT_COLORS = {
   roupa_vestido_aurora: 0x2dd4bf,
   roupa_casaco_outono: 0xb45309,
   roupa_jaqueta_couro: 0x78350f,
+  // Prêmio de 1.000 ⭐ no ranking
+  roupa_mestre_ranking: 0xfacc15,
 };
 
 const CHAR_THEMES = {
@@ -198,6 +200,7 @@ const AURA_SPECS = {
   aura_ciclone: { primary: 0xe0f2fe, secondary: 0x22d3ee, count: 10, shape: 'bolt', speed: 3.0 },
   aura_neon_cyber: { primary: 0x22d3ee, secondary: 0xec4899, count: 10, shape: 'bolt', speed: 2.8 },
   aura_veneno: { primary: 0x84cc16, secondary: 0x4ade80, count: 9, shape: 'orb', speed: 1.6 },
+  aura_mestre_ranking: { primary: 0xfacc15, secondary: 0xffffff, count: 14, shape: 'star', speed: 2.2 },
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
@@ -237,7 +240,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno') {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking') {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -1225,7 +1228,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       ball(0.03, 0, 0.18, 0.215, new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.6 }));
     }
     // O gorro do traje sai de cena se o jogador equipar outro item no topo da cabeça
-    const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'bone_estelar', 'chapeu_palha', 'coroa_cristal'].includes(m.acc);
+    const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking'].includes(m.acc);
     if (!outroChapeu) {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.232, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), red);
       dome.position.y = 0.25;
@@ -1846,10 +1849,34 @@ export function buildCharacterMesh(member = {}, forGame = false) {
     }
     basket.position.set(0, -0.14, 0);
     elbows[1].add(basket);
+  } else if (acc === 'coroa_mestre_ranking') {
+    // Coroa Mestre do Ranking (prêmio de 1.000 ⭐): coroa dourada alta com
+    // pontas, joias brilhantes e uma estrela grande na frente.
+    const crownGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.65, roughness: 0.18, metalness: 0.9 });
+    const crownGem = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfde68a, emissiveIntensity: 1.1, roughness: 0.15 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.165, 0.085, 16), crownGold);
+    base.position.y = 0.455;
+    headGroup.add(base);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.016, 8, 28), crownGold);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.5;
+    headGroup.add(rim);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.14, 4), crownGold);
+      tip.position.set(Math.cos(a) * 0.155, 0.565, Math.sin(a) * 0.155);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), crownGem);
+      gem.position.set(Math.cos(a) * 0.185, 0.46, Math.sin(a) * 0.185);
+      headGroup.add(tip, gem);
+    }
+    const frontStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), crownGem);
+    frontStar.scale.set(1, 1.35, 0.45);
+    frontStar.position.set(0, 0.56, 0.19);
+    headGroup.add(frontStar);
   }
 
   // VIP Crown (escondida quando um chapéu ou coroa já ocupa o topo da cabeça)
-  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal'].includes(acc);
+  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking'].includes(acc);
   if (m.vip && !topoOcupado && traje !== 'papai_noel' && traje !== 'mamae_noel') {
     const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.12, 5), goldMat);
     crown.position.set(0, 0.49, 0);

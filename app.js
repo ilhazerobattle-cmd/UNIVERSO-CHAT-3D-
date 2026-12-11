@@ -195,6 +195,7 @@ const CATALOG = {
     roupa_carmesim: { id: 'roupa_carmesim', name: 'Armadura Carmesim', g: 'u', color: '#be123c', price: 180 },
     roupa_neon: { id: 'roupa_neon', name: 'Jaqueta Cyber Neon', g: 'u', color: '#06b6d4', price: 120 },
     roupa_imperial: { id: 'roupa_imperial', name: 'Manto Real Imperial', g: 'u', color: '#7c3aed', price: 170 },
+    roupa_mestre_ranking: { id: 'roupa_mestre_ranking', name: 'Traje Mestre do Ranking', g: 'u', color: '#facc15', price: 300, exclusive: true },
   },
   trajes: {
     coelho_estelar: { id: 'coelho_estelar', name: 'Traje Coelho Estelar', price: 180, img: '/traje-coelho-estelar.png', featured: true, desc: 'Kigurumi bicolor preto e branco com patinhas rosa, estrela dourada, máscara preta, pantufas de coelho e coelhinho no ombro!' },
@@ -221,6 +222,7 @@ const CATALOG = {
     mochila_estelar: { id: 'mochila_estelar', name: 'Mochila Estelar', price: 140, emoji: '🎒', desc: 'Mochila cósmica de inverno' },
     manoplas: { id: 'manoplas', name: 'Manoplas', price: 75, emoji: '🧤', desc: 'Manoplas quentinhas de tricô' },
     oculos_festivos: { id: 'oculos_festivos', name: 'Óculos Festivos', price: 95, emoji: '🥽', desc: 'Óculos de festa com brilho dourado' },
+    coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 ⭐ no ranking', exclusive: true },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -241,6 +243,7 @@ const CATALOG = {
     aura_petalas_sakura: { id: 'aura_petalas_sakura', name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180, desc: 'Pétalas cor-de-rosa caindo e girando devagar com brilho suave' },
     aura_neon_cyber: { id: 'aura_neon_cyber', name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200, desc: 'Anéis neon ciano e magenta girando, estilo cyberpunk bem visível' },
     aura_veneno: { id: 'aura_veneno', name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210, desc: 'Bolhas verde-limão subindo com fumaça tóxica verde ao redor' },
+    aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 ⭐ no ranking: estrelas douradas bem visíveis', exclusive: true },
   },
 };
 let toastT;
@@ -2013,18 +2016,18 @@ function menuShopHtml(u) {
     }).join('')}</div>`;
     body = featCard + otherCards;
   } else if (cat === 'roupas') {
-    const list = Object.values(CATALOG.outfits).filter((o) => S.genderFilter === 'all' || o.g === S.genderFilter || o.g === 'u');
+    const list = Object.values(CATALOG.outfits).filter((o) => !o.exclusive && (S.genderFilter === 'all' || o.g === S.genderFilter || o.g === 'u'));
     body = `<div class="cgrid">${list.map((o) => {
       const own = ownsItem(u, 'roupa', o.id), on = u.outfit === o.id;
       return `<div class="citem ${on ? 'on' : ''}"><div class="row"><span class="swatch" style="background:${esc(o.color)}"></span><b>${esc(o.name)}</b></div><span class="muted">${gLabel(o.g)} · 🪙 ${o.price} Cosmos</span><div class="row mt"><button class="sec" data-a="previewcosmetic" data-kind="roupa" data-id="${o.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" style="flex:1" data-a="equip" data-id="roupa:${o.id}">${on ? 'Equipada' : 'Vestir'}</button>` : `<button style="flex:1" data-a="buycosmetic" data-kind="roupa" data-id="${o.id}">Comprar</button>`}</div></div>`;
     }).join('')}</div>`;
   } else if (cat === 'acessorios') {
-    body = `<div class="cgrid">${Object.values(CATALOG.accessories).map((ac) => {
+    body = `<div class="cgrid">${Object.values(CATALOG.accessories).filter((ac) => !ac.exclusive).map((ac) => {
       const own = ownsItem(u, 'acessorio', ac.id), on = u.acc === ac.id;
       return `<div class="citem ${on ? 'on' : ''}"><b>${ac.emoji} ${esc(ac.name)}</b><span class="muted">${esc(ac.desc)}</span><div class="row between mt"><span>🪙 ${ac.price} CS</span><div class="row"><button class="sec" data-a="previewcosmetic" data-kind="acessorio" data-id="${ac.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" data-a="equip" data-id="acessorio:${ac.id}">${on ? 'Equipado' : 'Usar'}</button>` : `<button data-a="buycosmetic" data-kind="acessorio" data-id="${ac.id}">Comprar</button>`}</div></div></div>`;
     }).join('')}</div>`;
   } else if (cat === 'auras') {
-    body = `<div class="cgrid">${Object.values(CATALOG.auras).map((au) => {
+    body = `<div class="cgrid">${Object.values(CATALOG.auras).filter((au) => !au.exclusive).map((au) => {
       const own = ownsItem(u, 'aura', au.id), on = u.aura === au.id;
       return `<div class="citem ${on ? 'on' : ''}"><div class="row"><span class="swatch" style="background:${esc(au.color)}"></span><b>${au.emoji} ${esc(au.name)}</b></div><span class="muted">${esc(au.desc)}</span><div class="row between mt"><span>🪙 ${au.price} CS</span><div class="row"><button class="sec" data-a="previewcosmetic" data-kind="aura" data-id="${au.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" data-a="equip" data-id="aura:${au.id}">${on ? 'Equipada' : 'Ativar'}</button>` : `<button data-a="buycosmetic" data-kind="aura" data-id="${au.id}">Comprar</button>`}</div></div></div>`;
     }).join('')}</div>`;
@@ -2316,9 +2319,9 @@ async function loadPix() {
 async function loadTop() {
   const r = await api({ type: 'top' }); const m = $('#main'); if (S.tab !== 'events') return;
   if (!r.top) { m.innerHTML = `<h2>🔔 Eventos</h2><div class="card muted">${esc(r.error || 'Não foi possível carregar.')}</div>`; return; }
-  m.innerHTML = `<h2>🔔 Eventos — Ranking de autoridade</h2>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
+  m.innerHTML = `<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 ⭐</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
 }
-const eventsHtml = () => '<h2>🔔 Eventos</h2><div class="card muted">Carregando…</div>';
+const eventsHtml = () => '<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 ⭐</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>';
 
 const FB_CATS = {
   sugestao: { label: '💡 Sugestão', cls: 'sugestao' },
