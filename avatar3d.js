@@ -201,6 +201,8 @@ const AURA_SPECS = {
   aura_neon_cyber: { primary: 0x22d3ee, secondary: 0xec4899, count: 10, shape: 'bolt', speed: 2.8 },
   aura_veneno: { primary: 0x84cc16, secondary: 0x4ade80, count: 9, shape: 'orb', speed: 1.6 },
   aura_mestre_ranking: { primary: 0xfacc15, secondary: 0xffffff, count: 14, shape: 'star', speed: 2.2 },
+  // Item lendário da troca da coleção completa: crepúsculo violeta + laranja do pôr do sol.
+  aura_lendaria_crepusculo: { primary: 0x9333ea, secondary: 0xfb923c, count: 14, shape: 'star', speed: 2.0 },
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
@@ -240,7 +242,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking') {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo') {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),

@@ -244,6 +244,7 @@ const CATALOG = {
     aura_neon_cyber: { id: 'aura_neon_cyber', name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200, desc: 'Anéis neon ciano e magenta girando, estilo cyberpunk bem visível' },
     aura_veneno: { id: 'aura_veneno', name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210, desc: 'Bolhas verde-limão subindo com fumaça tóxica verde ao redor' },
     aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 ⭐ no ranking: estrelas douradas bem visíveis', exclusive: true },
+    aura_lendaria_crepusculo: { id: 'aura_lendaria_crepusculo', name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300, desc: 'Item lendário exclusivo da troca da coleção completa Relíquias do Crepúsculo', exclusive: true },
   },
 };
 let toastT;
@@ -1712,19 +1713,37 @@ const BAUS_ITENS_UI = {
   bau_lendario: 'Armadura Dourada, Vestido Aurora, Coroa de Cristal, Espada nas Costas, Aura Luz Divina',
   saco_arvore: 'Casaco Outono, Jaqueta de Couro, Chapéu de Palha, Cesta de Flores, Aura Ciclone',
 };
+const COLEC_LENDARIO_UI = 'aura_lendaria_crepusculo';
 const colecInfo = (u, cid = COL_CUR) => {
   const col = COLEC_UI[cid]; const bag = (u.colec || {})[cid] || {};
   const have = col.items.filter(([id]) => bag[id] > 0).length;
-  return { col, bag, have, total: col.items.length, complete: have === col.items.length, done: (u.colecDone || []).includes(cid) };
+  const done = (u.colecDone || []).includes(cid);
+  const trades = Number(u.colecTradeCount) || (done ? 1 : 0);
+  return { col, bag, have, total: col.items.length, missing: col.items.length - have, complete: have === col.items.length, done, trades };
 };
 const colecPosterHtml = (u) => {
   const i = colecInfo(u);
-  return i.done || i.complete ? `<br>🖼️ Pôster: <b>${esc(i.col.name)}</b>` : '';
+  return i.done || i.complete ? `<br>🖼️ Pôster: <b>${esc(i.col.name)}</b>${i.trades ? ` · trocada ${i.trades}x` : ''}` : '';
 };
+// Bloco da troca da coleção completa: aparece na INFORMAÇÃO DO USUÁRIO (Menu)
+// e em Menu → Coleções. Completa = dois botões (Rubi ou item lendário);
+// incompleta = progresso com quantas peças faltam. A troca é repetível.
+function colecTradeHtml(u) {
+  const { col, have, total, missing, complete, trades } = colecInfo(u);
+  const jaTemLendario = ownsItem(u, 'aura', COLEC_LENDARIO_UI);
+  const hist = trades ? `<div class="muted mt">✅ Você já trocou esta coleção ${trades}x — dá para completar e trocar de novo!</div>` : '';
+  if (!complete) return `<div class="mt"><b>🖼️ Coleção: ${esc(col.name)}</b><div class="muted mt">🧩 ${have}/${total} peças · faltam <b>${missing}</b> para trocar por 💎 Rubi ou pelo item lendário 🌇 Aura Lendária do Crepúsculo.</div>${hist}</div>`;
+  return `<div class="mt"><b>🖼️ Coleção: ${esc(col.name)} — completa! 🎉</b>
+    <div class="muted mt">Escolha a troca (a coleção reseta e você coleta de novo):</div>
+    <div class="row mt" style="flex-wrap:wrap;gap:8px">
+      <button style="flex:1;min-width:150px" data-a="colectrocar" data-id="${COL_CUR}" data-choice="rubi">💎 Trocar por Rubi de Autoridade (+10 ⭐)</button>
+      <button style="flex:1;min-width:150px" data-a="colectrocar" data-id="${COL_CUR}" data-choice="lendario">🌇 Trocar por item lendário${jaTemLendario ? ' (já tem: vira Rubi)' : ''}</button>
+    </div>${hist}</div>`;
+}
 function colecaoHtml(u) {
-  const { col, bag, have, total, complete, done } = colecInfo(u);
+  const { col, bag, have, total, missing, complete, trades } = colecInfo(u);
   const inv = u.inv || {};
-  const status = done ? '✅ Trocada por 💎 Rubi de Autoridade' : complete ? '🎉 Coleção completa! Pronta para trocar.' : `${have}/${total} peças · saem de baús e podem ser trocadas com jogadores`;
+  const status = complete ? '🎉 Coleção completa! Escolha a troca abaixo.' : `${have}/${total} peças · faltam ${missing} · saem de baús, da árvore e dos minijogos e podem ser trocadas com jogadores`;
   const chestCards = BAUS_UI.map(([k, img, nm]) => { const n = inv[k] || 0; return `<div class="bau-card k-${k} ${n ? '' : 'locked'}"><canvas data-chest3d="${k}" width="160" height="160" aria-label="${nm}"></canvas><b>${nm}</b><small>${n ? `× ${n}` : 'Nenhum'}</small><small class="muted">✨ Pode vir: ${esc(BAUS_ITENS_UI[k] || '')}</small>${n ? `<button class="sec" data-a="openbau" data-kind="${k}">Abrir</button>` : ''}</div>`; }).join('');
   const furacaoBtn = inv.bau_furacao > 0 ? `<div class="row mt"><button class="sec" data-a="openfuracao">🌪️ Baú Furacão (${inv.bau_furacao})</button></div>` : '';
   return `<b>🖼️ Coleção: ${esc(col.name)}</b>
@@ -1733,7 +1752,7 @@ function colecaoHtml(u) {
       const got = bag[id] > 0;
       return `<div class="colec-item ${got ? 'got r-' + rar : 'miss'}" title="${got ? esc(nm) + ' · ' + RAR_NOME[rar] : 'Peça não coletada'}"><span>${got ? em : '❔'}</span><small>${got ? esc(nm) : '???'}${bag[id] > 1 ? ` ×${bag[id]}` : ''}</small></div>`;
     }).join('')}</div>
-    ${complete && !done ? `<div class="row mt"><button class="w" data-a="colectrocar" data-id="${COL_CUR}">💎 Trocar por Rubi de Autoridade</button></div>` : ''}
+    ${colecTradeHtml(u)}
     <div class="bau-grid mt">${chestCards}</div>${furacaoBtn}`;
 }
 function giftHtml(u) {
@@ -2180,14 +2199,15 @@ function refreshMusicBox() {
 }
 function updateMenuParts() {
   const u = S.me; if (!u) return;
-  const mt = $('#menutitle'), mi = $('#menuinfo'), mvw = $('#menuviews'), bg = $('#menubag'), mc = $('#menucolec'), cb = $('#chestbox'), sv = $('#menusave'), pb = $('#pixbox'), em = $('#menuemail');
-  if (!mt && !mi && !mvw && !bg && !mc && !cb && !sv && !pb && !em) return render();
+  const mt = $('#menutitle'), mi = $('#menuinfo'), mvw = $('#menuviews'), bg = $('#menubag'), mc = $('#menucolec'), cb = $('#chestbox'), sv = $('#menusave'), pb = $('#pixbox'), em = $('#menuemail'), mci = $('#menucolecinfo');
+  if (!mt && !mi && !mvw && !bg && !mc && !cb && !sv && !pb && !em && !mci) return render();
   const chName = CATALOG.chars[u.char]?.name || (u.g === 'f' ? 'Viajante Estelar' : 'Piloto Estelar');
   if (mt) mt.innerHTML = `${u.vip ? '👑 ' : ''}<span style="${nameStyleAttr(u.nameColor, u.cargo)}">${esc(u.name)}</span>${verBadgeHtml(u.verified, true)}`;
   if (mi) mi.innerHTML = `${esc(CARGOS[u.cargo] || 'Viajante')}${u.vip ? ' • VIP' : ''} · ${esc(chName)} (${gLabel(u.g)})<br>💎 ${u.uc || 0} UG · ⭐ ${u.stars} estrelas · 🪙 ${u.coins} Cosmos${u.bio ? `<br>📝 ${esc(u.bio)}` : ''}`;
   if (mvw) mvw.innerHTML = menuViewsHtml(u);
   if (bg) bg.innerHTML = menuBagHtml(u);
   if (mc) mc.innerHTML = colecaoHtml(u);
+  if (mci) mci.innerHTML = colecTradeHtml(u);
   if (cb) cb.innerHTML = chestBoxHtml(u);
   if (sv) sv.innerHTML = menuSaveHtml(u);
   if (pb) pb.innerHTML = pixBox();
@@ -2277,6 +2297,7 @@ function menuHtml() {
   <div id="preview3d" class="preview3d"></div>
   <div class="card"><b>👤 INFORMAÇÃO DO USUÁRIO</b>
     <div id="menuinfo" class="muted" style="margin:6px 0 2px">${esc(CARGOS[u.cargo] || 'Viajante')}${u.vip ? ' • VIP' : ''} · ${esc(chName)} (${gLabel(u.g)})<br>💎 ${u.uc || 0} UG · ⭐ ${u.stars} estrelas · 🪙 ${u.coins} Cosmos${u.bio ? `<br>📝 ${esc(u.bio)}` : ''}</div>
+    <div id="menucolecinfo">${colecTradeHtml(u)}</div>
     ${row('perfil', '✏️', 'Editar Perfil')}
     ${row('itens', '📦', 'Itens')}
     ${row('colecoes', '⭐', 'Coleções')}
@@ -3271,7 +3292,7 @@ const A = {
   tradedecline: async (d) => { const r = await api({ type: 'tradedecline', id: d.id }); toast(r.error || 'Troca recusada.'); },
   tradecancel: async (d) => { const r = await api({ type: 'tradecancel', id: d.id }); toast(r.error || 'Oferta cancelada.'); },
   openfuracao: async () => { const r = await api({ type: 'openfuracao' }); toast(r.error || '🌪️ Baú Furacão:\n' + r.rewards.join('\n')); },
-  colectrocar: async (d) => { const r = await api({ type: 'colectrocar', id: d.id }); toast(r.error || '💎 Coleção trocada! Rubi de Autoridade +10 ⭐'); },
+  colectrocar: async (d) => { const r = await api({ type: 'colectrocar', id: d.id, choice: d.choice || 'rubi' }); toast(r.error || r.msg || '💎 Coleção trocada!'); },
   equip: async (d) => { const r = await api({ type: 'equip', id: d.id }); if (r.error) toast(r.error); },
   buycosmetic: async (d) => {
     const r = await api({ type: 'buycosmetic', kind: d.kind, id: d.id });
@@ -4463,7 +4484,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 const TIPS = [
   'Você pode ganhar até cinco prêmios com uma bola no jogo "Boliche".',
   'Abra seus baús no Menu. Eles podem trazer estrelas de autoridade, Cosmos, roupas, pets, auras e peças de coleção.',
-  'Complete a coleção Relíquias do Crepúsculo para trocar por 💎 1 Rubi de Autoridade.',
+  'Complete a coleção Relíquias do Crepúsculo e troque no Menu por 💎 Rubi ou pelo item lendário 🌇 Aura Lendária do Crepúsculo — dá para repetir!',
   'Peças repetidas podem ser trocadas com outros jogadores em Menu → Trocas de peças.',
   'Os baús Raro, Místico e Lendário são mais difíceis de encontrar. Fique de olho nos baús comuns.',
   'Jogue os minijogos para ganhar UniGemas e chaves de baú.',

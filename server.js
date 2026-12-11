@@ -205,6 +205,10 @@ for (const u of Object.values(db.users || {})) {
   u.uc = Number(u.uc) || 0;
   u.stars = Number(u.stars) || 0;
   u.ranking1000Reward = !!u.ranking1000Reward;
+  // Coleção: quantas vezes já trocou a coleção completa (a troca é repetível).
+  // Quem já tinha trocado no sistema antigo (colecDone) conta como 1.
+  u.colecDone = Array.isArray(u.colecDone) ? u.colecDone : [];
+  u.colecTradeCount = Math.max(0, Math.trunc(Number(u.colecTradeCount) || 0)) || (u.colecDone.includes('reliquias_crepusculo') ? 1 : 0);
   u.progress = Math.max(0, Number(u.progress) || 0);
   u.chests = Number(u.chests) || 0;
   u.inv ||= {};
@@ -381,6 +385,7 @@ const pub = (u) => {
     bio: u.bio || '',
     colec: u.colec || {},
     colecDone: u.colecDone || [],
+    colecTradeCount: u.colecTradeCount || 0,
     nameColor: u.nameColor || null,
     guildTag: g ? g.tag : null,
     verified: verifiedTag(u),
@@ -932,9 +937,13 @@ function addItem(u, it) { if (u.items.some((x) => x.id === it.id)) return false;
 
 // ---------- coleções: Relíquias do Crepúsculo (20 peças em 4 raridades) ----------
 // Peças saem de baús e podem ser trocadas entre jogadores (tradeoffer / tradeaccept).
-// Ao ter as 20, o jogador troca por 1 💎 Rubi de Autoridade (+10 ⭐) e o pôster aparece na info.
+// Ao ter as 20, o jogador troca a coleção completa por 1 💎 Rubi de Autoridade
+// OU pelo item lendário exclusivo (Aura Lendária do Crepúsculo), sempre +10 ⭐,
+// e o pôster aparece na info. A troca é REPETÍVEL: depois de trocar, a coleção
+// reseta (consome 1 de cada peça; repetidas ficam) e dá para coletar de novo.
 // Item: [id, raridade, emoji, nome]
 const COL_ID = 'reliquias_crepusculo';
+const COLEC_LENDARIO_ID = 'aura_lendaria_crepusculo'; // item lendário exclusivo da troca da coleção completa
 const COLECOES = {
   [COL_ID]: {
     name: 'Relíquias do Crepúsculo',
@@ -1017,11 +1026,10 @@ const pieceTxt = (id) => { const it = COLECOES[COL_ID].items.find((x) => x[0] ==
 function pieceByWeights(u, pesos) {
   const col = COLECOES[COL_ID];
   if (!col) return null;
-  // Quem já trocou a coleção continua ganhando peças (repetidas, para trocar
-  // com outros jogadores). A troca por Rubi continua sendo só 1 vez, pois o
-  // 'colectrocar' bloqueia quem já tem o COL_ID em colecDone. Antes, quem
-  // tinha completado a coleção nunca mais ganhava peça nenhuma (a árvore e
-  // os baús paravam de dropar para sempre).
+  // Quem já trocou a coleção continua ganhando peças normalmente: a troca é
+  // repetível, então depois de trocar a pessoa coleta tudo de novo (e as
+  // repetidas servem para trocar com outros jogadores). Antes, quem tinha
+  // completado a coleção nunca mais ganhava peça nenhuma.
   u.colec ||= {}; const bag = (u.colec[COL_ID] ||= {});
   const total = Object.values(pesos).reduce((a, b) => a + b, 0);
   let r = Math.random() * total, rar = Object.keys(pesos)[0];
@@ -1345,6 +1353,8 @@ const COSMETICS = {
     aura_veneno: { name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210 },
     // Prêmio exclusivo de 1.000 ⭐ no ranking (compra bloqueada no 'buycosmetic').
     aura_mestre_ranking: { name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300 },
+    // Item lendário exclusivo da troca da coleção completa (compra bloqueada no 'buycosmetic').
+    aura_lendaria_crepusculo: { name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300 },
   },
 };
 
@@ -1374,7 +1384,7 @@ function grantRanking1000Reward(u) {
 }
 
 function openChestRewardAura(u) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_1000_IDS.includes(id));
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_1000_IDS.includes(id) && id !== COLEC_LENDARIO_ID);
   const id = pick(keys);
   const spec = COSMETICS.aura[id];
   if (addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: spec.name, emoji: spec.emoji, color: spec.color })) {
@@ -2094,6 +2104,7 @@ function create(d) {
     uc: 0,
     stars: 0,
     ranking1000Reward: false,
+    colec: {}, colecDone: [], colecTradeCount: 0,
     chests: 1,
     inv: {},
     tools: [],
@@ -2699,19 +2710,40 @@ function handleAction(d) {
       save(); pushMe(k); return { ok: true, rewards: out };
     }
     case 'colectrocar': {
+      // Troca da coleção completa (REPETÍVEL): consome 1 de cada peça e a
+      // coleção reseta para coletar de novo. Escolha: 'rubi' (💎 Rubi de
+      // Autoridade) ou 'lendario' (🌇 Aura Lendária do Crepúsculo, exclusiva
+      // desta troca). Quem já tem o item lendário e escolhe ele de novo
+      // recebe o Rubi no lugar. As duas opções dão +10 ⭐.
       const cid = String(d.id || COL_ID), col = COLECOES[cid];
       if (!col) return { error: 'Coleção inválida.' };
-      u.colecDone ||= [];
-      if (u.colecDone.includes(cid)) return { error: 'Você já trocou essa coleção.' };
+      const choice = String(d.choice || 'rubi');
+      if (choice !== 'rubi' && choice !== 'lendario') return { error: 'Escolha a troca: Rubi ou item lendário.' };
       const bag = (u.colec ||= {})[cid] ||= {};
       if (!col.items.every(([id]) => bag[id] > 0)) return { error: 'Você ainda não tem todas as peças.' };
       col.items.forEach(([id]) => { bag[id]--; if (bag[id] <= 0) delete bag[id]; });
-      u.colecDone.push(cid);
-      u.inv.rubi = (u.inv.rubi || 0) + 1;
+      u.colecDone ||= [];
+      if (!u.colecDone.includes(cid)) u.colecDone.push(cid); // pôster na info (histórico)
+      u.colecTradeCount = (Number(u.colecTradeCount) || 0) + 1;
+      u.items = Array.isArray(u.items) ? u.items : [];
+      const jaTemLendario = u.items.some((x) => x.id === 'aura:' + COLEC_LENDARIO_ID || x.auraId === COLEC_LENDARIO_ID);
+      let reward, msg;
+      if (choice === 'lendario' && !jaTemLendario) {
+        const s = COSMETICS.aura[COLEC_LENDARIO_ID];
+        addItem(u, { id: 'aura:' + COLEC_LENDARIO_ID, type: 'aura', auraId: COLEC_LENDARIO_ID, name: s.name, emoji: s.emoji, color: s.color });
+        reward = 'lendario';
+        msg = `🌇 Coleção trocada! Você ganhou o item lendário ${s.name} (+10 ⭐). Equipe em Menu → Itens. A coleção resetou: colete as peças de novo para trocar outra vez!`;
+      } else {
+        u.inv.rubi = (u.inv.rubi || 0) + 1;
+        reward = 'rubi';
+        msg = choice === 'lendario'
+          ? '💎 Você já tem a Aura Lendária do Crepúsculo, então a coleção virou 1 Rubi de Autoridade (+10 ⭐). A coleção resetou: colete de novo para trocar outra vez!'
+          : '💎 Coleção trocada! Rubi de Autoridade +10 ⭐. A coleção resetou: colete as peças de novo para trocar outra vez!';
+      }
       grant(u, 'star', 10);
-      addMail(u, `🖼️ Coleção "${col.name}" completa! Você trocou as peças por 💎 1 Rubi de Autoridade (+10 ⭐). O pôster agora aparece na sua info.`);
+      addMail(u, `🖼️ Coleção "${col.name}" completa (troca nº ${u.colecTradeCount})! ${msg}`);
       save(); pushMe(k); pushRoom(o.room);
-      return { ok: true, name: col.name };
+      return { ok: true, name: col.name, reward, msg, trades: u.colecTradeCount };
     }
     case 'openbau': {
       const kind = String(d.kind || ''), spec = BAUS_NOVOS[kind];
@@ -2850,6 +2882,7 @@ function handleAction(d) {
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_1000_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 ⭐ no ranking. Chegue a 1.000 estrelas para ganhar o conjunto Mestre do Ranking!' };
+      if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
       if (kind === 'char') {
         u.unlockedChars ||= ['piloto', 'estrela'];
         if (u.unlockedChars.includes(id) || spec.price === 0) return { error: 'Você já tem esse personagem.' };
