@@ -538,6 +538,7 @@ const me = (u) => {
     autoCargoMax: AUTO_CARGO_MAX,
     chests: u.chests,
     chestWaitMin: Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000)),
+    chestAt: u.chestAt || 0, // o cliente calcula o tempo restante na hora de renderizar (o chestWaitMin ficava velho e o botão nunca aparecia)
     inv: u.inv,
     colecTrades: tradesFor(u),
     items: u.items,
@@ -944,7 +945,12 @@ const pieceTxt = (id) => { const it = COLECOES[COL_ID].items.find((x) => x[0] ==
 // Sorteia uma peça pela raridade (pesos). Prefere peças que o jogador ainda não tem.
 function pieceByWeights(u, pesos) {
   const col = COLECOES[COL_ID];
-  if (!col || (u.colecDone || []).includes(COL_ID)) return null;
+  if (!col) return null;
+  // Quem já trocou a coleção continua ganhando peças (repetidas, para trocar
+  // com outros jogadores). A troca por Rubi continua sendo só 1 vez, pois o
+  // 'colectrocar' bloqueia quem já tem o COL_ID em colecDone. Antes, quem
+  // tinha completado a coleção nunca mais ganhava peça nenhuma (a árvore e
+  // os baús paravam de dropar para sempre).
   u.colec ||= {}; const bag = (u.colec[COL_ID] ||= {});
   const total = Object.values(pesos).reduce((a, b) => a + b, 0);
   let r = Math.random() * total, rar = Object.keys(pesos)[0];
@@ -1068,7 +1074,7 @@ function shakeTree(u, o) {
   const bonus = (planet?.decor || []).some((x) => x.kind === 'arvore_natal'); // árvore de Natal no planeta = mais prêmios
   const rewards = [];
   const c = 25 + rnd(56) + (bonus ? 20 : 0); grant(u, 'coins', c); rewards.push(`🪙 +${c} Cosmos`);
-  const pieces = (Math.random() < 0.7 ? 1 : 0) + (bonus && Math.random() < 0.5 ? 1 : 0);
+  const pieces = 1 + (bonus && Math.random() < 0.5 ? 1 : 0); // a árvore sempre dropa ao menos 1 peça da coleção Crepúsculo (antes era só 70% de chance)
   for (let i = 0; i < pieces; i++) { const pc = dropColecPiece(u); if (pc) rewards.push(`🧩 ${pc} (coleção)`); }
   if (Math.random() < (bonus ? 0.7 : 0.55)) rewards.push(`🎄 ${treeChristmasItem(u)}`);
   if (Math.random() < (bonus ? 0.28 : 0.2)) { grant(u, 'star'); rewards.push('⭐ +1 estrela de autoridade'); }

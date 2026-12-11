@@ -2215,7 +2215,11 @@ const CHEST_WINTER_LIST = [
   ['Capa Acolchoada', 2], ['Suéter de Lã', 2], ['Cachecol Festivo', 2],
 ];
 function chestBoxHtml(u) {
-  const wait = u.chestWaitMin || 0;
+  // Calcula o tempo restante na hora de renderizar, a partir do chestAt.
+  // Antes usava só o chestWaitMin, que é um retrato do servidor e ficava
+  // velho (o 'me' só atualiza em ações específicas): depois de 1h o botão
+  // de abrir nunca aparecia porque o valor guardado ainda dizia 60 min.
+  const wait = u.chestAt ? Math.max(0, Math.ceil((u.chestAt + 3600000 - Date.now()) / 60000)) : (u.chestWaitMin || 0);
   const has = (u.chests || 0) > 0 || (u.inv?.chave || 0) > 0;
   return `<b>🎁 Baú (1 vez por hora)</b>
   <div class="muted" style="margin:4px 0 8px">Você tem <b>${u.chests || 0} baú(s)</b>${(u.inv?.chave || 0) ? ` e <b>${u.inv.chave} chave(s)</b>` : ''}. Quando abrir, só dá para abrir de novo depois de 1 hora.</div>
