@@ -1479,7 +1479,7 @@ function feedBodyHtml(u) {
   </div>` : '';
   return `<div class="card">
     <div class="row between">
-      <div><b>🖼️ Universo Galeria</b><div class="muted">Poste uma foto e veja as fotos de todo mundo — curta e comente.</div></div>
+      <div><b>🖼️ Galeria</b><div class="muted">Poste uma foto e veja as fotos de todo mundo — curta e comente.</div></div>
       <button data-a="togglenewpost">${S.showNewPost ? 'Fechar' : '➕ Nova postagem'}</button>
     </div>
     ${composer}
@@ -1507,7 +1507,7 @@ function socialHtml() {
     <button class="seg ${S.socialTab === 'friends' ? 'on' : ''}" data-a="socialtab" data-t="friends">🤝 Amigos${fCount ? ` (${fCount})` : ''}</button>
     <button class="seg ${S.socialTab === 'guild' ? 'on' : ''}" data-a="socialtab" data-t="guild">🛡️ Guilda${gCount ? ` (${gCount})` : ''}</button>
     <button class="seg ${S.socialTab === 'topics' ? 'on' : ''}" data-a="socialtab" data-t="topics">📌 Tópicos${tCount ? ` (${tCount})` : ''}</button>
-    <button class="seg ${S.socialTab === 'feed' ? 'on' : ''}" data-a="socialtab" data-t="feed">🖼️ Universo Galeria${(S.posts || []).length ? ` (${(S.posts || []).length})` : ''}</button>
+    <button class="seg ${S.socialTab === 'feed' ? 'on' : ''}" data-a="socialtab" data-t="feed">🖼️ Galeria${(S.posts || []).length ? ` (${(S.posts || []).length})` : ''}</button>
     ${isStaff ? `<button class="seg ${S.socialTab === 'staff' ? 'on' : ''}" data-a="socialtab" data-t="staff">🛡️ Staff${sCount ? ` (${sCount})` : ''}</button>` : ''}
   </div>
   <div id="socialbody">${S.socialTab === 'guild' ? guildBodyHtml(u) : S.socialTab === 'topics' ? topicsBodyHtml(u) : S.socialTab === 'feed' ? feedBodyHtml(u) : (S.socialTab === 'staff' && isStaff) ? staffBodyHtml(u) : friendsBodyHtml(u)}</div>`;
