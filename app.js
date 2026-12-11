@@ -325,7 +325,9 @@ function stageToolsHtml() {
   return `<div class="stage-tools"><button class="sec" data-a="planetinfo" data-r="${esc(S.room || '')}">ℹ️ Informações</button><button class="sec" data-a="decoropen">🌿 Decorar</button><button class="sec" data-a="shaketree">🎄 Sacudir árvore</button></div>`;
 }
 function ownerLineHtml(p) {
+  if (p.forSale) return `<span>🏷️ <b>À venda por ${String(p.salePrice ?? 0.5).replace('.', ',')} UniGemas</b></span>`;
   if (!p.ownerName) return '<span class="muted">Sem dono</span>';
+  if (p.ownerDeleted) return `👑 <b>${esc(p.ownerName)}</b> <span class="muted">· conta apagada (30 dias para restaurar)</span>`;
   if (p.npcOwner) return `<span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span> <b>${esc(p.ownerName)}</b> <span class="muted">· dono fictício</span>`;
   return `👑 <b>${esc(p.ownerName)}</b>`;
 }
@@ -347,6 +349,7 @@ function planetInfoHtml(name) {
     <div class="row mt"><button class="${fav ? '' : 'sec'} w" style="flex:1" data-a="planetfav" data-r="${esc(p.n)}">${fav ? '⭐ Remover dos favoritos' : '☆ Adicionar aos favoritos'}</button></div>
     <div class="umodal-stitle mt">Cenário do planeta <span class="muted">(só para você)</span></div>
     <div class="scen-grid">${scen}</div>
+    ${p.forSale ? `<button class="w mt" data-a="buyplanetforsale" data-r="${esc(p.n)}">🏷️ Comprar este planeta por ${String(p.salePrice ?? 0.5).replace('.', ',')} UniGemas</button>` : ''}
     <button class="w mt" data-a="infojoin" data-r="${esc(p.n)}">Entrar no planeta</button>
   </div>`;
 }
@@ -916,7 +919,7 @@ function createHtml() {
   <div class="grid" style="margin-bottom:10px"><button data-a="authmode" data-m="create" class="${!isLogin ? '' : 'sec'}">🆕 Criar conta</button><button data-a="authmode" data-m="login" class="${isLogin ? '' : 'sec'}">🔑 Já tenho conta</button></div>
   ${isLogin
     ? `<div class="card"><b>🔑 Entrar com o código da conta</b>
-        <div class="muted" style="margin:4px 0 10px">Digite o código que apareceu quando você criou a conta. Sem senha. Ele também fica no Menu → Código da conta.</div>
+        <div class="muted" style="margin:4px 0 10px">Digite o código que apareceu quando você criou a conta. Sem senha. Ele também fica no Menu → Configuração.</div>
         <input type="text" id="lcode" maxlength="12" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px;text-align:center;font-size:20px;font-weight:700">
         <button data-a="login" class="w mt">🔑 Entrar na conta</button>
         <details class="mt"><summary class="muted" style="cursor:pointer">Conta antiga com senha</summary>
@@ -978,7 +981,7 @@ function planetsHtml() {
   const passBox = S.passPrompt ? `<div class="card"><b>🔐 Planeta protegido: ${esc(S.passPrompt.room)}</b>
     <div class="muted" style="margin:4px 0 8px">${esc(S.passPrompt.err || 'Digite a senha de entrada do planeta.')}</div>
     <div class="row"><input type="password" id="ppass" maxlength="24" placeholder="Senha do planeta" autocomplete="off" style="flex:1"><button data-a="joinpass">🔓 Entrar</button><button class="sec" data-a="cancelpass">Cancelar</button></div></div>` : '';
-  return `<h2>Escolha um planeta</h2>${welcomeTopicBannerHtml()}${discordCard()}${passBox}<div class="grid">${orderedPlanets().map((p) => `<button class="planet t-${p.t}${p.locked ? ' locked' : ''}" data-a="join" data-r="${esc(p.n)}">${p.locked ? '<span class="plock" title="Protegido por senha">🔐</span>' : ''}<span class="pi">${p.icon || ICON[p.t] || '🪐'}</span><b>${esc(p.n)}</b><span class="pinfo-btn" data-a="planetinfo" data-r="${esc(p.n)}" title="Informações">ℹ️</span><span class="pinfo-btn" data-a="planetfav" data-r="${esc(p.n)}" title="Favoritar">${isFav(p.n) ? '⭐' : '☆'}</span>${p.ownerName === S.me?.name ? '<span class="muted">👑 Meu planeta</span>' : ''}${p.npcOwner ? `<span class="pown"><span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span><span class="muted">Dono: ${esc(p.ownerName)}</span></span>` : ''}<span class="on"><span class="dot ${p.count ? '' : 'z'}"></span>${p.count}/${p.cap || 50} online</span></button>`).join('')}</div>${(S.me?.cargo || 0) === 6 ? `<div class="card mt"><div class="row between"><div><b>📦 Baixar o jogo (.zip)</b><div class="muted">Área exclusiva do Dono</div></div><button data-a="dlzip">⬇️ .zip</button></div></div>` : ''}`;
+  return `<h2>Escolha um planeta</h2>${welcomeTopicBannerHtml()}${discordCard()}${passBox}<div class="grid">${orderedPlanets().map((p) => `<button class="planet t-${p.t}${p.locked ? ' locked' : ''}" data-a="join" data-r="${esc(p.n)}">${p.locked ? '<span class="plock" title="Protegido por senha">🔐</span>' : ''}<span class="pi">${p.icon || ICON[p.t] || '🪐'}</span><b>${esc(p.n)}</b><span class="pinfo-btn" data-a="planetinfo" data-r="${esc(p.n)}" title="Informações">ℹ️</span><span class="pinfo-btn" data-a="planetfav" data-r="${esc(p.n)}" title="Favoritar">${isFav(p.n) ? '⭐' : '☆'}</span>${p.forSale ? `<span class="muted">🏷️ À venda · ${String(p.salePrice ?? 0.5).replace('.', ',')} UG</span>` : ''}${p.ownerName === S.me?.name && !p.ownerDeleted ? '<span class="muted">👑 Meu planeta</span>' : ''}${p.npcOwner ? `<span class="pown"><span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span><span class="muted">Dono: ${esc(p.ownerName)}</span></span>` : ''}<span class="on"><span class="dot ${p.count ? '' : 'z'}"></span>${p.count}/${p.cap || 50} online</span></button>`).join('')}</div>${(S.me?.cargo || 0) === 6 ? `<div class="card mt"><div class="row between"><div><b>📦 Baixar o jogo (.zip)</b><div class="muted">Área exclusiva do Dono</div></div><button data-a="dlzip">⬇️ .zip</button></div></div>` : ''}`;
 }
 // Tempo da prisão/expulsão: o servidor aceita minutos (até 30 dias).
 const DUR_OPTS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora'], [360, '6 horas'], [1440, '1 dia'], [4320, '3 dias'], [10080, '7 dias'], [43200, '30 dias']];
@@ -1064,10 +1067,6 @@ function roomMenuHtml() {
     <div class="rm-list">
       <button type="button" class="sec" data-a="togglemusic">${mState.playing ? '⏸️ Pausar música' : '🎵 Música do jogo'}</button>
       <button type="button" class="sec" data-a="toggleaudio">${spatialAudio.isMuted() ? '🔇 Ativar efeitos sonoros' : '🔊 Desativar efeitos sonoros'}</button>
-    </div>
-    <div class="rm-sec">Minha conta</div>
-    <div class="rm-list">
-      <button type="button" class="sec" data-a="menucodigo">💻 Sistema de código (copiar e salvar a conta)</button>
     </div>
     <div class="rm-sec">Sala</div>
     <div class="rm-list">
@@ -2092,9 +2091,10 @@ function menuShopHtml(u) {
       const own = kind === 'pet' && u.items.some((i) => i.id === 'pet:' + id);
       return `<div class="citem"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">${extra}</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="${kind}" data-id="${id}">Comprar</button>`}</div></div>`;
     };
-    body = `<p class="muted">Você tem 💎 <b>${u.uc || 0} UG</b>. Recarregue no ⋮ → Sistema de recarga.</p>
+    body = `<p class="muted">Você tem 💎 <b>${u.uc || 0} UG</b>. Recarregue em Menu → Configuração → Sistema de recarga.</p>
       <b>🐾 Pets Super Épicos</b><div class="cgrid mt">${Object.entries(UG_SHOP.pet).map(([id, x]) => card('pet', id, x, 'Super épico · te segue em todos os planetas')).join('')}</div>
       <b class="mt" style="display:block">🪐 Planetas Pessoais</b><div class="cgrid mt">${Object.entries(UG_SHOP.planeta).map(([id, x]) => card('planeta', id, x, 'Seu próprio planeta de chat (até 3)')).join('')}</div>
+      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas de contas apagadas para sempre, por 0,50 UniGemas.</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">Planeta pessoal à venda · você vira o novo dono</span><div class="row between mt"><span>💎 ${String(p.salePrice ?? 0.5).replace('.', ',')} UG</span><button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button></div></div>`).join('')}</div>` : ''}
       <b class="mt" style="display:block">🎭 Traje exclusivo</b><div class="cgrid mt">${Object.entries(UG_SHOP.traje).map(([id, x]) => { const own = ownsItem(u, 'traje', id); return `<div class="citem"><img src="${esc(x.image)}" alt="${esc(x.name)}" style="width:100%;max-height:210px;object-fit:contain;border-radius:12px;background:#171323"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">Traje especial de Natal · máscara e capuz</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="traje" data-id="${id}">Comprar</button>`}</div></div>`; }).join('')}</div>`;
   } else if (cat === 'chars') {
     const list = Object.values(CATALOG.chars).filter((c) => S.genderFilter === 'all' || c.g === S.genderFilter);
@@ -2308,13 +2308,14 @@ function menuViewsHtml(u) {
   ${list.length ? list.map((v) => `<div class="sitem"><div><button type="button" class="name-btn" data-a="viewuser" data-n="${esc(v.name)}" style="${nameStyleAttr(null, v.cargo)}">${esc(v.name)}</button><span class="muted"> · ${esc(CARGOS[v.cargo] || 'Viajante')}</span></div><span class="muted">${ago(v.ts)}</span></div>`).join('') : '<div class="muted mt">Ninguém viu seu perfil ainda.</div>'}`;
 }
 function menuSubHtml(u) {
-  const back = `<button class="sec" data-a="menuview" data-v="">← Voltar</button>`;
+  const backTo = ['recarga', 'denuncia'].includes(S.menuView) ? 'configuracao' : '';
+  const back = `<button class="sec" data-a="menuview" data-v="${backTo}">← Voltar</button>`;
   if (S.menuView === 'roupas') return `${back}<h2 class="mt">👕 Roupas</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'roupas')}</div></div>`;
   if (S.menuView === 'itens') return `${back}<h2 class="mt">📦 Itens</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'itens')}</div></div>`;
   if (S.menuView === 'colecoes') return `${back}<h2 class="mt">⭐ Coleções</h2><div id="menucolec" class="card">${colecaoHtml(u)}</div>`;
   if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div>`;
   if (S.menuView === 'perfil') return `${back}<h2 class="mt">✏️ Editar Perfil</h2><div class="card" id="menuprofile">${menuProfileHtml(u)}</div>`;
-  if (S.menuView === 'codigo') return `${back}<h2 class="mt">💻 Sistema de código</h2><div id="menusave" class="card">${menuSaveHtml(u)}</div><div class="card"><b>🎟️ Resgatar Código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional para ganhar Cosmos, baús, estrelas ou UniGemas!</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: UNIVERSO2026" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div>`;
+  if (S.menuView === 'configuracao' || S.menuView === 'codigo') return `${back}<h2 class="mt">⚙️ Configuração</h2><div id="menusave" class="card">${menuSaveHtml(u)}${u.vipPermanent ? '<div class="umodal-warn mt">👑 Seu VIP é <b>infinito</b> (permanente, sem prazo).</div>' : ''}</div><div class="card"><b>🎟️ Resgatar código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional, da Caverna do Guardião ou um código VIP infinito para resgatar.</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: VIP-XXXXXXXX" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div><div class="card"><b>Mais configurações</b><button class="sec w" data-a="menuview" data-v="recarga" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>💳 Sistema de recarga</span><span>›</span></button><button class="sec w" data-a="menuview" data-v="denuncia" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>⚠️ Denúncia</span><span>›</span></button></div>`;
   if (S.menuView === 'recarga') return `${back}<h2 class="mt">💳 Sistema de recarga</h2><div class="card"><b>💎 Recarregar UniGemas</b> <span class="muted">R$ 1,00 = 1 UniGema (recarga mínima: 0,30 por R$ 0,50)</span><div class="grid3 mt">${[[0.3, 0.5], [1, 1], [2, 2], [3, 3], [5, 5], [10, 10], [20, 20]].map(([v, p]) => `<button class="sec" data-a="pixbuy" data-v="${v}">💎 ${String(v).replace('.', ',')} ${v === 1 ? 'UniGema' : 'UniGemas'}<br><span class="muted">${brl(p)}</span></button>`).join('')}</div><div id="pixbox">${pixBox()}</div></div>`;
   if (S.menuView === 'denuncia') return `${back}<h2 class="mt">⚠️ Denúncia</h2><div class="card"><b>🚨 Denunciar jogador</b><div class="muted" style="margin:4px 0 8px">A denúncia vai para os Moderadores e o Dono.</div><input type="text" id="repuser" maxlength="16" placeholder="Nome do jogador" autocomplete="off" style="margin-bottom:8px"><input type="text" id="repwhy" maxlength="180" placeholder="Motivo da denúncia" autocomplete="off" style="margin-bottom:8px"><button data-a="sendreport" class="w">🚨 Enviar denúncia</button></div>`;
   return '';
@@ -2330,10 +2331,11 @@ function menuHtml() {
     <div id="menuinfo" class="muted" style="margin:6px 0 2px">${esc(CARGOS[u.cargo] || 'Viajante')}${u.vip ? ' • VIP' : ''} · ${esc(chName)} (${gLabel(u.g)})<br>💎 ${u.uc || 0} UG · ⭐ ${u.stars} estrelas · 🪙 ${u.coins} Cosmos${u.bio ? `<br>📝 ${esc(u.bio)}` : ''}</div>
     <div id="menucolecinfo">${colecTradeHtml(u)}</div>
     ${row('perfil', '✏️', 'Editar Perfil')}
+    ${row('configuracao', '⚙️', 'Configuração')}
+    ${row('autoridades', '🛡️', 'Autoridade')}
     ${row('roupas', '👕', 'Roupas')}
     ${row('itens', '📦', 'Itens')}
-    ${row('colecoes', '⭐', 'Coleções')}
-    ${row('autoridades', '🛡️', 'Autoridades')}
+    ${row('colecoes', '⭐', 'Coleção')}
   </div>
   <div id="menuviews" class="card">${menuViewsHtml(u)}</div>
   <button class="sec w" data-a="tab" data-t="loja" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:10px;font-size:16px;text-align:left"><span>🛒 Loja</span><span>›</span></button>
@@ -2787,6 +2789,18 @@ const A = {
     if (S.tab === 'planets') render();
     refreshPlanetInfo();
   },
+  buyplanetforsale: async (d) => {
+    const p = (S.planets || []).find((x) => x.n === d.r);
+    const price = String(p?.salePrice ?? 0.5).replace('.', ',');
+    if (!confirm(`Comprar o planeta ${d.r} por ${price} UniGemas? Você vira o novo dono dele.`)) return;
+    const r = await api({ type: 'buyplanetforsale', room: d.r });
+    if (r.error) return toast(r.error);
+    toast(r.msg || `🪐 Você comprou o planeta ${d.r}!`);
+    if (Array.isArray(r.planets)) S.planets = r.planets;
+    refreshPlanetInfo();
+    const sh = $('#menushop'); if (sh && S.me) sh.innerHTML = menuShopHtml(S.me);
+    if (S.tab === 'planets') render(); else topbar();
+  },
   scenepick: (d) => {
     LS.set('uc_scene:' + d.r, d.k);
     refreshPlanetInfo();
@@ -2936,7 +2950,7 @@ const A = {
     render();
   },
   menucfg: (d) => { S.showTopOptions = false; S.tab = 'menu'; S.menuView = d.v; render(); },
-  menucodigo: () => { closeRoomMenu(); S.showTopOptions = false; S.tab = 'menu'; S.menuView = 'codigo'; render(); },
+  menucodigo: () => { closeRoomMenu(); S.showTopOptions = false; S.tab = 'menu'; S.menuView = 'configuracao'; render(); },
   menuview: (d) => { S.menuView = d.v || null; if (d.v === 'roupas' || d.v === 'itens' || d.v === 'autoridades') normalizeBagTab(d.v === 'autoridades' ? 'autoridade' : d.v); render(); },
   socialtab: (d) => {
     const isStaff = (S.me?.cargo || 0) >= 2;
@@ -3413,7 +3427,7 @@ const A = {
   deleteaccount: async () => {
     if (!S.me) return;
     if (!confirm(`Apagar a conta ${S.me.name} para sempre?\n\nVocê perde amigos, planetas, itens, Cosmos e UniGemas.\nA conta fica 30 dias na lixeira e só o Dono pode restaurar.`)) return;
-    const code = prompt('Para confirmar, digite o CÓDIGO da sua conta (Menu → Código da conta) ou a senha antiga, se tiver:');
+    const code = prompt('Para confirmar, digite o CÓDIGO da sua conta (Menu → Configuração) ou a senha antiga, se tiver:');
     if (code === null) return;
     const r = await api({ type: 'deleteaccount', confirm: true, code: (code || '').trim(), pass: (code || '').trim() });
     if (r.error) return toast(r.error);

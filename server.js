@@ -151,6 +151,7 @@ for (const p of [
 
 db.caveRedeemCodes ||= {};
 db.giftCodes ||= {};
+db.vipCodes ||= {};
 db.guilds ||= {};
 db.topics = Array.isArray(db.topics) ? db.topics.filter((t) => !(t.official && t.id === 1)) : [];
 db.posts = Array.isArray(db.posts) ? db.posts : [];
@@ -191,6 +192,8 @@ for (const u of Object.values(db.users || {})) {
   u.profileViewsTotal = Math.max(0, Number(u.profileViewsTotal) || 0);
   u.savedCargo = (Number(u.savedCargo) >= R.DEV && Number(u.savedCargo) <= MAX_CARGO) ? Math.trunc(Number(u.savedCargo)) : 0;
   u.savedVip = !!u.savedVip;
+  u.vipPermanent = !!u.vipPermanent;
+  if (u.vipPermanent) u.vip = true;
   // Marca permanente de Dono: a conta IIBERTOX só nasce com a senha do Dono,
   // então o nome já prova. A marca sobrevive a /sairdono, troca de nome e reinício,
   // e a guarda (savedCargo) nunca fica menor que a autoridade atual dele.
@@ -297,10 +300,31 @@ const findDeletedByName = (name) => {
   const e = Object.entries(db.deletedUsers || {}).find(([, r]) => norm(r?.name) === norm(name));
   return e ? { key: e[0], rec: e[1] } : null;
 };
+const PLANET_SALE_PRICE = 0.5; // UniGemas: planeta de conta purgada entra à venda por este preço
+function putDeletedPlanetsForSale(key) {
+  let n = 0;
+  for (const p of db.planets || []) {
+    if (p.owner !== key) continue;
+    // Conta apagada para sempre: o planeta pessoal fica à venda para outro jogador.
+    p.owner = null; p.pass = null; p.supervisors = [];
+    p.forSale = true; p.salePrice = PLANET_SALE_PRICE; p.saleAt = Date.now();
+    n++;
+  }
+  return n;
+}
+function purgeDeletedAccount(key) {
+  const rec = (db.deletedUsers || {})[key];
+  if (!rec) return null;
+  putDeletedPlanetsForSale(key);
+  for (const [code, vc] of Object.entries(db.vipCodes || {})) if (vc?.key === key) delete db.vipCodes[code];
+  delete db.deletedUsers[key];
+  try { pushPlanets(); } catch {}
+  return rec;
+}
 function purgeExpiredDeleted() {
   const now = Date.now(); let n = 0;
   for (const [key, rec] of Object.entries(db.deletedUsers || {})) {
-    if (rec && (rec.expiresAt || 0) < now) { delete db.deletedUsers[key]; n++; }
+    if (rec && (rec.expiresAt || 0) < now) { purgeDeletedAccount(key); n++; }
   }
   return n;
 }
@@ -313,8 +337,9 @@ function cleanupDeletedReferences(key) {
   const to = online.get(key);
   if (to) { const oldRoom = to.room; try { to.res.end(); } catch {} online.delete(key); if (oldRoom) pushRoom(oldRoom); pushPlanets(); }
   for (const p of db.planets) {
-    if (p.owner === key) { p.owner = null; p.pass = null; } // planeta fica sem dono e destrancado
-    p.supervisors = (p.supervisors || []).filter((x) => x !== key);
+    // Planeta pessoal continua do dono durante os 30 dias da lixeira: se a conta
+    // for restaurada, nada muda. Só na purga definitiva ele entra à venda.
+    if (p.owner !== key) p.supervisors = (p.supervisors || []).filter((x) => x !== key);
   }
   for (const [gid, g] of Object.entries(db.guilds || {})) {
     if (!(g.members || []).includes(key) && g.leaderKey !== key) continue;
@@ -577,6 +602,7 @@ const me = (u) => {
     prison: u.prison,
     hasPass: !!u.passHash,
     code: fmtCode(u.code),
+    vipPermanent: !!u.vipPermanent,
     ghostUntil: ghostOn(u) ? u.ghostUntil : 0,
     ghostPlans: u.cargo >= 1 ? { h1: GHOST_PLANS[1].price, h24: GHOST_PLANS[24].price, free: permCargo(u.cargo) >= R.DEV } : null,
     photo: { avatar: !!u.photo, gallery: (u.gallery || []).length, v: u.photoV || 0 },
@@ -736,7 +762,7 @@ const PRISON_OWNERS = {
   'Novato 3': { name: 'Batata Cósmica', avatar: '/batata-cosmica.png' },
   'Novato 4': { name: 'Batata Cósmica', avatar: '/batata-cosmica.png' },
 };
-const planetList = () => db.planets.map(({ owner, supervisors, kicks, decor, ...p }) => { const npc = !owner ? PRISON_OWNERS[p.n] : null; return { ...p, supervisors: (supervisors || []).map((sk) => db.users[sk]?.name).filter(Boolean), mine: false, ownerName: owner ? db.users[owner]?.name || null : (npc?.name || null), npcOwner: !!npc, ownerAvatar: npc?.avatar || null, locked: !!p.pass, count: roomCount(p.n), cap: PLANET_CAP }; });
+const planetList = () => db.planets.map(({ owner, supervisors, kicks, decor, ...p }) => { const npc = !owner && !p.forSale ? PRISON_OWNERS[p.n] : null; const deletedOwner = owner && !db.users[owner] ? (db.deletedUsers || {})[owner] : null; return { ...p, forSale: !!p.forSale, salePrice: p.forSale ? (Number(p.salePrice) || PLANET_SALE_PRICE) : undefined, supervisors: (supervisors || []).map((sk) => db.users[sk]?.name).filter(Boolean), mine: false, ownerName: owner ? (db.users[owner]?.name || deletedOwner?.name || null) : (npc?.name || null), ownerDeleted: !!deletedOwner, npcOwner: !!npc, ownerAvatar: npc?.avatar || null, locked: !!p.pass, count: roomCount(p.n), cap: PLANET_CAP }; });
 const pushPlanets = () => { const l = planetList(); for (const o of online.values()) send(o.res, 'planets', l); };
 const roomLogs = new Map();
 
@@ -744,7 +770,7 @@ const roomLogs = new Map();
 const GUIA_LINHAS = [
   '🤖 Guia Estelar: Olá, seja bem-vindo ao Universo Chat! Eu sou o guia e vou te mostrar como funciona.',
   '🤖 Guia Estelar: Use o analógico na tela ou as setas do teclado para andar. Toque em outro jogador para ver o perfil dele.',
-  '🤖 Guia Estelar: Na aba Planetas você escolhe onde ficar. Na Loja você compra trajes, pets e planetas. No Menu ficam seu perfil e o resgate de códigos.',
+  '🤖 Guia Estelar: Na aba Planetas você escolhe onde ficar. Na Loja você compra trajes, pets e planetas. No Menu → Configuração ficam o código da sua conta e o resgate de códigos.',
   '🤖 Guia Estelar: Para chamar alguém use @nome no chat. Digite /ajuda para ver todos os comandos. Boa viagem!',
 ];
 function guiaEnviar(room) {
@@ -1509,6 +1535,7 @@ const HELP_OWNER = [
   '/apagarconta <nome> [motivo] — Apaga a conta de um jogador (vai para a lixeira)',
   '/apagardefinitivo <nome> — Apaga para sempre uma conta da lixeira (sem volta)',
   '/gerarcodigo <nome> [cosmos] [ug] [baus] — Gera código de resgate e manda no correio do jogador',
+  '/gerarvip <nome> — Gera código VIP INFINITO e manda no correio do jogador (resgata em Menu → Configuração)',
   '/anuncio <mensagem> — Envia anúncio global em todas as salas',
   '/festa — Lança uma festa surpresa na sala (só o Dono, mensagem aleatória)',
   '/promover <nome> <cargo> — Promove jogador (0..10, exceto 6 que é só o Dono; 7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura)',
@@ -1805,7 +1832,11 @@ function command(k, u, text) {
   }
   if (c === 'vip') {
     if (!need(R.SOB)) return; const t = target(); if (!t) return;
-    t.vip = norm(a[1]) !== 'off'; addMail(t, t.vip ? '👑 Você agora é VIP!' : 'Seu VIP foi removido.'); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
+    const off = norm(a[1]) === 'off';
+    if (off && t.vipPermanent && r < R.DEV) return reply('Esse VIP é infinito (permanente); só o Dono pode remover.');
+    t.vip = !off;
+    if (off) t.vipPermanent = false;
+    addMail(t, t.vip ? '👑 Você agora é VIP!' : 'Seu VIP foi removido.'); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name}: VIP ${t.vip ? 'ativado' : 'removido'}.`);
   }
   if (c === 'bau') {
@@ -1995,9 +2026,9 @@ function command(k, u, text) {
     if (!need(R.DEV)) return;
     const found = findDeletedByName(a[0] || '');
     if (!found) return reply('Conta não encontrada na lixeira. Veja /lixeira. Se a conta ainda está ativa, use /apagarconta primeiro.');
-    delete db.deletedUsers[found.key];
+    purgeDeletedAccount(found.key);
     saveNow();
-    return reply(`🗑️ Conta ${found.rec.name} apagada PARA SEMPRE. Não dá mais para restaurar.`);
+    return reply(`🗑️ Conta ${found.rec.name} apagada PARA SEMPRE. Não dá mais para restaurar. Se ela tinha planeta pessoal, ele entrou à venda por 0,50 UniGemas.`);
   }
   if (c === 'gerarcodigo') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
@@ -2006,9 +2037,18 @@ function command(k, u, text) {
     let code; do { code = 'GIFT-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.giftCodes[code] || db.caveRedeemCodes?.[code]);
     db.giftCodes[code] = { key: t.key, coins, uc, chests, used: false, createdAt: Date.now() };
     const parts = [coins && `${coins} Cosmos`, uc && `${uc} UniGema(s)`, chests && `${chests} baú(s)`].filter(Boolean).join(', ');
-    addMail(t, `🎁 Você ganhou um presente: ${parts}.\nCódigo: ${code}\nResgate em Menu → 🎟️ Resgatar Código.`);
+    addMail(t, `🎁 Você ganhou um presente: ${parts}.\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.`);
     save(); pushMe(t.key);
     return reply(`Código ${code} enviado para o correio de ${t.name}: ${parts}.`);
+  }
+  if (c === 'gerarvip') {
+    if (!need(R.DEV)) return; const t = target(); if (!t) return;
+    db.vipCodes ||= {};
+    let code; do { code = 'VIP-' + crypto.randomBytes(4).toString('hex').toUpperCase(); } while (db.vipCodes[code] || db.giftCodes?.[code] || db.caveRedeemCodes?.[code]);
+    db.vipCodes[code] = { key: t.key, used: false, createdAt: Date.now(), by: u.name };
+    addMail(t, `👑 Você ganhou um código VIP INFINITO!\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.\nEsse VIP é permanente: não expira e não é de 3 dias. O código é só seu e só pode ser usado uma vez.`);
+    save(); pushMe(t.key);
+    return reply(`👑 Código VIP infinito enviado para o correio de ${t.name}. Ele resgata em Menu → Configuração.`);
   }
   if (c === 'darmoedas') {
     if (!need(R.DEV)) return; const t = target(); const n = parseInt(a[1]); if (!t || !n) return reply('Uso: /darmoedas nome valor');
@@ -2298,7 +2338,7 @@ function handleAction(d) {
       if (permCargo(u.cargo) < R.DEV) return { error: 'Somente o Dono pode apagar contas para sempre.' };
       const found = findDeletedByName(d.name || '');
       if (!found) return { error: 'Conta não encontrada na lixeira.' };
-      delete db.deletedUsers[found.key];
+      purgeDeletedAccount(found.key);
       saveNow();
       console.log(`[conta] Dono apagou para sempre a conta ${found.rec.name}`);
       return { ok: true, name: found.rec.name };
@@ -2332,7 +2372,7 @@ function handleAction(d) {
       if (!plan) return { error: 'Plano inválido.' };
       const free = permCargo(u.cargo) >= R.DEV;
       if (!free) {
-        if (Math.round((u.uc || 0) * 100) < Math.round(plan.price * 100)) return { error: `UniGemas insuficientes (R$ ${plan.price.toFixed(2).replace('.', ',')}). Recarregue em Menu → Recarga.` };
+        if (Math.round((u.uc || 0) * 100) < Math.round(plan.price * 100)) return { error: `UniGemas insuficientes (R$ ${plan.price.toFixed(2).replace('.', ',')}). Recarregue em Menu → Configuração → Sistema de recarga.` };
         u.uc = Math.round(((u.uc || 0) - plan.price) * 100) / 100;
       }
       const base = Math.max(Date.now(), u.ghostUntil || 0);
@@ -2866,11 +2906,26 @@ function handleAction(d) {
       addMail(t, `🎁 ${u.name} te enviou: ${label}`);
       save(); pushMe(k); pushMe(t.key); return { ok: true, to: t.name, label, msg: `🎁 Presente enviado para ${t.name}: ${label}!` };
     }
+    case 'buyplanetforsale': {
+      const p = db.planets.find((x) => x.n === String(d.room || d.name || ''));
+      if (!p || !p.forSale) return { error: 'Este planeta não está à venda.' };
+      const meus = db.planets.filter((x) => x.owner === k);
+      if (meus.length >= 3) return { error: 'Você já tem 3 planetas pessoais.' };
+      if (p.theme && meus.some((x) => x.theme === p.theme)) return { error: 'Você já tem um planeta desse tipo.' };
+      const price = Number(p.salePrice) || PLANET_SALE_PRICE;
+      if (Math.round((u.uc || 0) * 100) < Math.round(price * 100)) return { error: `UniGemas insuficientes (${String(price).replace('.', ',')} UG). Recarregue em Menu → Configuração → Sistema de recarga.` };
+      u.uc = Math.round(((u.uc || 0) - price) * 100) / 100;
+      p.owner = k; p.pass = null; p.supervisors = [];
+      delete p.forSale; delete p.salePrice; delete p.saleAt;
+      addMail(u, `🪐 Você comprou o planeta ${p.n} por ${String(price).replace('.', ',')} UniGemas! Agora você é o dono dele.`);
+      save(); pushMe(k); pushPlanets(); pushRoom(p.n);
+      return { ok: true, name: p.n, price, planets: planetList(), msg: `🪐 Você comprou o planeta ${p.n} e virou o dono dele!` };
+    }
     case 'buyug': {
       const kind = String(d.kind || ''), id = String(d.id || '');
       const spec = UG_SHOP[kind]?.[id];
       if (!spec) return { error: 'Item indisponível.' };
-      if (Math.round((u.uc || 0) * 100) < Math.round(spec.price * 100)) return { error: `UniGemas insuficientes (${spec.price} UG). Recarregue em Menu → Recarga.` };
+      if (Math.round((u.uc || 0) * 100) < Math.round(spec.price * 100)) return { error: `UniGemas insuficientes (${spec.price} UG). Recarregue em Menu → Configuração → Sistema de recarga.` };
       if (kind === 'pet') {
         if (u.items.some((x) => x.id === 'pet:' + id)) return { error: 'Você já tem esse pet.' };
         u.uc = Math.round((u.uc - spec.price) * 100) / 100;
@@ -3073,7 +3128,7 @@ function handleAction(d) {
             grantTierPrize(u, (c.relic && c.turns <= 6) ? 4 : c.relic ? 3 : c.turns <= 6 ? 2 : 1, rewards);
             let code; do { code = 'CAVERNA-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.caveRedeemCodes[code]);
             db.caveRedeemCodes[code] = { key: k, createdAt: Date.now(), used: false };
-            addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → 🎟️ Resgatar Código. Este código é só seu.`);
+            addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código. Este código é só seu.`);
             rewards.push('📬 Código enviado para o seu Correio privado (aba Correio).');
           } else rewards.push('⏳ Você escapou! Recompensas da caverna ficam disponíveis a cada 5 minutos.');
         } else if (c.chase >= 5) { c.stage = 'lost'; c.result = 'O Guardião bloqueou a saída. Tente novamente!'; }
@@ -3230,6 +3285,15 @@ function handleAction(d) {
       u.redeemed ||= [];
       if (u.redeemed.includes(code)) return { error: 'Você já resgatou esse código.' };
       const PROMO = { UNIVERSO2026: { coins: 50, chests: 1 }, BEMVINDO: { coins: 30, star: 1 } };
+      const vipCode = db.vipCodes?.[code];
+      if (vipCode) {
+        if (vipCode.key !== k) return { error: 'Este código VIP foi gerado para outra conta.' };
+        if (vipCode.used) return { error: 'Este código VIP já foi resgatado.' };
+        vipCode.used = true; vipCode.usedAt = Date.now(); u.redeemed.push(code);
+        u.vip = true; u.vipPermanent = true; u.savedVip = true;
+        save(); pushMe(k); pushRoom(o.room);
+        return { ok: true, code, rewards: ['👑 VIP infinito ativado (permanente, sem prazo)'] };
+      }
       const caveCode = db.caveRedeemCodes?.[code];
       if (caveCode) {
         if (caveCode.key !== k) return { error: 'Este código da Caverna foi gerado para outra conta.' };
@@ -3480,7 +3544,7 @@ function handleAction(d) {
       if (tag.length < 2) return { error: 'Tag precisa ter 2 a 5 letras/números.' };
       if (Object.values(db.guilds).some((g) => norm(g.name) === norm(name) || g.tag === tag)) return { error: 'Nome ou tag de guilda já em uso.' };
       const gfee = feeOf(u, 'guild');
-      if (feeShort(u, gfee)) return { error: `Criar guilda custa ${fmtUG(gfee)} UG. Você tem ${fmtUG(u.uc || 0)} UG. Recarregue em Menu → Recarga.` };
+      if (feeShort(u, gfee)) return { error: `Criar guilda custa ${fmtUG(gfee)} UG. Você tem ${fmtUG(u.uc || 0)} UG. Recarregue em Menu → Configuração → Sistema de recarga.` };
       feeCharge(u, gfee);
       const id = crypto.randomUUID();
       const g = { id, name, tag, desc: String(d.desc || '').trim().slice(0, 120), open: d.open !== false, leaderKey: k, officers: [], members: [k], chat: [] };
