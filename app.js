@@ -1930,18 +1930,34 @@ const AUTH_DESC = [
   'Chamas azul-escuras profundas + brasas azuis atrás do personagem',
   'Chamas laranja-escuras intensas + brasas incandescentes atrás do personagem',
 ];
-function menuBagHtml(u) {
-  const tabs = [
+// Menu separado a pedido do Gilberto: Roupas só com Personagens/Roupas/Trajes
+// e Itens só com Acessórios/Auras/Autoridade/Pets/Ferramentas.
+const BAG_TABS = {
+  roupas: [
     ['chars', 'Personagens'],
     ['roupas', 'Roupas'],
     ['trajes', 'Trajes'],
+  ],
+  itens: [
     ['acessorios', 'Acessórios'],
     ['auras', '✨ Auras'],
     ['autoridade', '👑 Autoridade'],
     ['pets', 'Pets'],
     ['tools', 'Ferramentas'],
-  ];
-  const bar = `<div class="segbar">${tabs.map(([id, lbl]) => `<button class="seg ${S.bagTab === id ? 'on' : ''}" data-a="bagtab" data-t="${id}">${lbl}</button>`).join('')}</div>`;
+  ],
+  autoridade: [
+    ['autoridade', '👑 Autoridade'],
+  ],
+};
+const bagSection = () => S.menuView === 'roupas' ? 'roupas' : S.menuView === 'autoridades' ? 'autoridade' : 'itens';
+const normalizeBagTab = (section = bagSection()) => {
+  const tabs = BAG_TABS[section] || BAG_TABS.itens;
+  if (!tabs.some(([id]) => id === S.bagTab)) S.bagTab = tabs[0][0];
+  return tabs;
+};
+function menuBagHtml(u, section = bagSection()) {
+  const tabs = normalizeBagTab(section);
+  const bar = section === 'autoridade' ? '' : `<div class="segbar">${tabs.map(([id, lbl]) => `<button class="seg ${S.bagTab === id ? 'on' : ''}" data-a="bagtab" data-t="${id}">${lbl}</button>`).join('')}</div>`;
   let body = '';
   if (S.bagTab === 'chars') {
     const owned = Object.values(CATALOG.chars).filter((c) => ownsItem(u, 'char', c.id) && (S.genderFilter === 'all' || c.g === S.genderFilter));
@@ -2009,7 +2025,7 @@ function menuBagHtml(u) {
     const tools = u.tools || [];
     body = tools.length ? `<div class="cgrid">${tools.map((t) => `<div class="citem"><b>${t.type === 'pa_fuga' ? '🟣 Pá Lendária' : '🥄 Colher de Fuga'}</b><span class="muted">Durabilidade: ${t.durability}/${t.maxDurability} · ${t.type === 'pa_fuga' ? '100% de chance de escapar' : '20% de chance por tentativa'}</span></div>`).join('')}</div>` : '<div class="muted">Você ainda não tem ferramentas de fuga.</div>';
   }
-  return bar + '<div class="mt">' + body + '</div>';
+  return bar + (bar ? '<div class="mt">' : '<div>') + body + '</div>';
 }
 function menuShopHtml(u) {
   const cats = [['trajes', '🎭 Trajes'], ['roupas', '👕 Roupas'], ['acessorios', '✨ Acessórios'], ['auras', '🌀 Auras'], ['colecao', '⭐ Coleção Estelar'], ['fuga', '🥄 Fuga'], ['ug', '💎 UniGemas'], ['chars', '👤 Personagens']];
@@ -2293,9 +2309,10 @@ function menuViewsHtml(u) {
 }
 function menuSubHtml(u) {
   const back = `<button class="sec" data-a="menuview" data-v="">← Voltar</button>`;
-  if (S.menuView === 'itens') return `${back}<h2 class="mt">📦 Itens</h2><div class="card"><div id="menubag">${menuBagHtml(u)}</div></div>`;
+  if (S.menuView === 'roupas') return `${back}<h2 class="mt">👕 Roupas</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'roupas')}</div></div>`;
+  if (S.menuView === 'itens') return `${back}<h2 class="mt">📦 Itens</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'itens')}</div></div>`;
   if (S.menuView === 'colecoes') return `${back}<h2 class="mt">⭐ Coleções</h2><div id="menucolec" class="card">${colecaoHtml(u)}</div>`;
-  if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div class="card"><div id="menubag">${menuBagHtml(u)}</div></div>`;
+  if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div>`;
   if (S.menuView === 'perfil') return `${back}<h2 class="mt">✏️ Editar Perfil</h2><div class="card" id="menuprofile">${menuProfileHtml(u)}</div>`;
   if (S.menuView === 'codigo') return `${back}<h2 class="mt">💻 Sistema de código</h2><div id="menusave" class="card">${menuSaveHtml(u)}</div><div class="card"><b>🎟️ Resgatar Código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional para ganhar Cosmos, baús, estrelas ou UniGemas!</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: UNIVERSO2026" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div>`;
   if (S.menuView === 'recarga') return `${back}<h2 class="mt">💳 Sistema de recarga</h2><div class="card"><b>💎 Recarregar UniGemas</b> <span class="muted">R$ 1,00 = 1 UniGema (recarga mínima: 0,30 por R$ 0,50)</span><div class="grid3 mt">${[[0.3, 0.5], [1, 1], [2, 2], [3, 3], [5, 5], [10, 10], [20, 20]].map(([v, p]) => `<button class="sec" data-a="pixbuy" data-v="${v}">💎 ${String(v).replace('.', ',')} ${v === 1 ? 'UniGema' : 'UniGemas'}<br><span class="muted">${brl(p)}</span></button>`).join('')}</div><div id="pixbox">${pixBox()}</div></div>`;
@@ -2313,6 +2330,7 @@ function menuHtml() {
     <div id="menuinfo" class="muted" style="margin:6px 0 2px">${esc(CARGOS[u.cargo] || 'Viajante')}${u.vip ? ' • VIP' : ''} · ${esc(chName)} (${gLabel(u.g)})<br>💎 ${u.uc || 0} UG · ⭐ ${u.stars} estrelas · 🪙 ${u.coins} Cosmos${u.bio ? `<br>📝 ${esc(u.bio)}` : ''}</div>
     <div id="menucolecinfo">${colecTradeHtml(u)}</div>
     ${row('perfil', '✏️', 'Editar Perfil')}
+    ${row('roupas', '👕', 'Roupas')}
     ${row('itens', '📦', 'Itens')}
     ${row('colecoes', '⭐', 'Coleções')}
     ${row('autoridades', '🛡️', 'Autoridades')}
@@ -2919,7 +2937,7 @@ const A = {
   },
   menucfg: (d) => { S.showTopOptions = false; S.tab = 'menu'; S.menuView = d.v; render(); },
   menucodigo: () => { closeRoomMenu(); S.showTopOptions = false; S.tab = 'menu'; S.menuView = 'codigo'; render(); },
-  menuview: (d) => { S.menuView = d.v || null; if (d.v === 'autoridades') S.bagTab = 'autoridade'; if (d.v === 'itens' && S.bagTab === 'autoridade') S.bagTab = 'chars'; render(); },
+  menuview: (d) => { S.menuView = d.v || null; if (d.v === 'roupas' || d.v === 'itens' || d.v === 'autoridades') normalizeBagTab(d.v === 'autoridades' ? 'autoridade' : d.v); render(); },
   socialtab: (d) => {
     const isStaff = (S.me?.cargo || 0) >= 2;
     S.socialTab = d.t === 'guild' ? 'guild' : d.t === 'topics' ? 'topics' : d.t === 'feed' ? 'feed' : (d.t === 'staff' && isStaff) ? 'staff' : 'friends';
@@ -3157,7 +3175,7 @@ const A = {
   },
   buyarma: async (d) => { const r = await api({ type: 'buyarma', arma: d.i }); toast(r.error || 'Arma comprada!'); },
   togglegame: () => { S.showGame = !S.showGame; if (!S.showGame) S.unreadRoom = 0; render(); },
-  bagtab: (d) => { S.bagTab = d.t; const bg = $('#menubag'); if (bg && S.me) bg.innerHTML = menuBagHtml(S.me); },
+  bagtab: (d) => { if ((BAG_TABS[bagSection()] || []).some(([id]) => id === d.t)) S.bagTab = d.t; const bg = $('#menubag'); if (bg && S.me) bg.innerHTML = menuBagHtml(S.me); },
   previewbunny: () => { if (!preview3d || !S.me) return toast('Prévia 3D ainda está carregando.'); preview3d.update({ ...S.me, traje: 'coelho_estelar' }); toast('🐰 Prévia 3D do Traje Coelho Estelar!'); },
   previewcosmetic: (d) => {
     if (!preview3d || !S.me) return toast('Prévia 3D ainda está carregando.');
@@ -3223,7 +3241,7 @@ const A = {
   gfilter: (d) => {
     S.genderFilter = d.f;
     const sh = $('#menushop'); if (sh && S.me) sh.innerHTML = menuShopHtml(S.me);
-    const bg = $('#menubag'); if (bg && S.me && S.bagTab === 'chars') bg.innerHTML = menuBagHtml(S.me);
+    const bg = $('#menubag'); if (bg && S.me && S.menuView === 'roupas' && S.bagTab === 'chars') bg.innerHTML = menuBagHtml(S.me, 'roupas');
   },
   famopen: (d) => { if (d.n) openUserProfile(d.n); },
   famrequest: async (d) => {
