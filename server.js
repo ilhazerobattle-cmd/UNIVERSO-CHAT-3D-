@@ -2839,9 +2839,30 @@ function handleAction(d) {
           u.inv[id]--; t.inv ||= {}; t.inv[id] = (t.inv[id] || 0) + 1;
           label = `${spec.emoji} ${spec.name}`;
         }
+      } else if (kind === 'item') {
+        // Item da mochila (roupa, traje, acessório, aura, pet — inclusive
+        // exclusivos de ranking/coleção/baú do evento: presente de verdade).
+        // Valida tudo antes de mexer; se estiver equipado, desequipa antes.
+        u.items = Array.isArray(u.items) ? u.items : [];
+        const idx = u.items.findIndex((x) => x.id === id && ['roupa', 'traje', 'acessorio', 'aura', 'pet'].includes(x.type));
+        if (idx < 0) return { error: 'Você não tem esse item na mochila.' };
+        const it = u.items[idx];
+        let desequipada = false;
+        if (it.type === 'roupa' && u.outfit === (it.outfitId || it.color)) { u.outfit = null; desequipada = true; }
+        else if (it.type === 'traje' && u.traje === it.trajeId) { u.traje = null; desequipada = true; }
+        else if (it.type === 'acessorio' && u.acc === it.accId) { u.acc = null; desequipada = true; }
+        else if (it.type === 'aura' && u.aura === it.auraId) { u.aura = null; desequipada = true; }
+        else if (it.type === 'pet' && u.pet === it.emoji) { u.pet = null; desequipada = true; }
+        u.items.splice(idx, 1);
+        t.items = Array.isArray(t.items) ? t.items : [];
+        t.items.push(it);
+        label = `${it.emoji || '🎁'} ${it.name}`;
+        addMail(t, `🎁 ${u.name} te enviou: ${label}`);
+        save(); pushMe(k); pushMe(t.key); pushRoom(o.room);
+        return { ok: true, to: t.name, label, msg: `🎁 Presente enviado para ${t.name}: ${label}!${desequipada ? ' (estava equipado e saiu do seu corpo)' : ''}` };
       } else return { error: 'Escolha um item para presentear.' };
-      addMail(t, `🎁 ${u.name} presenteou você com ${label}!`);
-      save(); pushMe(k); pushMe(t.key); return { ok: true, to: t.name, label };
+      addMail(t, `🎁 ${u.name} te enviou: ${label}`);
+      save(); pushMe(k); pushMe(t.key); return { ok: true, to: t.name, label, msg: `🎁 Presente enviado para ${t.name}: ${label}!` };
     }
     case 'buyug': {
       const kind = String(d.kind || ''), id = String(d.id || '');

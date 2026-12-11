@@ -1736,8 +1736,8 @@ function colecTradeHtml(u) {
   return `<div class="mt"><b>🖼️ Coleção: ${esc(col.name)} — completa! 🎉</b>
     <div class="muted mt">Escolha a troca (a coleção reseta e você coleta de novo):</div>
     <div class="row mt" style="flex-wrap:wrap;gap:8px">
-      <button style="flex:1;min-width:150px" data-a="colectrocar" data-id="${COL_CUR}" data-choice="rubi">💎 Trocar por Rubi de Autoridade (+10 ⭐)</button>
-      <button style="flex:1;min-width:150px" data-a="colectrocar" data-id="${COL_CUR}" data-choice="lendario">🌇 Trocar por item lendário${jaTemLendario ? ' (já tem: vira Rubi)' : ''}</button>
+      <button style="flex:1;min-width:160px;padding:14px 10px;font-size:16px;font-weight:700" data-a="colectrocar" data-id="${COL_CUR}" data-choice="rubi">💎 Trocar por Rubi de Autoridade (+10 ⭐)</button>
+      <button style="flex:1;min-width:160px;padding:14px 10px;font-size:16px;font-weight:700" data-a="colectrocar" data-id="${COL_CUR}" data-choice="lendario">🌇 Trocar por item lendário${jaTemLendario ? ' (já tem: vira Rubi)' : ''}</button>
     </div>${hist}</div>`;
 }
 function colecaoHtml(u) {
@@ -1748,26 +1748,40 @@ function colecaoHtml(u) {
   const furacaoBtn = inv.bau_furacao > 0 ? `<div class="row mt"><button class="sec" data-a="openfuracao">🌪️ Baú Furacão (${inv.bau_furacao})</button></div>` : '';
   return `<b>🖼️ Coleção: ${esc(col.name)}</b>
     <div class="muted mt">${status}</div>
+    ${colecTradeHtml(u)}
     <div class="colec-grid mt">${col.items.map(([id, rar, em, nm]) => {
       const got = bag[id] > 0;
       return `<div class="colec-item ${got ? 'got r-' + rar : 'miss'}" title="${got ? esc(nm) + ' · ' + RAR_NOME[rar] : 'Peça não coletada'}"><span>${got ? em : '❔'}</span><small>${got ? esc(nm) : '???'}${bag[id] > 1 ? ` ×${bag[id]}` : ''}</small></div>`;
     }).join('')}</div>
-    ${colecTradeHtml(u)}
-    <div class="bau-grid mt">${chestCards}</div>${furacaoBtn}`;
+    <div class="bau-grid mt">${chestCards}</div>${furacaoBtn}
+    <div class="mt" style="border-top:1px solid var(--line);padding-top:10px">${giftHtml(u)}</div>`;
 }
-function giftHtml(u) {
+const giftEquipped = (u, i) =>
+  i.type === 'roupa' ? u.outfit === (i.outfitId || i.color)
+  : i.type === 'traje' ? u.traje === i.trajeId
+  : i.type === 'acessorio' ? u.acc === i.accId
+  : i.type === 'aura' ? u.aura === i.auraId
+  : i.type === 'pet' ? u.pet === i.emoji
+  : false;
+// Enviar presentes: peças de coleção, baús e itens da mochila (roupa, traje,
+// acessório, aura, pet — inclusive exclusivos). Sem target = pede o nome
+// (tela de Coleções); com target = destinatário fixo (perfil do jogador).
+function giftHtml(u, target = '') {
   const { col, bag } = colecInfo(u);
   const inv = u.inv || {};
   const opts = [];
-  col.items.filter((it) => bag[it[0]] > 0).forEach((it) => opts.push(`<option value="peca:${it[0]}">${it[2]} ${esc(it[3])}${bag[it[0]] > 1 ? ` (×${bag[it[0]]})` : ''}</option>`));
+  col.items.filter((it) => bag[it[0]] > 0).forEach((it) => opts.push(`<option value="peca:${it[0]}">🧩 ${it[2]} ${esc(it[3])}${bag[it[0]] > 1 ? ` (×${bag[it[0]]})` : ''}</option>`));
+  (u.items || []).filter((i) => ['roupa', 'traje', 'acessorio', 'aura', 'pet'].includes(i.type))
+    .forEach((i) => opts.push(`<option value="item:${esc(i.id)}">${i.emoji || '🎁'} ${esc(i.name)}${giftEquipped(u, i) ? ' (equipado — sai do corpo)' : ''}</option>`));
   if (u.chests > 0) opts.push(`<option value="bau:comum">🎁 Baú comum (${u.chests})</option>`);
   if (inv.bau_furacao > 0) opts.push(`<option value="bau:bau_furacao">🌪️ Baú Furacão (${inv.bau_furacao})</option>`);
   BAUS_UI.filter(([k]) => inv[k] > 0).forEach(([k, , nm]) => opts.push(`<option value="bau:${k}">${nm} (${inv[k]})</option>`));
-  return `<b>🎁 Presentear</b>
-    <div class="muted mt">Envie uma peça ou um baú para outro jogador. Ele recebe sem precisar dar nada em troca.</div>
-    ${opts.length ? `<input id="giftname" class="mt" maxlength="24" placeholder="Nome do jogador" autocomplete="off">
-    <select id="giftitem" class="mt">${opts.join('')}</select>
-    <button class="w mt" data-a="gift">🎁 Presentear</button>` : '<div class="muted mt">Você não tem peças nem baús para presentear.</div>'}`;
+  const selId = target ? 'profilegiftitem' : 'giftitem';
+  return `<b>🎁 Enviar presente${target ? ` para ${esc(target)}` : ''}</b>
+    <div class="muted mt">Envie uma peça de coleção, um item da sua mochila ou um baú para outro jogador. Sai da sua mochila e entra na dele, sem precisar dar nada em troca.</div>
+    ${opts.length ? `${target ? '' : '<input id="giftname" class="mt" maxlength="24" placeholder="Nome do jogador" autocomplete="off">'}
+    <select id="${selId}" class="mt">${opts.join('')}</select>
+    <button class="w mt" style="padding:12px;font-size:15px;font-weight:700" ${target ? `data-a="profilegift" data-n="${esc(target)}"` : 'data-a="gift"'}>🎁 Enviar presente</button>` : '<div class="muted mt">Você não tem peças, itens nem baús para presentear.</div>'}`;
 }
 function tradeHtml(u) {
   const { col, bag } = colecInfo(u);
@@ -2206,7 +2220,7 @@ function updateMenuParts() {
   if (mi) mi.innerHTML = `${esc(CARGOS[u.cargo] || 'Viajante')}${u.vip ? ' • VIP' : ''} · ${esc(chName)} (${gLabel(u.g)})<br>💎 ${u.uc || 0} UG · ⭐ ${u.stars} estrelas · 🪙 ${u.coins} Cosmos${u.bio ? `<br>📝 ${esc(u.bio)}` : ''}`;
   if (mvw) mvw.innerHTML = menuViewsHtml(u);
   if (bg) bg.innerHTML = menuBagHtml(u);
-  if (mc) mc.innerHTML = colecaoHtml(u);
+  if (mc && !mc.contains(document.activeElement)) mc.innerHTML = colecaoHtml(u);
   if (mci) mci.innerHTML = colecTradeHtml(u);
   if (cb) cb.innerHTML = chestBoxHtml(u);
   if (sv) sv.innerHTML = menuSaveHtml(u);
@@ -3283,10 +3297,23 @@ const A = {
     toast(r.error || `🔁 Oferta enviada para ${r.to}!`);
   },
   gift: async () => {
-    const [kind, id] = ($('#giftitem')?.value || '').split(':');
-    const r = await api({ type: 'gift', name: $('#giftname')?.value || '', kind: kind === 'peca' ? 'peca' : 'bau', id: id || '' });
+    const v = $('#giftitem')?.value || '';
+    const cut = v.indexOf(':');
+    const r = await api({ type: 'gift', name: $('#giftname')?.value || '', kind: cut > 0 ? v.slice(0, cut) : '', id: cut > 0 ? v.slice(cut + 1) : '' });
     if (!r.error) { const n = $('#giftname'); if (n) n.value = ''; }
-    toast(r.error || `🎁 Presente enviado para ${r.to}!`);
+    toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
+  },
+  profiletogglegift: () => {
+    if (!S.profileModal) return;
+    S.profileModal.showGift = !S.profileModal.showGift;
+    renderProfileModal();
+  },
+  profilegift: async (d) => {
+    const v = $('#profilegiftitem')?.value || '';
+    const cut = v.indexOf(':');
+    const r = await api({ type: 'gift', name: d.n || '', kind: cut > 0 ? v.slice(0, cut) : '', id: cut > 0 ? v.slice(cut + 1) : '' });
+    toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
+    if (!r.error && S.profileModal) { S.profileModal.showGift = false; renderProfileModal(); }
   },
   tradeaccept: async (d) => { const r = await api({ type: 'tradeaccept', id: d.id }); toast(r.error || '🔁 Troca concluída!'); },
   tradedecline: async (d) => { const r = await api({ type: 'tradedecline', id: d.id }); toast(r.error || 'Troca recusada.'); },
@@ -4261,6 +4288,7 @@ function profileModalHtml() {
         <div class="umodal-rec"><span>🎣 Pesca</span><b>${p.best?.fishing || 0}</b></div>
       </div>
     </div>
+    ${pm.showGift && !p.isSelf && S.me ? `<div class="umodal-section">${giftHtml(S.me, p.name)}</div>` : ''}
     ${pm.showReport && !p.isSelf ? `<div class="umodal-section">
       <div class="row">
         <input type="text" id="uprepreason" maxlength="180" placeholder="Motivo da denúncia…" autocomplete="off" style="flex:1">
@@ -4272,6 +4300,7 @@ function profileModalHtml() {
         ${p.online && p.room ? `<button type="button" data-a="profilego" data-r="${esc(p.room)}">🚀 Ir até ${esc(p.room)}</button>` : ''}
         ${friendBtn}
         ${p.canInviteGuild ? `<button type="button" class="sec" data-a="profileguildinv" data-n="${esc(p.name)}">🛡️ Convidar Guilda</button>` : ''}
+        <button type="button" data-a="profiletogglegift">🎁 Enviar presente</button>
         <button type="button" class="sec" data-a="profilemail" data-n="${esc(p.name)}">✉️ Correio</button>
         <button type="button" class="sec" data-a="profiletogglereport">🚨 Denunciar</button>
       `}
