@@ -2233,11 +2233,17 @@ function chestBoxHtml(u) {
   // Antes usava só o chestWaitMin, que é um retrato do servidor e ficava
   // velho (o 'me' só atualiza em ações específicas): depois de 1h o botão
   // de abrir nunca aparecia porque o valor guardado ainda dizia 60 min.
-  const wait = u.chestAt ? Math.max(0, Math.ceil((u.chestAt + 3600000 - Date.now()) / 60000)) : (u.chestWaitMin || 0);
+  // Baú da hora: vencido o cooldown abre de graça, sem precisar de baú/chave
+  // (antes o botão ficava desabilitado para quem tinha 0 baús e 0 chaves,
+  // mesmo depois da hora — o jogador nunca conseguia abrir).
+  // Durante a espera, quem tem baú ou chave pode gastar 1 e abrir antes.
+  const wait = !u.chestAt || u.chestAt - Date.now() > 3600000 ? 0 : Math.min(60, Math.max(0, Math.ceil((u.chestAt + 3600000 - Date.now()) / 60000)));
   const has = (u.chests || 0) > 0 || (u.inv?.chave || 0) > 0;
-  return `<b>🎁 Baú (1 vez por hora)</b>
-  <div class="muted" style="margin:4px 0 8px">Você tem <b>${u.chests || 0} baú(s)</b>${(u.inv?.chave || 0) ? ` e <b>${u.inv.chave} chave(s)</b>` : ''}. Quando abrir, só dá para abrir de novo depois de 1 hora.</div>
-  ${wait > 0 ? `<div class="umodal-warn">⏳ O baú só abre de novo em <b>${wait} min</b>.</div>` : `<button data-a="chest" class="w" ${has ? '' : 'disabled'}>${has ? '🎁 Abrir baú (usa baú ou chave)' : '🎁 Abrir baú — você não tem baú nem chave'}</button>`}
+  return `<b>🎁 Baú da hora (grátis a cada 1 hora)</b>
+  <div class="muted" style="margin:4px 0 8px">Você tem <b>${u.chests || 0} baú(s)</b>${(u.inv?.chave || 0) ? ` e <b>${u.inv.chave} chave(s)</b>` : ''} para abrir de novo antes da hora. O baú da hora é grátis: quando a hora acaba, é só abrir.</div>
+  ${wait > 0
+    ? `<div class="umodal-warn">⏳ O próximo baú grátis abre em <b>${wait} min</b>.</div>${has ? `<button data-a="chest" class="w mt">🎁 Abrir agora (usa 1 baú ou chave)</button>` : ''}`
+    : `<button data-a="chest" class="w">🎁 Abrir baú da hora (grátis)</button>`}
   <div class="muted mt"><b>🎄 Trajes de inverno — só no baú:</b></div>
   <div class="muted" style="line-height:1.7">${CHEST_WINTER_LIST.map(([n, p]) => `👕 ${n} — <b>${p}%</b>`).join('<br>')}<br>Chance total de cair um deles: <b>12%</b> por baú (só cai o que você ainda não tem).</div>`;
 }
@@ -4440,6 +4446,15 @@ async function checarVersao() {
 }
 setInterval(checarVersao, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checarVersao(); });
+
+// Baú da hora: atualiza a caixa do baú sozinha (a contagem não fica travada
+// com o Menu aberto; quando a hora vence, o botão de abrir aparece na hora).
+function refreshChestBox() {
+  const cb = $('#chestbox');
+  if (cb && S.me) cb.innerHTML = chestBoxHtml(S.me);
+}
+setInterval(refreshChestBox, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshChestBox(); });
 
 // ---------- tela de conselhos e dicas (abertura) ----------
 const TIPS = [

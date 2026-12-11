@@ -1,6 +1,6 @@
 // Service worker simples: guarda o "esqueleto" do app e o 3D para abrir mesmo sem internet.
 // Nunca guarda API, eventos em tempo real nem áudios.
-const CACHE = 'universo-v68-bio-cam';
+const CACHE = 'universo-v69-bau-hora';
 const SHELL = ['/', '/style.css', '/app.js', '/avatar3d.js', '/petmodel3d.js', '/audio3d.js', '/novatoscene.js', '/aurorascene.js', '/offline.js', '/music.js', '/zombie3d.js', '/chest3d.js', '/bowling3d.js', '/cannon3d.js', '/fishing3d.js', '/cave3d.js', '/soccer3d.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 // Biblioteca 3D (three.js): guardada num cache próprio que NÃO é apagado nas atualizações,

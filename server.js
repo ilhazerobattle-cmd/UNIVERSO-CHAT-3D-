@@ -547,7 +547,7 @@ const me = (u) => {
     progressNeed: AUTO_NEED[u.cargo] ?? null,
     autoCargoMax: AUTO_CARGO_MAX,
     chests: u.chests,
-    chestWaitMin: Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000)),
+    chestWaitMin: Math.min(60, Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000))),
     chestAt: u.chestAt || 0, // o cliente calcula o tempo restante na hora de renderizar (o chestWaitMin ficava velho e o botão nunca aparecia)
     inv: u.inv,
     colecTrades: tradesFor(u),
@@ -2587,9 +2587,18 @@ function handleAction(d) {
       return { ok: true, rewards };
     }
     case 'openchest': {
-      const wait = (u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now();
-      if (wait > 0) return { error: `🎁 O baú só abre de novo em ${Math.ceil(wait / 60000)} min. Volte em 1 hora.` };
-      if (u.chests > 0) u.chests--; else if (u.inv.chave > 0) u.inv.chave--; else return { error: 'Você não tem baú nem chave.' };
+      // Baú comum = baú da hora: vencido o cooldown de 1h, abre de graça
+      // (não gasta baú nem chave). Durante a espera, quem tem baú ou chave
+      // pode gastar 1 para abrir de novo antes da hora.
+      // (Antes exigia baú/chave sempre: quem estava com 0 nunca abria,
+      // mesmo depois de 1 hora — era a reclamação do Gilberto.)
+      let wait = (u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now();
+      if (wait > CHEST_COOLDOWN_MS) wait = 0; // chestAt no futuro (relógio/dado torto): não trava para sempre
+      if (wait > 0) {
+        if (u.chests > 0) u.chests--;
+        else if ((u.inv.chave || 0) > 0) u.inv.chave--;
+        else return { error: `🎁 O baú da hora só abre de novo em ${Math.ceil(wait / 60000)} min. (Com um baú ou chave dá para abrir antes.)` };
+      }
       u.chestAt = Date.now();
       const out = openChest(u); save(); pushMe(k); return { ok: true, rewards: out };
     }
