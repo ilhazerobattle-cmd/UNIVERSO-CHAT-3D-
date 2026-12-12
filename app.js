@@ -333,6 +333,7 @@ function stageToolsHtml() {
 }
 const fmtPrecoUG = (v) => (Number(v ?? 0.5) || 0.5).toFixed(2).replace('.', ',');
 function ownerLineHtml(p) {
+  if (p.forSale && p.saleByOwner && p.ownerName) return `👑 <b>${esc(p.ownerName)}</b> <span class="muted">· colocou à venda</span>`;
   if (p.forSale && p.ownerName) return `👑 <b>${esc(p.ownerName)}</b> <span class="muted">· conta deletada</span>`;
   if (p.forSale) return '<span class="muted">Conta deletada · planeta sem dono</span>';
   if (!p.ownerName) return '<span class="muted">Sem dono</span>';
@@ -347,13 +348,37 @@ function planetInfoHtml(name) {
   const fav = isFav(p.n), cur = sceneKeyFor(p.n);
   const sup = (p.supervisors || []).length ? p.supervisors.map((x) => esc(x)).join(', ') : 'Nenhum';
   const scen = SCENERY_OPTIONS.map(([k, label]) => `<button class="scen${k === cur ? ' on' : ''}" data-a="scenepick" data-k="${k}" data-r="${esc(p.n)}">${label}</button>`).join('');
+  const isMine = !!p.ownerName && p.ownerName === S.me?.name && !p.ownerDeleted && !p.npcOwner;
+  const saleBoxStyle = 'background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(168,85,247,.22));border:1px solid rgba(34,197,94,.65);border-radius:18px;padding:14px;margin:10px 0';
+  const saleBtnStyle = 'background:#22c55e;color:#fff;border:0;border-radius:14px;padding:14px 10px;font-size:17px;font-weight:800;cursor:pointer';
+  let saleHtml = '';
+  if (p.forSale && isMine && p.saleByOwner) {
+    saleHtml = `<div style="${saleBoxStyle}">
+      <b style="font-size:18px">🏷️ SEU PLANETA ESTÁ À VENDA</b>
+      <div class="muted" style="margin:6px 0 10px">Preço atual: <b>${fmtPrecoUG(p.salePrice)} UniGemas</b>. Quem comprar vira o novo dono e você recebe as UniGemas.</div>
+      <label class="muted" for="planetsaleprice">Novo preço em UniGemas (mínimo 0,50)</label>
+      <input id="planetsaleprice" type="text" inputmode="decimal" value="${fmtPrecoUG(p.salePrice)}" style="margin:6px 0 10px" aria-label="Preço do planeta em UniGemas">
+      <button class="w" data-a="sellplanet" data-r="${esc(p.n)}" style="${saleBtnStyle}">🏷️ Atualizar preço</button>
+      <button class="sec w mt" data-a="cancelplanetsale" data-r="${esc(p.n)}">Cancelar venda</button>
+    </div>`;
+  } else if (p.forSale) {
+    saleHtml = `<div style="${saleBoxStyle}">
+      <b style="font-size:18px">🏷️ PLANETA À VENDA</b>
+      <div class="muted" style="margin:6px 0 10px">${p.saleByOwner ? `O dono <b>${esc(p.ownerName || '')}</b> colocou este planeta à venda por <b>${fmtPrecoUG(p.salePrice)} UniGemas</b>.` : `A conta do dono foi <b>deletada</b> e este planeta está à venda por <b>${fmtPrecoUG(p.salePrice)} UniGemas</b>.`} Compre e vire o novo dono dele!</div>
+      <button class="w" data-a="buyplanetforsale" data-r="${esc(p.n)}" style="${saleBtnStyle}">🏷️ Comprar por ${fmtPrecoUG(p.salePrice)} UniGemas</button>
+    </div>`;
+  } else if (isMine) {
+    saleHtml = `<div style="${saleBoxStyle}">
+      <b style="font-size:18px">🏷️ VENDER MEU PLANETA</b>
+      <div class="muted" style="margin:6px 0 10px">Coloque seu planeta à venda pelo preço que quiser. Quem comprar vira o novo dono e você recebe as UniGemas.</div>
+      <label class="muted" for="planetsaleprice">Preço em UniGemas (mínimo 0,50)</label>
+      <input id="planetsaleprice" type="text" inputmode="decimal" placeholder="Ex.: 5,00" style="margin:6px 0 10px" aria-label="Preço do planeta em UniGemas">
+      <button class="w" data-a="sellplanet" data-r="${esc(p.n)}" style="${saleBtnStyle}">🏷️ Colocar à venda</button>
+    </div>`;
+  }
   return `<div class="umodal planet-info" role="dialog" aria-modal="true" aria-label="Informações do planeta">${head}
     <h2 class="pinfo-title">${esc(p.n)}</h2>
-    ${p.forSale ? `<div style="background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(168,85,247,.22));border:1px solid rgba(34,197,94,.65);border-radius:18px;padding:14px;margin:10px 0">
-      <b style="font-size:18px">🏷️ PLANETA À VENDA</b>
-      <div class="muted" style="margin:6px 0 10px">A conta do dono foi <b>deletada</b> e este planeta está à venda por <b>${fmtPrecoUG(p.salePrice)} UniGemas</b>. Compre e vire o novo dono dele!</div>
-      <button class="w" data-a="buyplanetforsale" data-r="${esc(p.n)}" style="background:#22c55e;color:#fff;border:0;border-radius:14px;padding:14px 10px;font-size:17px;font-weight:800;cursor:pointer">🏷️ Comprar por ${fmtPrecoUG(p.salePrice)} UniGemas</button>
-    </div>` : ''}
+    ${saleHtml}
     <div class="umodal-kv-list">
       <div class="umodal-kv"><span>Tipo</span><b>${esc(TYPE_LABEL[p.t] || p.t)}</b></div>
       <div class="umodal-kv"><span>Dono</span><b>${ownerLineHtml(p)}</b></div>
@@ -2318,7 +2343,7 @@ function menuShopHtml(u) {
     body = `<p class="muted">Você tem 💎 <b>${u.uc || 0} UG</b>. Recarregue em Menu → Configuração → Sistema de recarga.</p>
       <b>🐾 Pets Super Épicos</b><div class="cgrid mt">${Object.entries(UG_SHOP.pet).map(([id, x]) => card('pet', id, x, 'Super épico · te segue em todos os planetas')).join('')}</div>
       <b class="mt" style="display:block">🪐 Planetas Pessoais</b><div class="cgrid mt">${Object.entries(UG_SHOP.planeta).map(([id, x]) => card('planeta', id, x, 'Seu próprio planeta de chat (até 3)')).join('')}</div>
-      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas de contas apagadas, por 0,50 UniGemas.</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">Planeta pessoal à venda · você vira o novo dono</span><div class="row between mt"><span>💎 ${fmtPrecoUG(p.salePrice)} UG</span><button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button></div></div>`).join('')}</div>` : ''}
+      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas colocados à venda pelos donos e planetas de contas apagadas (0,50 UniGemas).</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => { const mine = p.saleByOwner && p.ownerName === S.me?.name; return `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">${mine ? 'Seu planeta está à venda' : p.saleByOwner ? `À venda pelo dono ${esc(p.ownerName || '')} · você vira o novo dono` : 'Conta apagada · você vira o novo dono'}</span><div class="row between mt"><span>💎 ${fmtPrecoUG(p.salePrice)} UG</span>${mine ? `<button data-a="planetinfo" data-r="${esc(p.n)}">Gerenciar</button>` : `<button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button>`}</div></div>`; }).join('')}</div>` : ''}
       <b class="mt" style="display:block">🎭 Traje exclusivo</b><div class="cgrid mt">${Object.entries(UG_SHOP.traje).map(([id, x]) => { const own = ownsItem(u, 'traje', id); return `<div class="citem"><img src="${esc(x.image)}" alt="${esc(x.name)}" style="width:100%;max-height:210px;object-fit:contain;border-radius:12px;background:#171323"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">Traje especial de Natal · máscara e capuz</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="traje" data-id="${id}">Comprar</button>`}</div></div>`; }).join('')}</div>`;
   } else if (cat === 'chars') {
     const list = Object.values(CATALOG.chars).filter((c) => S.genderFilter === 'all' || c.g === S.genderFilter);
@@ -3020,6 +3045,29 @@ const A = {
     const r = await api({ type: 'buyplanetforsale', room: d.r });
     if (r.error) return toast(r.error);
     toast(r.msg || `🪐 Você comprou o planeta ${d.r}!`);
+    if (Array.isArray(r.planets)) S.planets = r.planets;
+    refreshPlanetInfo();
+    const sh = $('#menushop'); if (sh && S.me) sh.innerHTML = menuShopHtml(S.me);
+    if (S.tab === 'planets') render(); else topbar();
+  },
+  sellplanet: async (d) => {
+    const raw = String($('#planetsaleprice')?.value || '').trim();
+    const price = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(price) || price < 0.5) return toast('Escolha um preço de pelo menos 0,50 UniGemas.');
+    if (!confirm(`Colocar o planeta ${d.r} à venda por ${fmtPrecoUG(price)} UniGemas? Quem comprar vira o novo dono e você recebe as UniGemas.`)) return;
+    const r = await api({ type: 'sellplanet', room: d.r, price: raw });
+    if (r.error) return toast(r.error);
+    toast(r.msg || `🏷️ ${d.r} está à venda!`);
+    if (Array.isArray(r.planets)) S.planets = r.planets;
+    refreshPlanetInfo();
+    const sh = $('#menushop'); if (sh && S.me) sh.innerHTML = menuShopHtml(S.me);
+    if (S.tab === 'planets') render(); else topbar();
+  },
+  cancelplanetsale: async (d) => {
+    if (!confirm(`Cancelar a venda do planeta ${d.r}?`)) return;
+    const r = await api({ type: 'cancelplanetsale', room: d.r });
+    if (r.error) return toast(r.error);
+    toast(r.msg || `🏷️ Venda de ${d.r} cancelada.`);
     if (Array.isArray(r.planets)) S.planets = r.planets;
     refreshPlanetInfo();
     const sh = $('#menushop'); if (sh && S.me) sh.innerHTML = menuShopHtml(S.me);

@@ -336,6 +336,17 @@ const findDeletedByName = (name) => {
   return e ? { key: e[0], rec: e[1] } : null;
 };
 const PLANET_SALE_PRICE = 0.5; // UniGemas: planeta de conta apagada entra à venda por este preço
+const PLANET_OWNER_SALE_MIN = 0.5;
+const PLANET_OWNER_SALE_MAX = 100000;
+const clearPlanetSale = (p) => { delete p.forSale; delete p.salePrice; delete p.saleAt; delete p.saleByOwner; delete p.saleSellerKey; };
+const validOwnerSalePrice = (v) => {
+  const n = typeof v === 'string' ? Number(v.trim().replace(',', '.')) : Number(v);
+  if (!Number.isFinite(n)) return null;
+  const cents = Math.round(n * 100);
+  if (cents < Math.round(PLANET_OWNER_SALE_MIN * 100) || cents > Math.round(PLANET_OWNER_SALE_MAX * 100)) return null;
+  return cents / 100;
+};
+const fmtSaleUG = (v) => (Math.round((Number(v) || 0) * 100) / 100).toFixed(2).replace('.', ',');
 // Planetas oficiais/do sistema: nunca entram à venda, mesmo se um dado antigo
 // tiver deixado algum campo de dono neles por engano.
 const SYSTEM_PLANET_NAMES = new Set([
@@ -373,8 +384,8 @@ function putDeletedPlanetsForSale(key, finalize = false) {
     // restaurada, o planeta sai da venda e volta ao dono. Na purga definitiva,
     // um planeta ainda não vendido continua à venda, já sem esse vínculo.
     if (finalize) { p.owner = null; p.pass = null; p.supervisors = []; }
-    if (!p.forSale) p.saleAt = Date.now();
-    p.forSale = true; p.salePrice = PLANET_SALE_PRICE;
+    if (!p.forSale || p.saleByOwner) p.saleAt = Date.now();
+    p.forSale = true; p.salePrice = PLANET_SALE_PRICE; delete p.saleByOwner; delete p.saleSellerKey;
     n++;
   }
   return n;
@@ -458,7 +469,7 @@ function restoreDeletedAccount(key) {
   // Se o planeta ainda não foi comprado, ele sai da venda e volta ao dono.
   // Se já foi vendido, o dono é o comprador e nada aqui mexe nele.
   for (const p of db.planets || []) {
-    if (p.owner === key && p.forSale) { delete p.forSale; delete p.salePrice; delete p.saleAt; }
+    if (p.owner === key && p.forSale) clearPlanetSale(p);
   }
   try { pushPlanets(); } catch {}
   return user;
@@ -476,17 +487,24 @@ function migrateOrphanPersonalPlanetsForSale() {
     if (!p || typeof p !== 'object') continue;
     const ownerKey = resolvePlanetOwnerKey(p);
     if (ownerKey && db.users?.[ownerKey]) {
-      // Dono ativo: normaliza o vínculo e garante que não está à venda.
+      // Dono ativo: normaliza o vínculo. Um anúncio feito pelo próprio dono é
+      // válido e fica; anúncio velho/de conta deletada num planeta de dono
+      // ativo é retirado.
       if (p.owner !== ownerKey) { p.owner = ownerKey; changed++; }
       if (isPersonalPlanet(p) && !p.personal) { p.personal = true; changed++; }
-      if (p.forSale || p.salePrice !== undefined || p.saleAt !== undefined) {
-        delete p.forSale; delete p.salePrice; delete p.saleAt; changed++;
+      const ownerPrice = validOwnerSalePrice(p.salePrice);
+      const validOwnerSale = isPersonalPlanet(p) && p.forSale && p.saleByOwner && p.saleSellerKey === ownerKey && ownerPrice !== null;
+      if (validOwnerSale) {
+        if (p.salePrice !== ownerPrice) { p.salePrice = ownerPrice; changed++; }
+        if (!p.saleAt) { p.saleAt = Date.now(); changed++; }
+      } else if (p.forSale || p.salePrice !== undefined || p.saleAt !== undefined || p.saleByOwner !== undefined || p.saleSellerKey !== undefined) {
+        clearPlanetSale(p); changed++;
       }
       continue;
     }
     if (!isPersonalPlanet(p)) {
-      if (p.forSale || p.salePrice !== undefined || p.saleAt !== undefined) {
-        delete p.forSale; delete p.salePrice; delete p.saleAt; changed++;
+      if (p.forSale || p.salePrice !== undefined || p.saleAt !== undefined || p.saleByOwner !== undefined || p.saleSellerKey !== undefined) {
+        clearPlanetSale(p); changed++;
       }
       continue;
     }
@@ -507,6 +525,8 @@ function migrateOrphanPersonalPlanetsForSale() {
     // migração continua reconhecendo que este planeta é pessoal (idempotente).
     if (!p.personal) { p.personal = true; changed++; }
     if (!p.forSale) { p.forSale = true; changed++; }
+    if (p.saleByOwner !== undefined) { delete p.saleByOwner; changed++; }
+    if (p.saleSellerKey !== undefined) { delete p.saleSellerKey; changed++; }
     if (p.salePrice !== PLANET_SALE_PRICE) { p.salePrice = PLANET_SALE_PRICE; changed++; }
     if (!p.saleAt) { p.saleAt = Date.now(); changed++; }
   }
@@ -962,7 +982,7 @@ const planetList = () => {
   // caminho antigo) trouxer planeta pessoal órfão, ele entra à venda já na
   // lista/informação/Loja, sem esperar o próximo reinício.
   if (migrateOrphanPersonalPlanetsForSale()) save();
-  return db.planets.map(({ owner, supervisors, kicks, decor, ...p }) => { const npc = !owner && !p.forSale ? PRISON_OWNERS[p.n] : null; const deletedOwner = owner && !db.users[owner] ? (db.deletedUsers || {})[owner] : null; return { ...p, forSale: !!p.forSale, salePrice: p.forSale ? (Number(p.salePrice) || PLANET_SALE_PRICE) : undefined, supervisors: (supervisors || []).map((sk) => db.users[sk]?.name).filter(Boolean), mine: false, ownerName: owner ? (db.users[owner]?.name || deletedOwner?.name || null) : (npc?.name || null), ownerDeleted: !!deletedOwner, npcOwner: !!npc, ownerAvatar: npc?.avatar || null, locked: !!p.pass, count: roomCount(p.n), cap: PLANET_CAP }; });
+  return db.planets.map(({ owner, supervisors, kicks, decor, saleSellerKey, ...p }) => { const npc = !owner && !p.forSale ? PRISON_OWNERS[p.n] : null; const deletedOwner = owner && !db.users[owner] ? (db.deletedUsers || {})[owner] : null; return { ...p, forSale: !!p.forSale, saleByOwner: !!(p.forSale && p.saleByOwner && owner && db.users[owner]), salePrice: p.forSale ? (Number(p.salePrice) || PLANET_SALE_PRICE) : undefined, supervisors: (supervisors || []).map((sk) => db.users[sk]?.name).filter(Boolean), mine: false, ownerName: owner ? (db.users[owner]?.name || deletedOwner?.name || null) : (npc?.name || null), ownerDeleted: !!deletedOwner, npcOwner: !!npc, ownerAvatar: npc?.avatar || null, locked: !!p.pass, count: roomCount(p.n), cap: PLANET_CAP }; });
 };
 const pushPlanets = () => { const l = planetList(); for (const o of online.values()) send(o.res, 'planets', l); };
 const roomLogs = new Map();
@@ -3159,20 +3179,52 @@ function handleAction(d) {
           : `🎁 ${labels.length} presentes enviados para ${t.name}: ${lista}!${desequipada.length ? ` (equipado saiu do corpo: ${desequipada.join(', ')})` : ''}`,
       };
     }
+    case 'sellplanet': {
+      migrateOrphanPersonalPlanetsForSale();
+      const p = db.planets.find((x) => x.n === String(d.room || d.name || ''));
+      if (!p) return { error: 'Planeta não existe.' };
+      if (!isPersonalPlanet(p) || isSystemPlanet(p)) return { error: 'Este planeta não pode ser colocado à venda.' };
+      if (p.owner !== k) return { error: 'Só o dono pode colocar este planeta à venda.' };
+      const price = validOwnerSalePrice(d.price);
+      if (price === null) return { error: `Escolha um preço entre ${fmtSaleUG(PLANET_OWNER_SALE_MIN)} e ${fmtSaleUG(PLANET_OWNER_SALE_MAX)} UniGemas.` };
+      const wasForSale = !!(p.forSale && p.saleByOwner && p.saleSellerKey === k);
+      p.personal = true; p.forSale = true; p.saleByOwner = true; p.saleSellerKey = k; p.salePrice = price;
+      if (!wasForSale || !p.saleAt) p.saleAt = Date.now();
+      save(); pushPlanets(); pushRoom(p.n);
+      return { ok: true, name: p.n, price, planets: planetList(), msg: wasForSale ? `🏷️ Preço atualizado: ${p.n} está à venda por ${fmtSaleUG(price)} UniGemas.` : `🏷️ ${p.n} foi colocado à venda por ${fmtSaleUG(price)} UniGemas.` };
+    }
+    case 'cancelplanetsale': {
+      migrateOrphanPersonalPlanetsForSale();
+      const p = db.planets.find((x) => x.n === String(d.room || d.name || ''));
+      if (!p) return { error: 'Planeta não existe.' };
+      if (p.owner !== k) return { error: 'Só o dono pode cancelar a venda deste planeta.' };
+      if (!p.forSale || !p.saleByOwner || p.saleSellerKey !== k) return { error: 'Este planeta não está à venda por você.' };
+      clearPlanetSale(p);
+      save(); pushPlanets(); pushRoom(p.n);
+      return { ok: true, name: p.n, planets: planetList(), msg: `🏷️ Venda de ${p.n} cancelada.` };
+    }
     case 'buyplanetforsale': {
       migrateOrphanPersonalPlanetsForSale();
       const p = db.planets.find((x) => x.n === String(d.room || d.name || ''));
       if (!p || !p.forSale) return { error: 'Este planeta não está à venda.' };
+      if (p.owner === k) return { error: 'Você não pode comprar o seu próprio planeta.' };
       const meus = db.planets.filter((x) => x.owner === k);
       if (meus.length >= 3) return { error: 'Você já tem 3 planetas pessoais.' };
       if (p.theme && meus.some((x) => x.theme === p.theme)) return { error: 'Você já tem um planeta desse tipo.' };
-      const price = Number(p.salePrice) || PLANET_SALE_PRICE;
-      if (Math.round((u.uc || 0) * 100) < Math.round(price * 100)) return { error: `UniGemas insuficientes (${String(price).replace('.', ',')} UG). Recarregue em Menu → Configuração → Sistema de recarga.` };
+      const price = p.saleByOwner ? validOwnerSalePrice(p.salePrice) : PLANET_SALE_PRICE;
+      if (price === null) return { error: 'Este planeta não está à venda.' };
+      if (Math.round((u.uc || 0) * 100) < Math.round(price * 100)) return { error: `UniGemas insuficientes (${fmtSaleUG(price)} UG). Recarregue em Menu → Configuração → Sistema de recarga.` };
+      const sellerKey = p.saleByOwner ? p.saleSellerKey : null;
+      const seller = sellerKey && sellerKey !== k ? db.users[sellerKey] : null;
       u.uc = Math.round(((u.uc || 0) - price) * 100) / 100;
-      p.owner = k; p.pass = null; p.supervisors = [];
-      delete p.forSale; delete p.salePrice; delete p.saleAt;
-      addMail(u, `🪐 Você comprou o planeta ${p.n} por ${String(price).replace('.', ',')} UniGemas! Agora você é o dono dele.`);
-      save(); pushMe(k); pushPlanets(); pushRoom(p.n);
+      if (seller) {
+        seller.uc = Math.round(((seller.uc || 0) + price) * 100) / 100;
+        addMail(seller, `🏷️ Seu planeta ${p.n} foi vendido por ${fmtSaleUG(price)} UniGemas para ${u.name}. As UniGemas já entraram na sua conta.`);
+      }
+      p.owner = k; p.pass = null; p.supervisors = []; p.personal = true;
+      clearPlanetSale(p);
+      addMail(u, `🪐 Você comprou o planeta ${p.n} por ${fmtSaleUG(price)} UniGemas! Agora você é o dono dele.`);
+      save(); pushMe(k); if (seller) pushMe(seller.key); pushPlanets(); pushRoom(p.n);
       return { ok: true, name: p.n, price, planets: planetList(), msg: `🪐 Você comprou o planeta ${p.n} e virou o dono dele!` };
     }
     case 'buyug': {
