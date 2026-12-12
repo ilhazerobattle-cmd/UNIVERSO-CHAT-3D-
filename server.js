@@ -212,6 +212,7 @@ for (const u of Object.values(db.users || {})) {
   // Quem já tinha trocado no sistema antigo (colecDone) conta como 1.
   u.colecDone = Array.isArray(u.colecDone) ? u.colecDone : [];
   u.colecInfoOn = !!u.colecInfoOn; // cartão da coleção aparece na info/perfil (interruptor "Ativar na Info")
+  u.infoFavorites = Array.isArray(u.infoFavorites) ? [...new Set(u.infoFavorites.filter((x) => typeof x === 'string' && x.length <= 160))].slice(0, 30) : [];
   u.colecTradeCount = Math.max(0, Math.trunc(Number(u.colecTradeCount) || 0)) || (u.colecDone.includes('reliquias_crepusculo') ? 1 : 0);
   u.progress = Math.max(0, Number(u.progress) || 0);
   u.chests = Number(u.chests) || 0;
@@ -441,6 +442,71 @@ const pub = (u) => {
   };
 };
 
+// ---------- itens selecionáveis: favoritos da Info + presentes ----------
+// Uma referência identifica 1 item possuído: "peca:<id>", "item:<id da
+// mochila>" ou "bau:<id>". Favoritos: até 5 páginas com 6 itens (30 total).
+const INFO_FAV_PAGES = 5;
+const INFO_FAV_PER_PAGE = 6;
+const INFO_FAV_MAX = INFO_FAV_PAGES * INFO_FAV_PER_PAGE;
+const GIFT_MAX_ITEMS = 200;
+const ITEM_TYPE_LABEL = { roupa: 'Roupa', traje: 'Traje', acessorio: 'Acessório', aura: 'Aura', pet: 'Pet' };
+function parseSelectableRef(ref) {
+  const txt = String(ref || '');
+  const cut = txt.indexOf(':');
+  if (cut <= 0 || txt.length > 160) return null;
+  const kind = txt.slice(0, cut), id = txt.slice(cut + 1);
+  return ['peca', 'item', 'bau'].includes(kind) && id ? { ref: txt, kind, id } : null;
+}
+function selectableEquipped(u, it) {
+  return it.type === 'roupa' ? u.outfit === (it.outfitId || it.color)
+    : it.type === 'traje' ? u.traje === it.trajeId
+    : it.type === 'acessorio' ? u.acc === it.accId
+    : it.type === 'aura' ? u.aura === it.auraId
+    : it.type === 'pet' ? u.pet === it.emoji
+    : false;
+}
+// Resolve a referência somente se a conta realmente possui o item agora.
+// É a validação usada tanto para salvar favoritos quanto para presentear.
+function resolveSelectableItem(u, ref) {
+  const parsed = parseSelectableRef(ref);
+  if (!parsed) return null;
+  const { kind, id } = parsed;
+  if (kind === 'peca') {
+    const spec = COLECOES[COL_ID].items.find((x) => x[0] === id);
+    const count = Number(u.colec?.[COL_ID]?.[id]) || 0;
+    if (!spec || count < 1) return null;
+    return { ref: parsed.ref, kind, id, emoji: spec[2], name: spec[3], category: 'Peça de coleção', count, equipped: false, label: `${spec[2]} ${spec[3]}` };
+  }
+  if (kind === 'bau') {
+    if (id === 'comum') {
+      const count = Number(u.chests) || 0;
+      return count > 0 ? { ref: parsed.ref, kind, id, emoji: '🎁', name: 'Baú comum', category: 'Baú', count, equipped: false, label: '🎁 Baú comum' } : null;
+    }
+    const spec = BAUS_NOVOS[id] || (id === 'bau_furacao' ? { name: 'Baú Furacão', emoji: '🌪️' } : null);
+    const count = Number(u.inv?.[id]) || 0;
+    if (!spec || count < 1) return null;
+    return { ref: parsed.ref, kind, id, emoji: spec.emoji, name: spec.name, category: 'Baú', count, equipped: false, label: `${spec.emoji} ${spec.name}` };
+  }
+  const it = (Array.isArray(u.items) ? u.items : []).find((x) => x.id === id && ITEM_TYPE_LABEL[x.type]);
+  if (!it) return null;
+  const emoji = it.emoji || '🎁';
+  return { ref: parsed.ref, kind, id, emoji, name: it.name || id, category: ITEM_TYPE_LABEL[it.type], count: 1, equipped: selectableEquipped(u, it), label: `${emoji} ${it.name || id}` };
+}
+function infoFavoriteItems(u) {
+  const refs = Array.isArray(u.infoFavorites) ? u.infoFavorites : [];
+  return [...new Set(refs)].slice(0, INFO_FAV_MAX).map((ref) => resolveSelectableItem(u, ref)).filter(Boolean);
+}
+function infoFavoritePages(u) {
+  const items = infoFavoriteItems(u);
+  const pages = [];
+  for (let i = 0; i < items.length; i += INFO_FAV_PER_PAGE) pages.push(items.slice(i, i + INFO_FAV_PER_PAGE));
+  return pages.slice(0, INFO_FAV_PAGES);
+}
+function pruneInfoFavorites(u) {
+  u.infoFavorites = infoFavoriteItems(u).map((x) => x.ref);
+  return u.infoFavorites;
+}
+
 // ---------- modo invisível (autoridades) ----------
 // Preços em UniGemas (R$ 1,00 = 1 UG). 1 hora = R$ 0,90. Dono usa de graça.
 const GHOST_PLANS = { 1: { hours: 1, price: 0.9 }, 24: { hours: 24, price: 9 } };
@@ -615,6 +681,8 @@ const me = (u) => {
     chestWaitMin: Math.min(60, Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000))),
     chestAt: u.chestAt || 0, // o cliente calcula o tempo restante na hora de renderizar (o chestWaitMin ficava velho e o botão nunca aparecia)
     inv: u.inv,
+    infoFavorites: infoFavoriteItems(u).map((x) => x.ref),
+    favoritePages: infoFavoritePages(u),
     colecTrades: tradesFor(u),
     items: u.items,
     tools: u.tools || [],
@@ -2170,7 +2238,7 @@ function create(d) {
     uc: 0,
     stars: 0,
     ranking1000Reward: false,
-    colec: {}, colecDone: [], colecTradeCount: 0, colecInfoOn: false,
+    colec: {}, colecDone: [], colecTradeCount: 0, colecInfoOn: false, infoFavorites: [],
     chests: 1,
     inv: {},
     tools: [],
@@ -2450,6 +2518,21 @@ function handleAction(d) {
       save();
       pushMe(k);
       return { ok: true, colecInfoOn: !!u.colecInfoOn };
+    }
+    case 'infofavorites': {
+      // Seleção de itens favoritos da Info: valida a lista inteira antes de
+      // salvar. Se um item não for da pessoa, nada muda.
+      if (!Array.isArray(d.items)) return { error: 'Seleção inválida.' };
+      if (d.items.length > INFO_FAV_MAX) return { error: `Você pode selecionar até ${INFO_FAV_MAX} itens (${INFO_FAV_PAGES} páginas de ${INFO_FAV_PER_PAGE}).` };
+      const refs = [...new Set(d.items.map((x) => String(x || '')))];
+      const resolved = refs.map((ref) => resolveSelectableItem(u, ref));
+      if (resolved.some((x) => !x)) return { error: 'Um dos itens selecionados não está na sua mochila. Nada foi salvo.' };
+      u.infoFavorites = refs;
+      // Selecionar favoritos é pedir para mostrar na Info: liga o interruptor.
+      if (refs.length) u.colecInfoOn = true;
+      save();
+      pushMe(k);
+      return { ok: true, infoFavorites: refs, favoritePages: infoFavoritePages(u), colecInfoOn: !!u.colecInfoOn };
     }
     case 'toggleauth': {
       u.showAuth = u.showAuth === false ? true : false;
@@ -2889,54 +2972,65 @@ function handleAction(d) {
       save(); pushMe(k); if (db.users[t.to]) pushMe(t.to); return { ok: true };
     }
     case 'gift': {
-      const name = String(d.name || '').trim().slice(0, 24), kind = String(d.kind || ''), id = String(d.id || '');
+      // Presente de um item (formato antigo kind/id) ou de vários de uma vez
+      // (items: ["peca:...", "item:...", "bau:..."]). A lista inteira é
+      // validada ANTES de mexer em qualquer mochila: se um item faltar,
+      // nenhum é enviado, nada se perde e nada duplica.
+      const name = String(d.name || '').trim().slice(0, 24);
       const t = Object.values(db.users).find((x) => norm(x.name) === norm(name));
       if (!t) return { error: 'Jogador não encontrado.' };
       if (t.key === k) return { error: 'Você não pode presentear a si mesmo.' };
-      let label;
-      if (kind === 'peca') {
-        const it = COLECOES[COL_ID].items.find((x) => x[0] === id);
-        if (!it) return { error: 'Peça inválida.' };
-        const bag = (u.colec?.[COL_ID] || {});
-        if (!(bag[id] >= 1)) return { error: 'Você não tem essa peça.' };
-        bag[id]--; if (bag[id] <= 0) delete bag[id];
-        t.colec ||= {}; const tb = (t.colec[COL_ID] ||= {}); tb[id] = (tb[id] || 0) + 1;
-        label = `${it[2]} ${it[3]}`;
-      } else if (kind === 'bau') {
-        if (id === 'comum') {
-          if (!(u.chests > 0)) return { error: 'Você não tem baú comum.' };
-          u.chests--; t.chests = (t.chests || 0) + 1; label = '🎁 Baú comum';
+      let refs;
+      if (Array.isArray(d.items)) refs = d.items.map((x) => String(x || ''));
+      else if (d.kind && d.id) refs = [`${String(d.kind)}:${String(d.id)}`];
+      else refs = [];
+      refs = [...new Set(refs)];
+      if (!refs.length) return { error: 'Selecione pelo menos um item para presentear.' };
+      if (refs.length > GIFT_MAX_ITEMS) return { error: `Você pode enviar até ${GIFT_MAX_ITEMS} itens de uma vez.` };
+      const resolved = refs.map((ref) => resolveSelectableItem(u, ref));
+      if (resolved.some((x) => !x)) return { error: 'Um dos itens selecionados não está mais na sua mochila. Nenhum presente foi enviado.' };
+
+      const labels = [];
+      const desequipada = [];
+      u.colec ||= {}; t.colec ||= {};
+      const bag = (u.colec[COL_ID] ||= {}), tb = (t.colec[COL_ID] ||= {});
+      u.inv ||= {}; t.inv ||= {};
+      u.items = Array.isArray(u.items) ? u.items : [];
+      t.items = Array.isArray(t.items) ? t.items : [];
+      for (const sel of resolved) {
+        if (sel.kind === 'peca') {
+          bag[sel.id]--; if (bag[sel.id] <= 0) delete bag[sel.id];
+          tb[sel.id] = (tb[sel.id] || 0) + 1;
+        } else if (sel.kind === 'bau') {
+          if (sel.id === 'comum') { u.chests--; t.chests = (t.chests || 0) + 1; }
+          else { u.inv[sel.id]--; t.inv[sel.id] = (t.inv[sel.id] || 0) + 1; }
         } else {
-          const spec = BAUS_NOVOS[id] || (id === 'bau_furacao' ? { name: 'Baú Furacão', emoji: '🌪️' } : null);
-          if (!spec) return { error: 'Baú inválido.' };
-          if (!((u.inv[id] || 0) >= 1)) return { error: `Você não tem ${spec.name}.` };
-          u.inv[id]--; t.inv ||= {}; t.inv[id] = (t.inv[id] || 0) + 1;
-          label = `${spec.emoji} ${spec.name}`;
+          const idx = u.items.findIndex((x) => x.id === sel.id && ITEM_TYPE_LABEL[x.type]);
+          const it = u.items[idx];
+          if (selectableEquipped(u, it)) {
+            if (it.type === 'roupa') u.outfit = null;
+            else if (it.type === 'traje') u.traje = null;
+            else if (it.type === 'acessorio') u.acc = null;
+            else if (it.type === 'aura') u.aura = null;
+            else if (it.type === 'pet') u.pet = null;
+            desequipada.push(sel.label);
+          }
+          u.items.splice(idx, 1);
+          t.items.push(it);
         }
-      } else if (kind === 'item') {
-        // Item da mochila (roupa, traje, acessório, aura, pet — inclusive
-        // exclusivos de ranking/coleção/baú do evento: presente de verdade).
-        // Valida tudo antes de mexer; se estiver equipado, desequipa antes.
-        u.items = Array.isArray(u.items) ? u.items : [];
-        const idx = u.items.findIndex((x) => x.id === id && ['roupa', 'traje', 'acessorio', 'aura', 'pet'].includes(x.type));
-        if (idx < 0) return { error: 'Você não tem esse item na mochila.' };
-        const it = u.items[idx];
-        let desequipada = false;
-        if (it.type === 'roupa' && u.outfit === (it.outfitId || it.color)) { u.outfit = null; desequipada = true; }
-        else if (it.type === 'traje' && u.traje === it.trajeId) { u.traje = null; desequipada = true; }
-        else if (it.type === 'acessorio' && u.acc === it.accId) { u.acc = null; desequipada = true; }
-        else if (it.type === 'aura' && u.aura === it.auraId) { u.aura = null; desequipada = true; }
-        else if (it.type === 'pet' && u.pet === it.emoji) { u.pet = null; desequipada = true; }
-        u.items.splice(idx, 1);
-        t.items = Array.isArray(t.items) ? t.items : [];
-        t.items.push(it);
-        label = `${it.emoji || '🎁'} ${it.name}`;
-        addMail(t, `🎁 ${u.name} te enviou: ${label}`);
-        save(); pushMe(k); pushMe(t.key); pushRoom(o.room);
-        return { ok: true, to: t.name, label, msg: `🎁 Presente enviado para ${t.name}: ${label}!${desequipada ? ' (estava equipado e saiu do seu corpo)' : ''}` };
-      } else return { error: 'Escolha um item para presentear.' };
-      addMail(t, `🎁 ${u.name} te enviou: ${label}`);
-      save(); pushMe(k); pushMe(t.key); return { ok: true, to: t.name, label, msg: `🎁 Presente enviado para ${t.name}: ${label}!` };
+        labels.push(sel.label);
+      }
+      // Item presenteado não continua como favorito de quem enviou.
+      pruneInfoFavorites(u);
+      addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`);
+      save(); pushMe(k); pushMe(t.key); pushRoom(o.room);
+      const lista = labels.join(', ');
+      return {
+        ok: true, to: t.name, label: labels[0], labels, count: labels.length,
+        msg: labels.length === 1
+          ? `🎁 Presente enviado para ${t.name}: ${lista}!${desequipada.length ? ' (estava equipado e saiu do seu corpo)' : ''}`
+          : `🎁 ${labels.length} presentes enviados para ${t.name}: ${lista}!${desequipada.length ? ` (equipado saiu do corpo: ${desequipada.join(', ')})` : ''}`,
+      };
     }
     case 'buyplanetforsale': {
       const p = db.planets.find((x) => x.n === String(d.room || d.name || ''));
@@ -3429,6 +3523,7 @@ function handleAction(d) {
           reqSent: (x.friendReqs || []).includes(k),
           reqReceived: (u.friendReqs || []).includes(x.key),
           canInviteGuild: isGuildOff && x.key !== k && x.guildId !== u.guildId,
+          favoritePages: infoFavoritePages(x),
           fam: famForViewer(x, u),
         },
       };

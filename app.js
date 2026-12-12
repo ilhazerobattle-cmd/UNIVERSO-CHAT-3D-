@@ -122,6 +122,10 @@ const S = {
   ball: 'verde', ammo: 'fogo', arma: 'pistola', vara: 'vara_bambu', fishStage: 'idle', fishTimer: null, fishMissTimer: null,
   traj: true, ang: 45, pow: 25, busy: false, tries: 0, unreadRoom: 0, mailSeen: Number(LS.get('uc_mail_seen')) || 0,
 };
+S.giftSel = { menu: [], profile: [] };
+S.giftBusy = false;
+S.infoFavChain = Promise.resolve();
+S.giftName = '';
 S.code = { open: false, enabled: null, unlocked: false, files: [], file: 'app.js', orig: '', draft: '', readonly: false, modified: false, busy: false, err: '', errLine: null, backups: null, loaded: false };
 S.reset = { stage: 'ask', name: '', token: '', busy: false };
 S.emailStage = 'idle';
@@ -1839,13 +1843,14 @@ function colecaoHtml(u) {
     ${colecCardHtml(u)}
     <div aria-hidden="true" style="display:flex;gap:8px;justify-content:center;margin:14px 0 4px">${dots}</div>
     <button type="button" class="w" data-a="colecminhainfo" style="background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:15px 10px;color:#22c55e;font-size:17px;font-weight:800;cursor:pointer">Minha info</button>
+    <div id="infofavbox">${infoFavoritesHtml(u)}</div>
     <div class="muted mt">${complete ? '🎉 Coleção completa! Toque no botão verde do cartão para resgatar.' : `${have}/${total} peças · faltam ${missing} · saem de baús, da árvore e dos minijogos e podem ser trocadas com jogadores`}</div>
     <div class="colec-grid mt" id="colecgrid">${col.items.map(([id, rar, em, nm]) => {
       const got = bag[id] > 0;
       return `<div class="colec-item ${got ? 'got r-' + rar : 'miss'}" title="${got ? esc(nm) + ' · ' + RAR_NOME[rar] : 'Peça não coletada'}"><span>${got ? em : '❔'}</span><small>${got ? esc(nm) : '???'}${bag[id] > 1 ? ` ×${bag[id]}` : ''}</small></div>`;
     }).join('')}</div>
     <div class="bau-grid mt">${chestCards}</div>${furacaoBtn}
-    <div class="mt" style="border-top:1px solid var(--line);padding-top:10px">${giftHtml(u)}</div>`;
+    <div class="mt" id="giftbox-menu" style="border-top:1px solid var(--line);padding-top:10px">${giftHtml(u)}</div>`;
 }
 const giftEquipped = (u, i) =>
   i.type === 'roupa' ? u.outfit === (i.outfitId || i.color)
@@ -1854,25 +1859,135 @@ const giftEquipped = (u, i) =>
   : i.type === 'aura' ? u.aura === i.auraId
   : i.type === 'pet' ? u.pet === i.emoji
   : false;
-// Enviar presentes: peças de coleção, baús e itens da mochila (roupa, traje,
-// acessório, aura, pet — inclusive exclusivos). Sem target = pede o nome
-// (tela de Coleções); com target = destinatário fixo (perfil do jogador).
-function giftHtml(u, target = '') {
+const INFO_FAV_MAX_UI = 30; // 5 páginas × 6 itens
+const ITEM_TYPE_UI = { roupa: 'Roupa', traje: 'Traje', acessorio: 'Acessório', aura: 'Aura', pet: 'Pet' };
+const BAU_EMOJI_UI = { comum: '🎁', bau_furacao: '🌪️', bau_raro: '🪵', bau_mistico: '🔮', bau_lendario: '👑', saco_arvore: '🎄' };
+// Todos os itens selecionáveis que a pessoa tem: peças de coleção, itens
+// normais da mochila (roupa/traje/acessório/aura/pet) e baús. A mesma lista
+// alimenta os favoritos da Info e o enviar presentes.
+function selectableItemsUi(u) {
   const { col, bag } = colecInfo(u);
   const inv = u.inv || {};
-  const opts = [];
-  col.items.filter((it) => bag[it[0]] > 0).forEach((it) => opts.push(`<option value="peca:${it[0]}">🧩 ${it[2]} ${esc(it[3])}${bag[it[0]] > 1 ? ` (×${bag[it[0]]})` : ''}</option>`));
-  (u.items || []).filter((i) => ['roupa', 'traje', 'acessorio', 'aura', 'pet'].includes(i.type))
-    .forEach((i) => opts.push(`<option value="item:${esc(i.id)}">${i.emoji || '🎁'} ${esc(i.name)}${giftEquipped(u, i) ? ' (equipado — sai do corpo)' : ''}</option>`));
-  if (u.chests > 0) opts.push(`<option value="bau:comum">🎁 Baú comum (${u.chests})</option>`);
-  if (inv.bau_furacao > 0) opts.push(`<option value="bau:bau_furacao">🌪️ Baú Furacão (${inv.bau_furacao})</option>`);
-  BAUS_UI.filter(([k]) => inv[k] > 0).forEach(([k, , nm]) => opts.push(`<option value="bau:${k}">${nm} (${inv[k]})</option>`));
-  const selId = target ? 'profilegiftitem' : 'giftitem';
+  const out = [];
+  col.items.filter((it) => bag[it[0]] > 0).forEach((it) => out.push({
+    ref: `peca:${it[0]}`, emoji: it[2], name: it[3],
+    detail: `Peça de coleção · ${RAR_NOME[it[1]] || ''}${bag[it[0]] > 1 ? ` · ×${bag[it[0]]}` : ''}`,
+  }));
+  (u.items || []).filter((i) => ITEM_TYPE_UI[i.type]).forEach((i) => out.push({
+    ref: `item:${i.id}`, emoji: i.emoji || '🎁', name: i.name || i.id,
+    detail: `${ITEM_TYPE_UI[i.type]}${giftEquipped(u, i) ? ' · equipado' : ''}`,
+  }));
+  if (u.chests > 0) out.push({ ref: 'bau:comum', emoji: '🎁', name: 'Baú comum', detail: `Baú · ×${u.chests}` });
+  if (inv.bau_furacao > 0) out.push({ ref: 'bau:bau_furacao', emoji: '🌪️', name: 'Baú Furacão', detail: `Baú · ×${inv.bau_furacao}` });
+  BAUS_UI.filter(([k]) => inv[k] > 0).forEach(([k, , nm]) => out.push({
+    ref: `bau:${k}`, emoji: BAU_EMOJI_UI[k] || '🎁', name: nm, detail: `Baú · ×${inv[k]}`,
+  }));
+  return out;
+}
+// Grade de selecionar: tocar marca/desmarca. action recebe data-ref/data-scope.
+function selectionGridHtml(items, selected, action, scope) {
+  const sel = new Set(selected || []);
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px">${items.map((it) => {
+    const on = sel.has(it.ref);
+    return `<button type="button" aria-pressed="${on ? 'true' : 'false'}" data-a="${action}" data-scope="${scope}" data-ref="${esc(it.ref)}" style="text-align:left;border-radius:14px;padding:10px;cursor:pointer;border:2px solid ${on ? '#22c55e' : 'var(--line)'};background:${on ? 'rgba(34,197,94,.16)' : 'rgba(255,255,255,.04)'};color:inherit">
+      <span style="display:flex;align-items:center;gap:7px"><span aria-hidden="true" style="flex:none;width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;border:2px solid ${on ? '#22c55e' : 'rgba(148,163,184,.7)'};background:${on ? '#22c55e' : 'transparent'};color:#fff;font-weight:900">${on ? '✓' : ''}</span><span style="font-size:20px">${it.emoji}</span></span>
+      <b style="display:block;margin-top:6px;line-height:1.25">${esc(it.name)}</b>
+      <small class="muted" style="display:block;margin-top:2px;line-height:1.3">${esc(it.detail)}</small>
+    </button>`;
+  }).join('')}</div>`;
+}
+// Selecionar itens favoritos para mostrar na Info (até 5 páginas de 6).
+// Tocar salva na hora na conta; selecionar liga o "Ativar na Info".
+function infoFavoritesHtml(u) {
+  const items = selectableItemsUi(u);
+  const selected = (u.infoFavorites || []).filter((ref) => items.some((it) => it.ref === ref));
+  const pages = Math.ceil(selected.length / 6);
+  return `<div class="mt" style="border-top:1px solid var(--line);padding-top:12px">
+    <b>⭐ Itens favoritos da Info</b>
+    <div class="muted mt">Selecione itens de coleção, itens normais e baús para mostrar na sua informação. Limite: <b>5 páginas com 6 itens</b> (${INFO_FAV_MAX_UI} no total). Tocar marca/desmarca e salva na hora.</div>
+    <div class="muted mt"><b>${selected.length}/${INFO_FAV_MAX_UI} selecionado(s)</b>${selected.length ? ` · ${pages} página(s) na sua Info` : ' · nenhum item na Info ainda'}${selected.length && !u.colecInfoOn ? ' · ligue o "Ativar na Info" para aparecer' : ''}</div>
+    ${items.length ? `<div class="row mt" style="gap:8px;flex-wrap:wrap">
+      <button type="button" class="sec" data-a="infofavall">✅ Selecionar todos${items.length > INFO_FAV_MAX_UI ? ` (primeiros ${INFO_FAV_MAX_UI})` : ''}</button>
+      <button type="button" class="sec" data-a="infofavclear">🧹 Limpar seleção</button>
+    </div>${selectionGridHtml(items, selected, 'infofavtoggle', 'info')}` : '<div class="muted mt">Você ainda não tem itens para selecionar.</div>'}
+  </div>`;
+}
+// Páginas de favoritos na informação/perfil (só com "Ativar na Info" ligado).
+function favoritePagesHtml(p) {
+  const pages = Array.isArray(p.favoritePages) ? p.favoritePages.filter((pg) => Array.isArray(pg) && pg.length) : [];
+  if (!p.colecInfoOn || !pages.length) return '';
+  return `<div class="umodal-section"><div class="umodal-stitle">⭐ Itens favoritos</div>${pages.map((pg, i) => `
+    <div class="muted" style="margin-top:${i ? 12 : 2}px"><b>Página ${i + 1} de ${pages.length}</b></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px">${pg.map((it) => `<div style="border:1px solid var(--line);border-radius:14px;padding:10px;background:rgba(255,255,255,.04);text-align:center">
+      <div style="font-size:28px;line-height:1.2">${esc(it.emoji || '🎁')}</div>
+      <b style="display:block;line-height:1.25">${esc(it.name || '')}</b>
+      <small class="muted">${esc(it.category || '')}</small>
+    </div>`).join('')}</div>`).join('')}
+  </div>`;
+}
+// Enviar presentes: selecionar vários itens e mandar todos de uma vez.
+// Sem target = pede o nome (tela de Coleções); com target = destinatário
+// fixo (perfil do jogador). Um item só continua funcionando igual.
+function giftHtml(u, target = '') {
+  const scope = target ? 'profile' : 'menu';
+  const items = selectableItemsUi(u);
+  const valid = new Set(items.map((it) => it.ref));
+  S.giftSel[scope] = (S.giftSel[scope] || []).filter((ref) => valid.has(ref));
+  const selected = S.giftSel[scope];
   return `<b>🎁 Enviar presente${target ? ` para ${esc(target)}` : ''}</b>
-    <div class="muted mt">Envie uma peça de coleção, um item da sua mochila ou um baú para outro jogador. Sai da sua mochila e entra na dele, sem precisar dar nada em troca.</div>
-    ${opts.length ? `${target ? '' : '<input id="giftname" class="mt" maxlength="24" placeholder="Nome do jogador" autocomplete="off">'}
-    <select id="${selId}" class="mt">${opts.join('')}</select>
-    <button class="w mt" style="padding:12px;font-size:15px;font-weight:700" ${target ? `data-a="profilegift" data-n="${esc(target)}"` : 'data-a="gift"'}>🎁 Enviar presente</button>` : '<div class="muted mt">Você não tem peças, itens nem baús para presentear.</div>'}`;
+    <div class="muted mt">Selecione um ou vários itens — peças de coleção, itens da mochila e baús — e envie todos de uma vez. Saem da sua mochila e entram na dele, sem precisar dar nada em troca. Item equipado sai do corpo.</div>
+    ${items.length ? `${target ? '' : `<input id="giftname" class="mt" maxlength="24" placeholder="Nome do jogador" autocomplete="off" value="${esc(S.giftName || '')}">`}
+    <div class="muted mt"><b>${selected.length} item(ns) selecionado(s)</b></div>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap">
+      <button type="button" class="sec" data-a="giftall" data-scope="${scope}">✅ Selecionar todos</button>
+      <button type="button" class="sec" data-a="giftclear" data-scope="${scope}">🧹 Limpar seleção</button>
+    </div>
+    ${selectionGridHtml(items, selected, 'gifttoggle', scope)}
+    <button class="w mt" style="padding:12px;font-size:15px;font-weight:700" ${target ? `data-a="profilegift" data-n="${esc(target)}"` : 'data-a="gift"'}>🎁 Enviar ${selected.length ? `${selected.length} presente(s)` : 'presente'}</button>` : '<div class="muted mt">Você não tem peças, itens nem baús para presentear.</div>'}`;
+}
+function refreshGiftBox(scope) {
+  if (!S.me) return;
+  const box = document.getElementById(scope === 'profile' ? 'giftbox-profile' : 'giftbox-menu');
+  if (!box) return;
+  if (scope === 'menu') S.giftName = $('#giftname')?.value ?? S.giftName;
+  box.innerHTML = giftHtml(S.me, scope === 'profile' ? (S.profileModal?.name || '') : '');
+}
+function saveInfoFavorites(refs, { silent = false } = {}) {
+  if (!S.me) return Promise.resolve();
+  const nameBefore = $('#giftname')?.value;
+  if (nameBefore !== undefined) S.giftName = nameBefore;
+  const previous = [...(S.me.infoFavorites || [])];
+  // Marca na hora na tela e salva em fila, para tocar em vários itens
+  // seguidos sem travar nem embaralhar a ordem no servidor.
+  S.me.infoFavorites = [...refs];
+  if (refs.length) S.me.colecInfoOn = true;
+  const box = $('#infofavbox');
+  if (box) box.innerHTML = infoFavoritesHtml(S.me);
+  document.querySelectorAll('[data-a="colecioninfo"]').forEach((btn) => {
+    const on = !!S.me.colecInfoOn;
+    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    btn.style.background = on ? '#22c55e' : '#4b5563';
+    btn.style.justifyContent = on ? 'flex-end' : 'flex-start';
+    const label = btn.parentElement?.querySelector('span');
+    if (label && ['Ativado', 'Desativado'].includes(label.textContent.trim())) label.textContent = on ? 'Ativado' : 'Desativado';
+  });
+  S.infoFavChain = S.infoFavChain.then(async () => {
+    const r = await api({ type: 'infofavorites', items: refs });
+    if (r.error) {
+      if (JSON.stringify(S.me?.infoFavorites || []) === JSON.stringify(refs)) {
+        S.me.infoFavorites = previous;
+        const b2 = $('#infofavbox'); if (b2) b2.innerHTML = infoFavoritesHtml(S.me);
+      }
+      return toast(r.error);
+    }
+    if (S.me && JSON.stringify(S.me.infoFavorites || []) === JSON.stringify(refs)) {
+      S.me.infoFavorites = r.infoFavorites || refs;
+      S.me.favoritePages = r.favoritePages || [];
+      S.me.colecInfoOn = !!r.colecInfoOn;
+    }
+    if (!silent) toast(refs.length ? `⭐ ${refs.length} favorito(s) salvo(s) na sua Info!` : '⭐ Favoritos removidos da sua Info.');
+  }).catch(() => toast('Sem conexão ao salvar os favoritos. Tente de novo.'));
+  return S.infoFavChain;
 }
 function tradeHtml(u) {
   const { col, bag } = colecInfo(u);
@@ -3420,12 +3535,35 @@ const A = {
     if (!r.error) { const n = $('#tradename'); if (n) n.value = ''; }
     toast(r.error || `🔁 Oferta enviada para ${r.to}!`);
   },
+  gifttoggle: (d) => {
+    const scope = d.scope === 'profile' ? 'profile' : 'menu';
+    const cur = S.giftSel[scope] || [];
+    S.giftSel[scope] = cur.includes(d.ref) ? cur.filter((x) => x !== d.ref) : [...cur, d.ref];
+    refreshGiftBox(scope);
+  },
+  giftall: (d) => {
+    const scope = d.scope === 'profile' ? 'profile' : 'menu';
+    if (S.me) S.giftSel[scope] = selectableItemsUi(S.me).map((it) => it.ref);
+    refreshGiftBox(scope);
+  },
+  giftclear: (d) => {
+    const scope = d.scope === 'profile' ? 'profile' : 'menu';
+    S.giftSel[scope] = [];
+    refreshGiftBox(scope);
+  },
   gift: async () => {
-    const v = $('#giftitem')?.value || '';
-    const cut = v.indexOf(':');
-    const r = await api({ type: 'gift', name: $('#giftname')?.value || '', kind: cut > 0 ? v.slice(0, cut) : '', id: cut > 0 ? v.slice(cut + 1) : '' });
-    if (!r.error) { const n = $('#giftname'); if (n) n.value = ''; }
-    toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
+    if (S.giftBusy) return;
+    const name = ($('#giftname')?.value || '').trim();
+    S.giftName = name;
+    const items = [...(S.giftSel.menu || [])];
+    if (!name) return toast('Digite o nome do jogador.');
+    if (!items.length) return toast('Selecione pelo menos um item para presentear.');
+    S.giftBusy = true;
+    try {
+      const r = await api({ type: 'gift', name, items });
+      toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
+      if (!r.error) { S.giftSel.menu = []; S.giftName = ''; refreshGiftBox('menu'); }
+    } finally { S.giftBusy = false; }
   },
   profiletogglegift: () => {
     if (!S.profileModal) return;
@@ -3433,12 +3571,28 @@ const A = {
     renderProfileModal();
   },
   profilegift: async (d) => {
-    const v = $('#profilegiftitem')?.value || '';
-    const cut = v.indexOf(':');
-    const r = await api({ type: 'gift', name: d.n || '', kind: cut > 0 ? v.slice(0, cut) : '', id: cut > 0 ? v.slice(cut + 1) : '' });
-    toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
-    if (!r.error && S.profileModal) { S.profileModal.showGift = false; renderProfileModal(); }
+    if (S.giftBusy) return;
+    const items = [...(S.giftSel.profile || [])];
+    if (!items.length) return toast('Selecione pelo menos um item para presentear.');
+    S.giftBusy = true;
+    try {
+      const r = await api({ type: 'gift', name: d.n || '', items });
+      toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
+      if (!r.error && S.profileModal) { S.giftSel.profile = []; S.profileModal.showGift = false; renderProfileModal(); }
+    } finally { S.giftBusy = false; }
   },
+  infofavtoggle: async (d) => {
+    if (!S.me) return;
+    const cur = [...(S.me.infoFavorites || [])];
+    if (cur.includes(d.ref)) return saveInfoFavorites(cur.filter((x) => x !== d.ref), { silent: true });
+    if (cur.length >= INFO_FAV_MAX_UI) return toast(`Limite de ${INFO_FAV_MAX_UI} favoritos (5 páginas de 6). Desmarque um antes.`);
+    return saveInfoFavorites([...cur, d.ref], { silent: true });
+  },
+  infofavall: async () => {
+    if (!S.me) return;
+    return saveInfoFavorites(selectableItemsUi(S.me).slice(0, INFO_FAV_MAX_UI).map((it) => it.ref));
+  },
+  infofavclear: async () => saveInfoFavorites([]),
   tradeaccept: async (d) => { const r = await api({ type: 'tradeaccept', id: d.id }); toast(r.error || '🔁 Troca concluída!'); },
   tradedecline: async (d) => { const r = await api({ type: 'tradedecline', id: d.id }); toast(r.error || 'Troca recusada.'); },
   tradecancel: async (d) => { const r = await api({ type: 'tradecancel', id: d.id }); toast(r.error || 'Oferta cancelada.'); },
@@ -4396,6 +4550,7 @@ function profileModalHtml() {
       <div class="umodal-stat"><span>Visitas</span><b>👀 ${p.profileViewsTotal || 0}</b></div>
     </div>
     ${p.colecInfoOn ? `<div class="umodal-section"><div class="umodal-stitle">🖼️ Coleção em destaque</div>${colecCardHtml(p, true)}</div>` : ''}
+    ${favoritePagesHtml(p)}
     <div class="umodal-section">
       <div class="umodal-stitle">👥 Visual e Guilda</div>
       <div class="umodal-kv-list">
@@ -4417,7 +4572,7 @@ function profileModalHtml() {
         <div class="umodal-rec"><span>🎣 Pesca</span><b>${p.best?.fishing || 0}</b></div>
       </div>
     </div>
-    ${pm.showGift && !p.isSelf && S.me ? `<div class="umodal-section">${giftHtml(S.me, p.name)}</div>` : ''}
+    ${pm.showGift && !p.isSelf && S.me ? `<div class="umodal-section" id="giftbox-profile">${giftHtml(S.me, p.name)}</div>` : ''}
     ${pm.showReport && !p.isSelf ? `<div class="umodal-section">
       <div class="row">
         <input type="text" id="uprepreason" maxlength="180" placeholder="Motivo da denúncia…" autocomplete="off" style="flex:1">
@@ -4518,7 +4673,7 @@ function updateMentionSug(input) {
   box.innerHTML = names.map((n) => `<button type="button" class="sec" data-a="mention" data-n="${esc(n)}">@${esc(n)}</button>`).join('');
   box.hidden = !names.length;
 }
-document.addEventListener('input', (e) => { if (e.target.id === 'msg') updateMentionSug(e.target); });
+document.addEventListener('input', (e) => { if (e.target.id === 'msg') updateMentionSug(e.target); if (e.target.id === 'giftname') S.giftName = e.target.value; });
 document.addEventListener('click', (e) => {
   if (e.target.id === 'rmenu') { spatialAudio.playUi('close'); closeRoomMenu(); return; }
   if (e.target.id === 'umodal') { spatialAudio.playUi('close'); closeUserProfile(); return; }
