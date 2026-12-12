@@ -25,6 +25,32 @@ const isValidOwnerPass = (pw) => !!DEV_PASS && pw === DEV_PASS;
 const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura'];
 const R = { GUARD: 1, MOD: 2, IMP: 3, SOB: 4, ARQ: 5, DEV: 6 };
 const MAX_CARGO = 10; // 0..6 antigos + 4 autoridades novas (7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura)
+// Autoridade do Dono: savedCargo = autoridade de Dono guardada (6..10);
+// earnedCargo = autoridade CONQUISTADA jogando (ex.: Sentinela), que é para onde
+// ele cai no /sairdono. As duas ficam salvas na conta e NUNCA são apagadas por
+// /sairdono, /dono, reinício ou restauração de backup.
+const normNameKey = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const validSavedCargo = (v) => (Number(v) >= R.DEV && Number(v) <= MAX_CARGO) ? Math.trunc(Number(v)) : 0;
+function normalizeOwnerAuthority(u) {
+  if (!u || typeof u !== 'object') return u;
+  u.cargo = Math.min(MAX_CARGO, Math.max(0, Math.trunc(Number(u.cargo) || 0)));
+  u.savedCargo = validSavedCargo(u.savedCargo);
+  u.savedVip = !!u.savedVip;
+  // Conta IIBERTOX só nasce com a senha do Dono: o nome prova a marca mesmo em
+  // conta antiga (de antes da marca isOwner existir).
+  u.isOwner = !!u.isOwner || normNameKey(u.name) === normNameKey(DEV_NAME);
+  // Autoridade conquistada: campo novo; em conta antiga deriva das estrelas
+  // (10 estrelas = 100 pontos = Sentinela) e do cargo normal atual.
+  let earned = Math.min(R.ARQ, Math.max(0, Math.trunc(Number(u.earnedCargo) || 0)));
+  if ((Number(u.stars) || 0) * STAR_POINTS >= AUTO_NEED[0]) earned = Math.max(earned, R.GUARD);
+  if (u.cargo < R.DEV) earned = Math.max(earned, u.cargo);
+  u.earnedCargo = earned;
+  if (u.isOwner && u.cargo >= R.DEV) {
+    u.savedCargo = Math.max(u.savedCargo, u.cargo);
+    u.savedVip = u.savedVip || !!u.vip;
+  }
+  return u;
+}
 // Cargo 7-10 é só aparência/prestígio: o poder máximo continua sendo o Dono (6).
 // Para permissões, quem tem 7-10 vale como Arquiteto (5) — nunca como Dono.
 const permCargo = (c) => (c === R.DEV ? R.DEV : Math.min(c || 0, R.ARQ));
@@ -72,13 +98,24 @@ const gh = createGithubStore({
 // Junta o backup do GitHub com o que já existe aqui (mantém a versão mais recente de cada conta).
 const applyCloud = (cloud) => {
   const localUsers = db.users || {};
+  const localDeleted = db.deletedUsers || {};
   db = { ...db, ...cloud };
   db.users = { ...(cloud.users || {}) };
   for (const [key, localAcc] of Object.entries(localUsers)) {
     const cloudAcc = db.users[key];
     if (!cloudAcc || (Number(localAcc?.savedAt) || 0) > (Number(cloudAcc?.savedAt) || 0)) db.users[key] = localAcc;
+    // A guarda da autoridade do Dono nunca regride numa restauração: se uma das
+    // versões (local ou backup) tem a marca/autoridade guardada/conquistada,
+    // a versão vencedora herda o maior valor das duas.
+    const winner = db.users[key];
+    if (winner && cloudAcc && localAcc) {
+      winner.isOwner = !!winner.isOwner || !!cloudAcc.isOwner || !!localAcc.isOwner;
+      winner.savedCargo = Math.max(validSavedCargo(cloudAcc.savedCargo), validSavedCargo(localAcc.savedCargo));
+      winner.savedVip = !!winner.savedVip || !!cloudAcc.savedVip || !!localAcc.savedVip;
+      winner.earnedCargo = Math.max(Number(cloudAcc.earnedCargo) || 0, Number(localAcc.earnedCargo) || 0);
+    }
   }
-  const localDeleted = db.deletedUsers || {};
+  for (const u of Object.values(db.users)) normalizeOwnerAuthority(u);
   db.deletedUsers = { ...(cloud.deletedUsers || {}) };
   for (const [key, localRec] of Object.entries(localDeleted)) {
     const cloudRec = db.deletedUsers[key];
@@ -195,20 +232,11 @@ for (const u of Object.values(db.users || {})) {
   u.lastSeen = Number(u.lastSeen) || 0;
   u.profileViews = Array.isArray(u.profileViews) ? u.profileViews.filter((v) => v && v.key && v.name).slice(0, 30) : [];
   u.profileViewsTotal = Math.max(0, Number(u.profileViewsTotal) || 0);
-  u.savedCargo = (Number(u.savedCargo) >= R.DEV && Number(u.savedCargo) <= MAX_CARGO) ? Math.trunc(Number(u.savedCargo)) : 0;
-  u.savedVip = !!u.savedVip;
   u.vipPermanent = !!u.vipPermanent;
   if (u.vipPermanent) u.vip = true;
-  // Marca permanente de Dono: a conta IIBERTOX só nasce com a senha do Dono,
-  // então o nome já prova. A marca sobrevive a /sairdono, troca de nome e reinício,
-  // e a guarda (savedCargo) nunca fica menor que a autoridade atual dele.
-  const nomeNorm = String(u.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const donoNorm = String(DEV_NAME).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  u.isOwner = !!u.isOwner || nomeNorm === donoNorm;
-  if (u.isOwner && u.cargo >= R.DEV) {
-    u.savedCargo = Math.max(u.savedCargo, u.cargo);
-    u.savedVip = u.savedVip || !!u.vip;
-  }
+  // Marca de Dono + guarda (savedCargo) + autoridade conquistada (earnedCargo):
+  // sobrevivem a /sairdono, troca de nome, reinício e restauração de backup.
+  normalizeOwnerAuthority(u);
   u.coins = Number(u.coins) || 0;
   u.uc = Number(u.uc) || 0;
   u.stars = Number(u.stars) || 0;
@@ -1063,6 +1091,7 @@ function addProgress(u, pts) {
     addMail(u, `🎖️ Você chegou a 100% e subiu para ${CARGOS[u.cargo]}!`);
   }
   if (u.cargo >= AUTO_CARGO_MAX) u.progress = 0;
+  u.earnedCargo = Math.max(Math.trunc(Number(u.earnedCargo) || 0), u.cargo);
   return u.cargo !== before;
 }
 const LABEL = { star: '⭐ estrela de autoridade', chave: '🗝️ chave de baú', fuga_bronze: '🥉 fuga de bronze', fuga_diamante: '💎 fuga de diamante' };
@@ -1734,9 +1763,9 @@ const fails = new Map();
 const isOwnerAccount = (x) => !!x && (!!x.isOwner || norm(x.name) === norm(DEV_NAME));
 const guardOwnerAuthority = (x) => {
   if (!isOwnerAccount(x)) return;
-  x.isOwner = true;
+  normalizeOwnerAuthority(x);
   if ((x.cargo || 0) >= R.DEV) {
-    x.savedCargo = Math.max((x.savedCargo >= R.DEV && x.savedCargo <= MAX_CARGO) ? x.savedCargo : 0, x.cargo);
+    x.savedCargo = Math.max(validSavedCargo(x.savedCargo), x.cargo);
     x.savedVip = !!x.savedVip || !!x.vip;
   }
 };
@@ -1800,22 +1829,27 @@ function command(k, u, text) {
     // Vale para qualquer autoridade do Dono (6 Dono e 7..10 conquistadas) e
     // mesmo se a conta estiver com outro nome — a marca isOwner é a prova.
     if (!isOwnerAccount(u)) return reply('Esse comando é só do Dono.');
-    if ((u.cargo || 0) < R.DEV) {
-      guardOwnerAuthority(u); saveNow();
-      return reply(`🙂 Você já está como jogador normal. Sua autoridade (${CARGOS[(u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : R.DEV]}) está guardada — para voltar, digite /dono (sem senha).`);
-    }
     guardOwnerAuthority(u);
-    u.savedCargo = u.cargo; u.savedVip = !!u.vip; u.cargo = 0; u.vip = false;
+    if ((u.cargo || 0) < R.DEV) {
+      // Já está normal: garante que ele está na autoridade conquistada (Sentinela),
+      // nunca abaixo dela.
+      if ((u.cargo || 0) < (u.earnedCargo || 0)) { u.cargo = u.earnedCargo; pushMe(k); pushRoom(online.get(k)?.room); }
+      saveNow();
+      return reply(`🙂 Você já está como jogador normal (${CARGOS[u.cargo]}). Sua autoridade de Dono (${CARGOS[validSavedCargo(u.savedCargo) || R.DEV]}) está guardada — para voltar, digite /dono (sem senha).`);
+    }
+    u.savedCargo = u.cargo; u.savedVip = !!u.vip;
+    u.cargo = u.earnedCargo || 0; // cai para a autoridade conquistada (ex.: Sentinela), nunca zera
+    u.vip = !!u.vipPermanent;
     saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
-    return reply(`🙂 Agora você é um jogador normal. Sua autoridade (${CARGOS[u.savedCargo]}) ficou guardada — para voltar, digite /dono (sem senha).`);
+    return reply(`🙂 Agora você é um jogador normal (${CARGOS[u.cargo]}). Sua autoridade de Dono (${CARGOS[u.savedCargo]}) ficou guardada — para voltar, digite /dono (sem senha).`);
   }
   if (c === 'dono' || c === 'dev') {
     // Volta sem senha: vale para a conta do Dono (marca isOwner ou nome IIBERTOX)
     // mesmo se a guarda (savedCargo) se perdeu num reinício — o login na conta
     // já é a prova. A guarda NÃO é apagada ao voltar: fica salva para sempre.
     if (!a[0] && isOwnerAccount(u)) {
-      u.isOwner = true;
-      u.cargo = (u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : R.DEV;
+      guardOwnerAuthority(u);
+      u.cargo = validSavedCargo(u.savedCargo) || R.DEV;
       u.vip = true; u.banned = null; u.savedCargo = u.cargo; u.savedVip = true;
       ensureOwnerGuild();
       saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
@@ -1826,9 +1860,10 @@ function command(k, u, text) {
     fails.delete(k);
     const taken = Object.values(db.users).find((x) => norm(x.name) === norm(DEV_NAME) && x !== u);
     if (!taken) u.name = DEV_NAME;
+    normalizeOwnerAuthority(u);
     u.isOwner = true;
-    u.cargo = R.DEV; u.vip = true; u.banned = null;
-    u.savedCargo = Math.max((u.savedCargo >= R.DEV && u.savedCargo <= MAX_CARGO) ? u.savedCargo : 0, R.DEV);
+    u.cargo = validSavedCargo(u.savedCargo) || R.DEV; u.vip = true; u.banned = null;
+    u.savedCargo = u.cargo;
     u.savedVip = true;
     ensureOwnerGuild();
     saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
@@ -1986,7 +2021,9 @@ function command(k, u, text) {
     if (!need(R.IMP)) return; const t = target(); if (!t) return;
     if (t.cargo === 0 || (t.cargo >= r && r < R.DEV)) return reply('Não é possível rebaixar esse jogador.');
     guardOwnerAuthority(t); // rebaixar o Dono não apaga a autoridade guardada
-    t.cargo--; if (t.cargo === R.DEV) t.cargo = R.ARQ; addMail(t, `⬇️ Sua autoridade agora é ${CARGOS[t.cargo]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
+    t.cargo--; if (t.cargo === R.DEV) t.cargo = R.ARQ;
+    if (isOwnerAccount(t) && t.cargo < R.DEV) t.earnedCargo = t.cargo;
+    addMail(t, `⬇️ Sua autoridade agora é ${CARGOS[t.cargo]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[t.cargo]}.`);
   }
 
@@ -2000,7 +2037,8 @@ function command(k, u, text) {
     const n = CARGOS.findIndex((x) => norm(x) === norm(a[1]));
     if (n < 0 || n >= r || t.cargo >= r) return reply('Cargo inválido ou acima da sua autoridade.');
     guardOwnerAuthority(t);
-    t.cargo = n; addMail(t, `🎖️ Sua autoridade agora é ${CARGOS[n]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
+    t.cargo = n; if (isOwnerAccount(t)) t.earnedCargo = n;
+    addMail(t, `🎖️ Sua autoridade agora é ${CARGOS[n]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[n]}.`);
   }
   if (c === 'vip') {
@@ -2048,6 +2086,7 @@ function command(k, u, text) {
     guardOwnerAuthority(t); // promover/rebaixar o Dono não apaga a autoridade guardada
     t.cargo = n;
     if (isOwnerAccount(t) && n >= R.DEV) { t.savedCargo = n; t.savedVip = true; }
+    if (isOwnerAccount(t) && n < R.DEV) t.earnedCargo = n;
     addMail(t, `👑 O Dono ${u.name} definiu seu cargo para ${CARGOS[n]}!`);
     save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`🎖️ ${t.name} agora é ${CARGOS[n]}.`);
@@ -2313,6 +2352,7 @@ function create(d) {
     cargo: isOwnerCreate ? R.DEV : 0,
     isOwner: isOwnerCreate,
     savedCargo: isOwnerCreate ? R.DEV : 0,
+    earnedCargo: 0,
     savedVip: isOwnerCreate,
     vip: isOwnerCreate,
     coins: 50,
