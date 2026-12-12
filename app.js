@@ -122,7 +122,10 @@ const S = {
   ball: 'verde', ammo: 'fogo', arma: 'pistola', vara: 'vara_bambu', fishStage: 'idle', fishTimer: null, fishMissTimer: null,
   traj: true, ang: 45, pow: 25, busy: false, tries: 0, unreadRoom: 0, mailSeen: Number(LS.get('uc_mail_seen')) || 0,
 };
-S.giftSel = { menu: [], profile: [] };
+S.giftSel = { menu: [], profile: [], pv: [] };
+S.pvGiftOpen = false;
+S.pvMsgMenu = null;
+S.pvReportBusy = false;
 S.giftBusy = false;
 S.infoFavChain = Promise.resolve();
 S.giftName = '';
@@ -1276,7 +1279,7 @@ function staffBodyHtml(u) {
         <b>#${r.id} · ${esc(r.targetName)} <span class="muted">(${CARGOS[r.targetLiveCargo || 0] || 'Viajante'} · ⭐ ${r.targetStars || 0})</span></b>
         <span class="st-pill ${esc(r.status)}">${esc(r.status)}</span>
       </div>
-      <div class="rep-meta">Denunciante: <b>${esc(r.reporterName)}</b> · Sala: <b>${esc(r.room)}</b> · ${r.targetOnline ? `🟢 Online (${esc(r.targetRoom || 'Menu')})` : '⚪ Offline'}${r.targetPrison ? ' · 🔒 Preso' : ''} · ${new Date(r.ts).toLocaleString('pt-BR')}</div>
+      <div class="rep-meta">Denunciante: <b>${esc(r.reporterName)}</b> · ${r.source === 'pv' ? '💬 Mensagem do PV' : `Sala: <b>${esc(r.room)}</b>`} · ${r.targetOnline ? `🟢 Online (${esc(r.targetRoom || 'Menu')})` : '⚪ Offline'}${r.targetPrison ? ' · 🔒 Preso' : ''} · ${new Date(r.ts).toLocaleString('pt-BR')}${r.messageTs ? ` · Mensagem de ${new Date(r.messageTs).toLocaleString('pt-BR')}` : ''}</div>
       <div style="margin-top:6px"><b>Motivo:</b> ${esc(r.reason)}</div>
       ${evHtml}
       ${actHtml}
@@ -1433,13 +1436,6 @@ function topicsBodyHtml(u) {
 }
 // ---------- feed de fotos (estilo Instagram, só fotos) ----------
 const postPhotoSrc = (id) => `/postphoto?id=${id}&key=${encodeURIComponent(S.key || '')}`;
-// Visualizador de foto em tela cheia (igual ao post da Galeria): tocar abre grande, tocar de novo fecha.
-function openPhotoLb(src) {
-  document.getElementById('photolb')?.remove();
-  const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
-  ov.innerHTML = `<img src="${src}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
-  ov.onclick = () => ov.remove(); document.body.appendChild(ov);
-}
 function postPhotoInput() {
   let inp = document.getElementById('postfile');
   if (!inp) {
@@ -1618,6 +1614,17 @@ function mailConvos() {
   }
   return [...map.values()].sort((p, q) => (q.msgs.at(-1).ts || 0) - (p.msgs.at(-1).ts || 0));
 }
+// Opções da mensagem do PV, abertas tocando no horário dela:
+// enviar presente para a pessoa da conversa e denunciar a mensagem.
+function pvMsgOptionsHtml(x, idx) {
+  const menu = S.pvMsgMenu;
+  if (!menu || menu.idx !== idx || menu.ts !== x.ts) return '';
+  return `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,.35)">
+    <button type="button" class="sec" data-a="pvtogglegift">🎁 Enviar presente</button>
+    ${x.mine ? '<span class="muted" style="align-self:center">Você não pode denunciar a própria mensagem.</span>' : `<button type="button" class="danger" data-a="pvreportmsg" data-idx="${idx}">🚨 Denunciar mensagem</button>`}
+    <button type="button" class="sec" data-a="pvmsgmenuclose">Fechar</button>
+  </div>`;
+}
 const mailList = () => {
   if (S.mailThread) {
     const c = mailConvos().find((z) => z.k === S.mailThread);
@@ -1625,15 +1632,17 @@ const mailList = () => {
     if (c) mailMarkRead(c.k, msgs.at(-1).ts || 0);
     if (!msgs.length) return '<div class="card muted">Ainda não há mensagens. Escreva a primeira abaixo.</div>';
     let lastDay = '', out = '';
-    for (const x of msgs) {
+    msgs.forEach((x, idx) => {
       const day = new Date(x.ts).toDateString();
       if (day !== lastDay) { lastDay = day; out += `<div class="pv-day">${esc(mailDay(x.ts).includes(':') ? 'Hoje' : mailDay(x.ts))}</div>`; }
       const audio = x.voice
         ? `<div class="pv-audio"><audio controls preload="none" src="/voice/${esc(x.voice.id)}?key=${encodeURIComponent(S.key)}"></audio> <span class="muted">${x.voice.dur}s</span></div>`
         : x.audioDur ? `<div class="pv-audio muted">🎤 Áudio enviado (${x.audioDur}s)</div>` : '';
-      const photo = x.photo ? `<img class="pv-photo" data-a="pvphotoview" data-id="${esc(x.photo.id)}" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" title="Toque para ver grande" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px;cursor:pointer">` : '';
-      out += `<div class="pv-b ${x.mine ? 'me' : 'them'}">${x.txt ? `<div>${esc(x.txt)}</div>` : ''}${photo}${audio}${x.famReq ? mailFamButtons(x.famReq) : ''}<span class="pv-t">${new Date(x.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></div>`;
-    }
+      const photo = x.photo ? `<img class="pv-photo" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px">` : '';
+      const hora = new Date(x.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const opcoes = c.sys ? `<span class="pv-t">${hora}</span>` : `<button type="button" class="pv-t" data-a="pvmsgmenu" data-idx="${idx}" title="Opções da mensagem" aria-label="Opções da mensagem das ${hora}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0 2px 8px">${hora} ⋮</button>`;
+      out += `<div class="pv-b ${x.mine ? 'me' : 'them'}">${x.txt ? `<div>${esc(x.txt)}</div>` : ''}${photo}${audio}${x.famReq ? mailFamButtons(x.famReq) : ''}${opcoes}${c.sys ? '' : pvMsgOptionsHtml(x, idx)}</div>`;
+    });
     return out;
   }
   const convos = mailConvos();
@@ -1675,7 +1684,8 @@ const mailComposer = (withTo) => `<div class="pv-compose">
 function mailHtml() {
   if (S.mailThread) {
     const sys = S.mailThread === '__sys';
-    return `<div class="pv-head"><button class="sec" data-a="mailback">←</button>${mailAvatar(S.mailThreadName, sys)}<b class="pv-name">${sys ? 'Notificações' : esc(S.mailThreadName)}</b></div>
+    return `<div class="pv-head"><button class="sec" data-a="mailback">←</button>${mailAvatar(S.mailThreadName, sys)}<b class="pv-name">${sys ? 'Notificações' : esc(S.mailThreadName)}</b>${sys ? '' : `<button type="button" class="sec" data-a="pvtogglegift" style="margin-left:auto">🎁 Presente</button>`}</div>
+    ${!sys && S.pvGiftOpen && S.me ? `<div class="card" id="giftbox-pv">${giftHtml(S.me, S.mailThreadName, 'pv')}</div>` : ''}
     <div id="maillist" class="pv-thread">${mailList()}</div>
     ${sys ? '' : mailComposer(false)}`;
   }
@@ -1935,8 +1945,8 @@ function favoritePagesHtml(p) {
 // Enviar presentes: selecionar vários itens e mandar todos de uma vez.
 // Sem target = pede o nome (tela de Coleções); com target = destinatário
 // fixo (perfil do jogador). Um item só continua funcionando igual.
-function giftHtml(u, target = '') {
-  const scope = target ? 'profile' : 'menu';
+function giftHtml(u, target = '', scopeOverride = '') {
+  const scope = scopeOverride || (target ? 'profile' : 'menu');
   const items = selectableItemsUi(u);
   const valid = new Set(items.map((it) => it.ref));
   S.giftSel[scope] = (S.giftSel[scope] || []).filter((ref) => valid.has(ref));
@@ -1950,14 +1960,14 @@ function giftHtml(u, target = '') {
       <button type="button" class="sec" data-a="giftclear" data-scope="${scope}">🧹 Limpar seleção</button>
     </div>
     ${selectionGridHtml(items, selected, 'gifttoggle', scope)}
-    <button class="w mt" style="padding:12px;font-size:15px;font-weight:700" ${target ? `data-a="profilegift" data-n="${esc(target)}"` : 'data-a="gift"'}>🎁 Enviar ${selected.length ? `${selected.length} presente(s)` : 'presente'}</button>` : '<div class="muted mt">Você não tem peças, itens nem baús para presentear.</div>'}`;
+    <button class="w mt" style="padding:12px;font-size:15px;font-weight:700" ${scope === 'pv' ? `data-a="pvgift" data-n="${esc(target)}"` : target ? `data-a="profilegift" data-n="${esc(target)}"` : 'data-a="gift"'}>🎁 Enviar ${selected.length ? `${selected.length} presente(s)` : 'presente'}</button>` : '<div class="muted mt">Você não tem peças, itens nem baús para presentear.</div>'}`;
 }
 function refreshGiftBox(scope) {
   if (!S.me) return;
-  const box = document.getElementById(scope === 'profile' ? 'giftbox-profile' : 'giftbox-menu');
+  const box = document.getElementById(scope === 'profile' ? 'giftbox-profile' : scope === 'pv' ? 'giftbox-pv' : 'giftbox-menu');
   if (!box) return;
   if (scope === 'menu') S.giftName = $('#giftname')?.value ?? S.giftName;
-  box.innerHTML = giftHtml(S.me, scope === 'profile' ? (S.profileModal?.name || '') : '');
+  box.innerHTML = giftHtml(S.me, scope === 'profile' ? (S.profileModal?.name || '') : scope === 'pv' ? S.mailThreadName : '', scope);
 }
 function saveInfoFavorites(refs, { silent = false } = {}) {
   if (!S.me) return Promise.resolve();
@@ -3543,18 +3553,18 @@ const A = {
     toast(r.error || `🔁 Oferta enviada para ${r.to}!`);
   },
   gifttoggle: (d) => {
-    const scope = d.scope === 'profile' ? 'profile' : 'menu';
+    const scope = ['profile', 'pv'].includes(d.scope) ? d.scope : 'menu';
     const cur = S.giftSel[scope] || [];
     S.giftSel[scope] = cur.includes(d.ref) ? cur.filter((x) => x !== d.ref) : [...cur, d.ref];
     refreshGiftBox(scope);
   },
   giftall: (d) => {
-    const scope = d.scope === 'profile' ? 'profile' : 'menu';
+    const scope = ['profile', 'pv'].includes(d.scope) ? d.scope : 'menu';
     if (S.me) S.giftSel[scope] = selectableItemsUi(S.me).map((it) => it.ref);
     refreshGiftBox(scope);
   },
   giftclear: (d) => {
-    const scope = d.scope === 'profile' ? 'profile' : 'menu';
+    const scope = ['profile', 'pv'].includes(d.scope) ? d.scope : 'menu';
     S.giftSel[scope] = [];
     refreshGiftBox(scope);
   },
@@ -3587,6 +3597,60 @@ const A = {
       toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
       if (!r.error && S.profileModal) { S.giftSel.profile = []; S.profileModal.showGift = false; renderProfileModal(); }
     } finally { S.giftBusy = false; }
+  },
+  pvtogglegift: () => {
+    if (!S.mailThread || S.mailThread === '__sys') return;
+    S.pvGiftOpen = !S.pvGiftOpen;
+    S.pvMsgMenu = null;
+    render();
+    if (S.pvGiftOpen) setTimeout(() => $('#giftbox-pv')?.scrollIntoView({ block: 'start' }), 30);
+  },
+  pvgift: async (d) => {
+    if (S.giftBusy) return;
+    const items = [...(S.giftSel.pv || [])];
+    if (!items.length) return toast('Selecione pelo menos um item para presentear.');
+    S.giftBusy = true;
+    try {
+      const r = await api({ type: 'gift', name: d.n || S.mailThreadName || '', items, pv: true });
+      toast(r.error || r.msg || `🎁 Presente enviado para ${r.to}!`);
+      if (!r.error) { S.giftSel.pv = []; S.pvGiftOpen = false; render(); mailRefresh(); }
+    } finally { S.giftBusy = false; }
+  },
+  pvmsgmenu: (d) => {
+    const idx = Number(d.idx);
+    const c = mailConvos().find((z) => z.k === S.mailThread);
+    const x = c?.msgs?.[idx];
+    if (!x || c.sys) return;
+    S.pvMsgMenu = S.pvMsgMenu?.idx === idx && S.pvMsgMenu?.ts === x.ts ? null : { idx, ts: x.ts };
+    const l = $('#maillist');
+    if (l) l.innerHTML = mailList(); else render();
+  },
+  pvmsgmenuclose: () => {
+    S.pvMsgMenu = null;
+    const l = $('#maillist');
+    if (l) l.innerHTML = mailList(); else render();
+  },
+  pvreportmsg: async (d) => {
+    if (S.pvReportBusy) return;
+    const idx = Number(d.idx);
+    const c = mailConvos().find((z) => z.k === S.mailThread);
+    const x = c?.msgs?.[idx];
+    if (!x || c.sys) return;
+    if (x.mine) return toast('Você não pode denunciar a própria mensagem.');
+    const preview = x.txt ? `“${x.txt.slice(0, 120)}”` : x.photo ? '[foto]' : '[áudio]';
+    if (!confirm(`Denunciar esta mensagem de ${S.mailThreadName}?\n${preview}\n\nA denúncia vai para os Moderadores e o Dono.`)) return;
+    S.pvReportBusy = true;
+    try {
+      const r = await api({
+        type: 'reportpvmsg', targetName: x.from || S.mailThreadName, ts: x.ts,
+        text: x.txt || '', hasPhoto: !!x.photo, hasVoice: !!x.voice,
+      });
+      if (r.error) return toast(r.error);
+      S.pvMsgMenu = null;
+      const l = $('#maillist');
+      if (l) l.innerHTML = mailList();
+      toast(r.already ? `🚨 Essa mensagem já foi denunciada (#${r.report.id}).` : `🚨 Denúncia #${r.report.id} enviada para os Moderadores e Dono!`);
+    } finally { S.pvReportBusy = false; }
   },
   infofavtoggle: async (d) => {
     if (!S.me) return;
@@ -3656,8 +3720,12 @@ const A = {
     const r = await api({ type: 'photodel', slot: d.s === 'g' ? 'g' : 'avatar', idx: Number(d.i) });
     toast(r.error ? r.error : '🗑️ Foto removida.');
   },
-  photoview: (d) => openPhotoLb(photoSrc(d.n, d.i, 0)),
-  pvphotoview: (d) => openPhotoLb(`/photo/${encodeURIComponent(d.id)}?key=${encodeURIComponent(S.key || '')}`),
+  photoview: (d) => {
+    document.getElementById('photolb')?.remove();
+    const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
+    ov.innerHTML = `<img src="${photoSrc(d.n, d.i, 0)}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
+    ov.onclick = () => ov.remove(); document.body.appendChild(ov);
+  },
   profilephotosdel: async (d) => {
     const r = await api({ type: 'photodel', slot: 'all', name: d.n });
     toast(r.error ? r.error : '🗑️ Fotos removidas.');
@@ -3856,16 +3924,18 @@ const A = {
   dismissapk: () => { S.apkUpdate = null; renderApkBanner(); },
   mailpick: (d) => {
     S.mailThread = mailKey(d.n); S.mailThreadName = d.n || ''; S.mailCompose = false;
+    S.pvGiftOpen = false; S.pvMsgMenu = null; S.giftSel.pv = [];
     S.tab = 'mail';
     render();
     mailRefresh();
   },
   mailopen: (d) => {
     S.mailThread = mailKey(d.n); S.mailThreadName = d.n || ''; S.mailCompose = false;
+    S.pvGiftOpen = false; S.pvMsgMenu = null; S.giftSel.pv = [];
     render();
     mailRefresh();
   },
-  mailback: () => { S.mailThread = null; S.mailThreadName = ''; S.voice = null; render(); },
+  mailback: () => { S.mailThread = null; S.mailThreadName = ''; S.voice = null; S.pvGiftOpen = false; S.pvMsgMenu = null; S.giftSel.pv = []; render(); },
   mailnew: () => { S.mailCompose = !S.mailCompose; render(); if (S.mailCompose) setTimeout(() => $('#mto')?.focus(), 20); },
   friendadd: async () => {
     const inp = $('#faddname');
@@ -4114,7 +4184,12 @@ const A = {
     const r = await api({ type: 'postmanage', id: +d.id, act: 'deletecomment', cid: d.cid });
     if (r.error) return toast(r.error);
   },
-  postview: (d) => openPhotoLb(postPhotoSrc(d.id)),
+  postview: (d) => {
+    document.getElementById('photolb')?.remove();
+    const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
+    ov.innerHTML = `<img src="${postPhotoSrc(d.id)}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
+    ov.onclick = () => ov.remove(); document.body.appendChild(ov);
+  },
   fbcat: (d) => {
     S.fbCat = FB_CATS[d.c] ? d.c : 'sugestao';
     document.querySelectorAll('#fbcats [data-a="fbcat"]').forEach((b) => b.classList.toggle('on', b.dataset.c === S.fbCat));

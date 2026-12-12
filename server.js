@@ -3103,7 +3103,13 @@ function handleAction(d) {
       }
       // Item presenteado não continua como favorito de quem enviou.
       pruneInfoFavorites(u);
-      addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`);
+      if (d.pv) {
+        // Enviado de dentro do PV: aparece na conversa privada dos dois lados.
+        addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`, { from: u.name });
+        addMail(u, `🎁 Você enviou: ${labels.join(', ')}`, { to: t.name, mine: true });
+      } else {
+        addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`);
+      }
       save(); pushMe(k); pushMe(t.key); pushRoom(o.room);
       const lista = labels.join(', ');
       return {
@@ -3946,6 +3952,37 @@ function handleAction(d) {
         p.comments = p.comments.filter((x) => x.id !== d.cid);
       } else return { error: 'Sem permissão.' };
       save(); pushFeed(); return { ok: true };
+    }
+    case 'reportpvmsg': {
+      // Denúncia de uma mensagem do PV (opção no horário da mensagem).
+      // A mensagem é conferida na caixa de quem denuncia: texto forjado ou
+      // mensagem de outra pessoa não passa. Sem mute automático: a denúncia
+      // cai na mesma lista da staff/Dono das outras denúncias.
+      const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.targetName));
+      if (!t) return { error: 'Jogador não encontrado.' };
+      if (t.key === k) return { error: 'Você não pode denunciar a própria mensagem.' };
+      const ts = Number(d.ts) || 0;
+      const text = String(d.text || '').slice(0, 200);
+      const msg = (u.mail || []).find((m) => !m.mine && norm(m.from || '') === norm(t.name)
+        && Number(m.ts) === ts && String(m.txt || '') === text
+        && !!m.photo === !!d.hasPhoto && !!m.voice === !!d.hasVoice);
+      if (!msg) return { error: 'Mensagem não encontrada na sua conversa.' };
+      const ja = (db.reports || []).find((rp) => rp.source === 'pv' && rp.status === 'pendente'
+        && rp.reporterKey === k && rp.targetKey === t.key && rp.messageTs === ts);
+      if (ja) return { ok: true, already: true, report: ja };
+      const messageText = msg.txt || (msg.photo ? '[foto enviada no PV]' : '[áudio enviado no PV]');
+      const id = (db.nextReport = (db.nextReport || 0) + 1);
+      const rp = {
+        id, source: 'pv', targetKey: t.key, targetName: t.name, targetCargo: t.cargo,
+        reporterKey: k, reporterName: u.name, room: 'PV',
+        reason: `Mensagem denunciada no PV: “${messageText}”`.slice(0, 180),
+        messageText, messageTs: ts, status: 'pendente', ts: Date.now(),
+        evidence: [{ from: t.name, text: messageText }],
+      };
+      db.reports.push(rp);
+      save();
+      for (const dv of Object.values(db.users)) if (dv.cargo >= R.MOD) { pushMe(dv.key); sendTo(dv.key, 'staffalert', { msg: `🚨 Nova denúncia #${rp.id} (mensagem do PV) contra ${t.name}` }); }
+      return { ok: true, report: rp };
     }
     case 'report': {
       const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.targetName));
