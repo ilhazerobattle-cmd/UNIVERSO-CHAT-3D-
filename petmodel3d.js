@@ -447,6 +447,16 @@ const SPECIES = {
   '👾': () => alien(),
   '🦖': () => rex(),
   '🔥': () => quadruped({ body: 0xef4444, belly: 0xfde68a, horns: true, tailUp: true, tailLen: 0.3, tipColor: 0xf97316 }),
+  // Montarias/companheiros dos 80 itens VIP novos (Baú VIP)
+  '🐲⭐': () => quadruped({ body: 0x6d28d9, belly: 0xc4b5fd, wings: 0x4c1d95, horns: true, tailUp: true, tailLen: 0.4, tailR: 0.055, tailUp2: true, snout: 0.18, bodyScale: 1.15, legLen: 0.22 }),
+  '🪶🌌': () => phoenix(),
+  '🦄🌌': () => quadruped({ body: 0xede9fe, belly: 0xffffff, legs: 0xc4b5fd, horn: 0xfacc15, tailUp: true, tailLen: 0.32, tail: 0x818cf8, bodyScale: 1.08 }),
+  '🐯⚡': () => quadruped({ body: 0xfb923c, belly: 0xffedd5, ear: 0x111827, stripes: true, tailUp: true, tailLen: 0.32, tipColor: 0x22d3ee, bodyScale: 1.08, legLen: 0.2, snout: 0.12 }),
+  '🐺🌌': () => beast({ coat: 0x312e81, under: 0x6366f1, accent: 0xa5b4fc, accentGlow: 0.35, spikeMat: 'accent', spikes: 4, eye: 0xc7d2fe, legLen: 0.2, legR: 0.045, snout: 0.17, earLen: 0.1, tailLen: 0.3, tailLift: 0.45, tipMat: 'accent', neck: 0.45 }),
+  '🤖👑': () => alien(),
+  '🌟🐾': () => quadruped({ body: 0xa855f7, belly: 0xf3e8ff, ear: 0x7c3aed, tailUp: true, tailLen: 0.3, tipColor: 0xfacc15, bodyScale: 0.85, legLen: 0.15, headScale: 1.1 }),
+  '👻🌌': () => quadruped({ body: 0xe0e7ff, belly: 0xffffff, wings: 0x818cf8, tailUp: true, tailLen: 0.34, tailR: 0.04, tipColor: 0xa855f7, bodyScale: 0.95, legLen: 0.14, headScale: 1.15 }),
+  '🐉♾️': () => beast({ size: 1.25, coat: 0x4c1d95, under: 0x7c3aed, legs: 0x2e1065, accent: 0xec4899, accentGlow: 0.5, spikeMat: 'accent', spikes: 7, eye: 0xf0abfc, legLen: 0.22, legR: 0.06, snout: 0.13, headSize: 1.25, horns: true, hornMat: 'accent', wings: 0x6d28d9, tailLen: 0.42, tailLift: 0.35, tipMat: 'accent', neck: 0.6, neckLen: 1.25, bodyLen: 1.15 }),
 };
 
 // Pets com arte própria: a imagem vira um sprite redondo (as bordas somem) que flutua e fica sempre de frente para a câmera.

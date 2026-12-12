@@ -158,6 +158,16 @@ const UG_SHOP = {
     pet_leao: { name: 'Leão Dourado', emoji: '🦁', price: 0.99 },
     pet_tigre: { name: 'Tigre Real', emoji: '🐯', price: 0.99 },
     pet_macaco: { name: 'Macaco Esperto', emoji: '🐵', price: 0.99 },
+    // Montarias/companheiros exclusivos do Baú VIP (não aparecem na Loja).
+    pet_vip_dragao_estelar: { name: 'Dragão Estelar', emoji: '🐲⭐', price: 0, exclusive: true },
+    pet_vip_fenix_cosmica: { name: 'Fênix Cósmica', emoji: '🪶🌌', price: 0, exclusive: true },
+    pet_vip_unicornio_galactico: { name: 'Unicórnio Galáctico', emoji: '🦄🌌', price: 0, exclusive: true },
+    pet_vip_tigre_energia: { name: 'Tigre de Energia', emoji: '🐯⚡', price: 0, exclusive: true },
+    pet_vip_lobo_nebuloso: { name: 'Lobo Nebuloso', emoji: '🐺🌌', price: 0, exclusive: true },
+    pet_vip_robo_assistente_vip: { name: 'Robô Assistente VIP', emoji: '🤖👑', price: 0, exclusive: true },
+    pet_vip_mascote_estelar: { name: 'Mascote Estelar', emoji: '🌟🐾', price: 0, exclusive: true },
+    pet_vip_fantasma_cosmico_vip: { name: 'Fantasma Cósmico', emoji: '👻🌌', price: 0, exclusive: true },
+    pet_vip_dragao_infinito: { name: 'Dragão do Infinito', emoji: '🐉♾️', price: 0, exclusive: true },
   },
   planeta: {
     planeta_cristal: { name: 'Planeta Cristal', emoji: '💎', price: 0.99 }, planeta_gelo: { name: 'Planeta Gelo', emoji: '🧊', price: 0.99 },
@@ -205,6 +215,11 @@ const CATALOG = {
     roupa_mestre_ranking: { id: 'roupa_mestre_ranking', name: 'Traje Mestre do Ranking', g: 'u', color: '#facc15', price: 300, exclusive: true },
     roupa_vip_terno_safira: { id: 'roupa_vip_terno_safira', name: 'Terno VIP Safira Imperial', g: 'u', color: '#1d4ed8', price: 300, exclusive: true, desc: 'Exclusivo do Baú VIP: terno safira com lapelas e botões dourados' },
     roupa_vip_vestido_rubi: { id: 'roupa_vip_vestido_rubi', name: 'Vestido VIP Rubi Celeste', g: 'u', color: '#be123c', price: 300, exclusive: true, desc: 'Exclusivo do Baú VIP: vestido rubi com cinto e gema dourados' },
+    // Roupas dos 80 itens VIP novos (só Baú VIP).
+    roupa_vip_jaqueta_cosmica: { id: 'roupa_vip_jaqueta_cosmica', name: 'Jaqueta Cósmica', g: 'u', color: '#312e81', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP: Jaqueta Cósmica (VIP)' },
+    roupa_vip_calca_estelar: { id: 'roupa_vip_calca_estelar', name: 'Calça Estelar', g: 'u', color: '#1e3a8a', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP: Calça Estelar (VIP)' },
+    roupa_vip_botas_gravitacionais: { id: 'roupa_vip_botas_gravitacionais', name: 'Botas Gravitacionais', g: 'u', color: '#0ea5e9', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP: Botas Gravitacionais (VIP)' },
+    roupa_vip_armadura_divina: { id: 'roupa_vip_armadura_divina', name: 'Armadura Divina', g: 'u', color: '#f8fafc', price: 500, exclusive: true, desc: 'Exclusivo do Baú VIP: Armadura Divina (VIP Supremo)' },
   },
   trajes: {
     coelho_estelar: { id: 'coelho_estelar', name: 'Traje Coelho Estelar', price: 180, img: '/traje-coelho-estelar.png', featured: true, desc: 'Kigurumi bicolor preto e branco com patinhas rosa, estrela dourada, máscara preta, pantufas de coelho e coelhinho no ombro!' },
@@ -234,6 +249,58 @@ const CATALOG = {
     coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking', exclusive: true },
     cetro_vip_estrela_real: { id: 'cetro_vip_estrela_real', name: 'Cetro VIP Estrela Real', price: 300, emoji: '🪄', desc: 'Exclusivo do Baú VIP: cetro dourado com estrela real brilhante', exclusive: true },
     asas_vip_fenix_dourada: { id: 'asas_vip_fenix_dourada', name: 'Asas VIP Fênix Dourada', price: 300, emoji: '🪽', desc: 'Exclusivo do Baú VIP: asas de fênix em penas douradas e rubi', exclusive: true },
+    // Acessórios dos 80 itens VIP novos (só Baú VIP).
+    coroa_imperial_dourada_vip: { id: 'coroa_imperial_dourada_vip', name: 'Coroa Imperial Dourada', price: 350, emoji: '👑', desc: 'Exclusivo do Baú VIP: Coroa Imperial Dourada (VIP)', exclusive: true },
+    mascara_galactica_vip: { id: 'mascara_galactica_vip', name: 'Máscara Galáctica', price: 350, emoji: '🎭', desc: 'Exclusivo do Baú VIP: Máscara Galáctica (VIP)', exclusive: true },
+    asas_cristal_vip: { id: 'asas_cristal_vip', name: 'Asas de Cristal', price: 350, emoji: '🪽', desc: 'Exclusivo do Baú VIP: Asas de Cristal (VIP)', exclusive: true },
+    capacete_nebulosa_vip: { id: 'capacete_nebulosa_vip', name: 'Capacete Nebulosa', price: 350, emoji: '🪖', desc: 'Exclusivo do Baú VIP: Capacete Nebulosa (VIP)', exclusive: true },
+    oculos_cyber_vip_vip: { id: 'oculos_cyber_vip_vip', name: 'Óculos Cyber VIP', price: 350, emoji: '🕶️', desc: 'Exclusivo do Baú VIP: Óculos Cyber VIP (VIP)', exclusive: true },
+    capa_infinito_vip: { id: 'capa_infinito_vip', name: 'Capa do Infinito', price: 350, emoji: '🦸', desc: 'Exclusivo do Baú VIP: Capa do Infinito (VIP)', exclusive: true },
+    mascara_eclipse_vip: { id: 'mascara_eclipse_vip', name: 'Máscara Eclipse', price: 350, emoji: '🌘', desc: 'Exclusivo do Baú VIP: Máscara Eclipse (VIP)', exclusive: true },
+    asas_anjo_douradas_vip: { id: 'asas_anjo_douradas_vip', name: 'Asas de Anjo Douradas', price: 350, emoji: '🪽', desc: 'Exclusivo do Baú VIP: Asas de Anjo Douradas (VIP)', exclusive: true },
+    asas_demoniacas_roxas_vip: { id: 'asas_demoniacas_roxas_vip', name: 'Asas Demoníacas Roxas', price: 350, emoji: '🦇', desc: 'Exclusivo do Baú VIP: Asas Demoníacas Roxas (VIP)', exclusive: true },
+    asas_energia_azul_vip: { id: 'asas_energia_azul_vip', name: 'Asas de Energia Azul', price: 350, emoji: '🪽', desc: 'Exclusivo do Baú VIP: Asas de Energia Azul (VIP)', exclusive: true },
+    asas_cristal_rosa_vip: { id: 'asas_cristal_rosa_vip', name: 'Asas de Cristal Rosa', price: 350, emoji: '🪽', desc: 'Exclusivo do Baú VIP: Asas de Cristal Rosa (VIP)', exclusive: true },
+    asas_universo_vip: { id: 'asas_universo_vip', name: 'Asas do Universo', price: 350, emoji: '🌌', desc: 'Exclusivo do Baú VIP: Asas do Universo (VIP)', exclusive: true },
+    asas_solares_vip: { id: 'asas_solares_vip', name: 'Asas Solares', price: 350, emoji: '☀️', desc: 'Exclusivo do Baú VIP: Asas Solares (VIP)', exclusive: true },
+    asas_lunares_vip: { id: 'asas_lunares_vip', name: 'Asas Lunares', price: 350, emoji: '🌙', desc: 'Exclusivo do Baú VIP: Asas Lunares (VIP)', exclusive: true },
+    asas_dragao_cosmico_vip: { id: 'asas_dragao_cosmico_vip', name: 'Asas de Dragão Cósmico', price: 350, emoji: '🐲', desc: 'Exclusivo do Baú VIP: Asas de Dragão Cósmico (VIP)', exclusive: true },
+    asas_holograficas_vip: { id: 'asas_holograficas_vip', name: 'Asas Holográficas', price: 350, emoji: '🪽', desc: 'Exclusivo do Baú VIP: Asas Holográficas (VIP)', exclusive: true },
+    asas_infinito_vip: { id: 'asas_infinito_vip', name: 'Asas do Infinito', price: 350, emoji: '♾️', desc: 'Exclusivo do Baú VIP: Asas do Infinito (VIP)', exclusive: true },
+    cajado_supremo_vip: { id: 'cajado_supremo_vip', name: 'Cajado Supremo', price: 400, emoji: '🪄', desc: 'Exclusivo do Baú VIP: Cajado Supremo (VIP Lendário)', exclusive: true },
+    espada_estelar_vip: { id: 'espada_estelar_vip', name: 'Espada Estelar', price: 400, emoji: '⚔️', desc: 'Exclusivo do Baú VIP: Espada Estelar (VIP Lendário)', exclusive: true },
+    orbe_poder_vip: { id: 'orbe_poder_vip', name: 'Orbe do Poder', price: 400, emoji: '🔮', desc: 'Exclusivo do Baú VIP: Orbe do Poder (VIP Lendário)', exclusive: true },
+    cristal_infinito_vip: { id: 'cristal_infinito_vip', name: 'Cristal do Infinito', price: 400, emoji: '💎', desc: 'Exclusivo do Baú VIP: Cristal do Infinito (VIP Lendário)', exclusive: true },
+    relogio_dimensional_vip: { id: 'relogio_dimensional_vip', name: 'Relógio Dimensional', price: 400, emoji: '⏰', desc: 'Exclusivo do Baú VIP: Relógio Dimensional (VIP Lendário)', exclusive: true },
+    livro_universos_vip: { id: 'livro_universos_vip', name: 'Livro dos Universos', price: 400, emoji: '📖', desc: 'Exclusivo do Baú VIP: Livro dos Universos (VIP Lendário)', exclusive: true },
+    cetro_imperial_vip: { id: 'cetro_imperial_vip', name: 'Cetro Imperial', price: 400, emoji: '👑', desc: 'Exclusivo do Baú VIP: Cetro Imperial (VIP Lendário)', exclusive: true },
+    diamante_cosmico_vip: { id: 'diamante_cosmico_vip', name: 'Diamante Cósmico', price: 400, emoji: '💎', desc: 'Exclusivo do Baú VIP: Diamante Cósmico (VIP Lendário)', exclusive: true },
+    cubo_realidade_vip: { id: 'cubo_realidade_vip', name: 'Cubo da Realidade', price: 400, emoji: '🧊', desc: 'Exclusivo do Baú VIP: Cubo da Realidade (VIP Lendário)', exclusive: true },
+    reliquia_celestial_vip: { id: 'reliquia_celestial_vip', name: 'Relíquia Celestial', price: 400, emoji: '✨', desc: 'Exclusivo do Baú VIP: Relíquia Celestial (VIP Lendário)', exclusive: true },
+    hoverboard_neon_vip: { id: 'hoverboard_neon_vip', name: 'Hoverboard Neon', price: 350, emoji: '🛹', desc: 'Exclusivo do Baú VIP: Hoverboard Neon (VIP)', exclusive: true },
+    prancha_galactica_vip: { id: 'prancha_galactica_vip', name: 'Prancha Galáctica', price: 350, emoji: '🏄', desc: 'Exclusivo do Baú VIP: Prancha Galáctica (VIP)', exclusive: true },
+    nave_pessoal_vip_vip: { id: 'nave_pessoal_vip_vip', name: 'Nave Pessoal VIP', price: 350, emoji: '🚀', desc: 'Exclusivo do Baú VIP: Nave Pessoal VIP (VIP)', exclusive: true },
+    disco_voador_dourado_vip: { id: 'disco_voador_dourado_vip', name: 'Disco Voador Dourado', price: 350, emoji: '🛸', desc: 'Exclusivo do Baú VIP: Disco Voador Dourado (VIP)', exclusive: true },
+    moto_holografica_vip: { id: 'moto_holografica_vip', name: 'Moto Holográfica', price: 350, emoji: '🏍️', desc: 'Exclusivo do Baú VIP: Moto Holográfica (VIP)', exclusive: true },
+    trono_imperial_vip: { id: 'trono_imperial_vip', name: 'Trono Imperial', price: 350, emoji: '🪑', desc: 'Exclusivo do Baú VIP: Trono Imperial (VIP)', exclusive: true },
+    sofa_flutuante_vip: { id: 'sofa_flutuante_vip', name: 'Sofá Flutuante', price: 350, emoji: '🛋️', desc: 'Exclusivo do Baú VIP: Sofá Flutuante (VIP)', exclusive: true },
+    poltrona_diamante_vip: { id: 'poltrona_diamante_vip', name: 'Poltrona Diamante', price: 350, emoji: '💎', desc: 'Exclusivo do Baú VIP: Poltrona Diamante (VIP)', exclusive: true },
+    cadeira_holografica_vip: { id: 'cadeira_holografica_vip', name: 'Cadeira Holográfica', price: 350, emoji: '🪑', desc: 'Exclusivo do Baú VIP: Cadeira Holográfica (VIP)', exclusive: true },
+    tapete_voador_vip: { id: 'tapete_voador_vip', name: 'Tapete Voador', price: 350, emoji: '✨', desc: 'Exclusivo do Baú VIP: Tapete Voador (VIP)', exclusive: true },
+    coroa_universo_vip: { id: 'coroa_universo_vip', name: 'Coroa do Universo', price: 350, emoji: '👑', desc: 'Exclusivo do Baú VIP: Coroa do Universo (VIP)', exclusive: true },
+    anel_infinito_vip: { id: 'anel_infinito_vip', name: 'Anel do Infinito', price: 350, emoji: '💍', desc: 'Exclusivo do Baú VIP: Anel do Infinito (VIP)', exclusive: true },
+    colar_estrelas_vip: { id: 'colar_estrelas_vip', name: 'Colar de Estrelas', price: 350, emoji: '📿', desc: 'Exclusivo do Baú VIP: Colar de Estrelas (VIP)', exclusive: true },
+    pulseira_cosmica_vip: { id: 'pulseira_cosmica_vip', name: 'Pulseira Cósmica', price: 350, emoji: '💫', desc: 'Exclusivo do Baú VIP: Pulseira Cósmica (VIP)', exclusive: true },
+    mochila_galactica_vip: { id: 'mochila_galactica_vip', name: 'Mochila Galáctica', price: 350, emoji: '🎒', desc: 'Exclusivo do Baú VIP: Mochila Galáctica (VIP)', exclusive: true },
+    portal_particular_vip: { id: 'portal_particular_vip', name: 'Portal Particular', price: 350, emoji: '🌀', desc: 'Exclusivo do Baú VIP: Portal Particular (VIP Raro)', exclusive: true },
+    mini_planeta_pessoal_vip: { id: 'mini_planeta_pessoal_vip', name: 'Mini Planeta Pessoal', price: 350, emoji: '🪐', desc: 'Exclusivo do Baú VIP: Mini Planeta Pessoal (VIP Raro)', exclusive: true },
+    satelite_companheiro_vip: { id: 'satelite_companheiro_vip', name: 'Satélite Companheiro', price: 350, emoji: '🛰️', desc: 'Exclusivo do Baú VIP: Satélite Companheiro (VIP Raro)', exclusive: true },
+    escudo_holografico_vip: { id: 'escudo_holografico_vip', name: 'Escudo Holográfico', price: 350, emoji: '🛡️', desc: 'Exclusivo do Baú VIP: Escudo Holográfico (VIP Raro)', exclusive: true },
+    coroa_deuses_vip: { id: 'coroa_deuses_vip', name: 'Coroa dos Deuses', price: 500, emoji: '👑', desc: 'Exclusivo do Baú VIP: Coroa dos Deuses (VIP Supremo)', exclusive: true },
+    asas_supremo_vip: { id: 'asas_supremo_vip', name: 'Asas do Supremo', price: 500, emoji: '🪽', desc: 'Exclusivo do Baú VIP: Asas do Supremo (VIP Supremo)', exclusive: true },
+    trono_eternidade_vip: { id: 'trono_eternidade_vip', name: 'Trono da Eternidade', price: 500, emoji: '👑', desc: 'Exclusivo do Baú VIP: Trono da Eternidade (VIP Supremo)', exclusive: true },
+    portal_multiversal_vip: { id: 'portal_multiversal_vip', name: 'Portal Multiversal', price: 500, emoji: '🌀', desc: 'Exclusivo do Baú VIP: Portal Multiversal (VIP Supremo)', exclusive: true },
+    coracao_galaxia_vip: { id: 'coracao_galaxia_vip', name: 'Coração da Galáxia', price: 500, emoji: '💖', desc: 'Exclusivo do Baú VIP: Coração da Galáxia (VIP Supremo)', exclusive: true },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -257,6 +324,23 @@ const CATALOG = {
     aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking: estrelas douradas bem visíveis', exclusive: true },
     aura_lendaria_crepusculo: { id: 'aura_lendaria_crepusculo', name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300, desc: 'Item lendário exclusivo da troca da coleção completa Relíquias do Crepúsculo', exclusive: true },
     aura_vip_coroa_solar: { id: 'aura_vip_coroa_solar', name: 'Aura VIP Coroa Solar', emoji: '👑', color: '#fbbf24', price: 300, desc: 'Exclusiva do Baú VIP: coroa solar dourada com raios e estrelas ao redor', exclusive: true },
+    // Auras/efeitos dos 80 itens VIP novos (só Baú VIP).
+    aura_vip_celestial_vip: { id: 'aura_vip_celestial_vip', name: 'Aura Celestial', emoji: '✨', color: '#fde68a', price: 350, desc: 'Exclusivo do Baú VIP: Aura Celestial (VIP)', exclusive: true },
+    aura_vip_fogo_azul_vip: { id: 'aura_vip_fogo_azul_vip', name: 'Aura de Fogo Azul', emoji: '🔵', color: '#2563eb', price: 350, desc: 'Exclusivo do Baú VIP: Aura de Fogo Azul (VIP)', exclusive: true },
+    aura_vip_roxa_lendaria: { id: 'aura_vip_roxa_lendaria', name: 'Aura Roxa Lendária', emoji: '💜', color: '#a855f7', price: 350, desc: 'Exclusivo do Baú VIP: Aura Roxa Lendária (VIP)', exclusive: true },
+    aura_vip_dourada_imperial: { id: 'aura_vip_dourada_imperial', name: 'Aura Dourada Imperial', emoji: '👑', color: '#f59e0b', price: 350, desc: 'Exclusivo do Baú VIP: Aura Dourada Imperial (VIP)', exclusive: true },
+    aura_vip_chuva_estrelas_vip: { id: 'aura_vip_chuva_estrelas_vip', name: 'Chuva de Estrelas', emoji: '🌠', color: '#facc15', price: 350, desc: 'Exclusivo do Baú VIP: Chuva de Estrelas (VIP)', exclusive: true },
+    aura_vip_rastro_galaxia: { id: 'aura_vip_rastro_galaxia', name: 'Rastro de Galáxia', emoji: '🌌', color: '#6366f1', price: 350, desc: 'Exclusivo do Baú VIP: Rastro de Galáxia (VIP)', exclusive: true },
+    aura_vip_energia_cosmica: { id: 'aura_vip_energia_cosmica', name: 'Energia Cósmica', emoji: '⚡', color: '#22d3ee', price: 350, desc: 'Exclusivo do Baú VIP: Energia Cósmica (VIP)', exclusive: true },
+    aura_vip_particulas_diamante: { id: 'aura_vip_particulas_diamante', name: 'Partículas de Diamante', emoji: '💎', color: '#a5f3fc', price: 350, desc: 'Exclusivo do Baú VIP: Partículas de Diamante (VIP)', exclusive: true },
+    aura_vip_brilho_nebulosa: { id: 'aura_vip_brilho_nebulosa', name: 'Brilho de Nebulosa', emoji: '🔮', color: '#c084fc', price: 350, desc: 'Exclusivo do Baú VIP: Brilho de Nebulosa (VIP)', exclusive: true },
+    aura_vip_explosao_estrelas: { id: 'aura_vip_explosao_estrelas', name: 'Explosão de Estrelas', emoji: '💥', color: '#fb923c', price: 350, desc: 'Exclusivo do Baú VIP: Explosão de Estrelas (VIP)', exclusive: true },
+    aura_vip_chuva_meteoros: { id: 'aura_vip_chuva_meteoros', name: 'Chuva de Meteoros', emoji: '☄️', color: '#fb923c', price: 350, desc: 'Exclusivo do Baú VIP: Chuva de Meteoros (VIP Raro)', exclusive: true },
+    aura_vip_campo_gravidade: { id: 'aura_vip_campo_gravidade', name: 'Campo de Gravidade', emoji: '🧲', color: '#6366f1', price: 350, desc: 'Exclusivo do Baú VIP: Campo de Gravidade (VIP Raro)', exclusive: true },
+    aura_vip_teletransporte_dourado: { id: 'aura_vip_teletransporte_dourado', name: 'Teletransporte Dourado', emoji: '✨', color: '#facc15', price: 350, desc: 'Exclusivo do Baú VIP: Teletransporte Dourado (VIP Raro)', exclusive: true },
+    aura_vip_criador: { id: 'aura_vip_criador', name: 'Aura do Criador', emoji: '🌟', color: '#ffffff', price: 500, desc: 'Exclusivo do Baú VIP: Aura do Criador (VIP Supremo)', exclusive: true },
+    aura_vip_constelacao_viva: { id: 'aura_vip_constelacao_viva', name: 'Constelação Viva', emoji: '✨', color: '#818cf8', price: 500, desc: 'Exclusivo do Baú VIP: Constelação Viva (VIP Supremo)', exclusive: true },
+    aura_vip_poder_universo: { id: 'aura_vip_poder_universo', name: 'Poder do Universo', emoji: '🌌', color: '#a855f7', price: 500, desc: 'Exclusivo do Baú VIP: Poder do Universo (VIP Supremo)', exclusive: true },
   },
 };
 let toastT;
@@ -1768,7 +1852,7 @@ const BAUS_ITENS_UI = {
   bau_mistico: 'Vestido Lilás, Terno Prata, Máscara de Raposa, Asas de Morcego, Aura Eclipse',
   bau_lendario: 'Armadura Dourada, Vestido Aurora, Coroa de Cristal, Espada nas Costas, Aura Luz Divina',
   saco_arvore: 'Casaco Outono, Jaqueta de Couro, Chapéu de Palha, Cesta de Flores, Aura Ciclone',
-  bau_vip: 'Terno VIP Safira, Vestido VIP Rubi, Cetro VIP, Asas VIP Fênix, Aura VIP Coroa Solar',
+  bau_vip: '85 itens exclusivos VIP: coroas, máscaras, asas, auras, lendários, montarias, luxo, raros e supremos (Coroa dos Deuses, Aura do Criador, Dragão do Infinito…)',
 };
 const COLEC_LENDARIO_UI = 'aura_lendaria_crepusculo';
 const colecInfo = (u, cid = COL_CUR) => {
@@ -1920,7 +2004,13 @@ function rewardArtSvg(it) {
       ${id === 'aura_vip_coroa_solar' ? crown(80, 76, 58, gold) + star(80, 108, 11, white) : `<text x="80" y="96" text-anchor="middle" font-size="42">${em}</text>`}
       ${star(34, 42, 9, white)}${star(126, 48, 8, gold)}${star(122, 118, 9, white)}${star(38, 120, 7, gold)}`;
   } else if (kind === 'roupa' || kind === 'traje') {
-    if (/vestido|saia/i.test(name)) {
+    if (/calca|calça/i.test(id + name)) {
+      body = `<path d="M54 28 L106 28 L112 132 L88 132 L80 70 L72 132 L48 132 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><rect x="54" y="28" width="52" height="12" fill="${gold}"/>${star(64, 92, 8, white)}${star(98, 108, 7, gold)}<path d="M80 44 L80 66" stroke="${white}" stroke-width="4" opacity=".6"/>`;
+    } else if (/bota/i.test(id + name)) {
+      body = `<path d="M48 30 L74 30 L74 96 L104 108 L104 128 L46 128 Z M92 30 L118 30 L118 96 L146 108 L146 128 L90 128 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round" transform="translate(-12 0)"/><rect x="36" y="122" width="62" height="10" fill="${gold}"/><rect x="80" y="122" width="62" height="10" fill="${gold}"/>${star(58, 66, 9, white)}${star(102, 66, 9, white)}<ellipse cx="80" cy="142" rx="52" ry="8" fill="${color}" opacity=".45"/>`;
+    } else if (/armadura/i.test(id + name)) {
+      body = `<path d="M50 36 L68 24 L92 24 L110 36 L122 62 L106 70 L106 132 L54 132 L54 70 L38 62 Z" fill="${color}" stroke="${gold2}" stroke-width="4" stroke-linejoin="round"/><path d="M54 70 L106 70 M54 100 L106 100" stroke="${gold}" stroke-width="5"/>${star(80, 52, 15, gold)}<circle cx="80" cy="86" r="9" fill="#38bdf8" stroke="${white}" stroke-width="2"/><path d="M62 116 L98 116" stroke="${gold}" stroke-width="6"/>`;
+    } else if (/vestido|saia/i.test(name)) {
       body = `<path d="M64 26 Q80 38 96 26 L92 62 L118 132 Q80 144 42 132 L68 62 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><rect x="64" y="58" width="32" height="9" rx="4" fill="${gold}"/><path d="M68 66 L54 130 M92 66 L106 130" stroke="${white}" stroke-width="4" opacity=".45"/>`;
     } else {
       body = `<path d="M52 34 L70 24 L80 42 L90 24 L108 34 L118 58 L104 64 L104 132 L56 132 L56 64 L42 58 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M70 24 L80 42 L90 24" fill="none" stroke="${gold}" stroke-width="5"/><rect x="56" y="118" width="48" height="8" fill="${gold}" opacity=".85"/>${star(80, 82, 13, white)}`;
@@ -1935,11 +2025,33 @@ function rewardArtSvg(it) {
     else if (/cesta|basket/i.test(id + name)) body = `<path d="M42 76 L118 76 L108 132 L52 132 Z" fill="#92400e" stroke="#451a03" stroke-width="4" stroke-linejoin="round"/><path d="M52 76 Q80 28 108 76" fill="none" stroke="#92400e" stroke-width="8"/><circle cx="58" cy="68" r="13" fill="#f472b6"/><circle cx="80" cy="60" r="14" fill="${gold}"/><circle cx="102" cy="68" r="13" fill="#a78bfa"/>`;
     else if (/oculos|visor/i.test(id + name)) body = `<rect x="28" y="62" width="44" height="34" rx="14" fill="${dark}" stroke="${color}" stroke-width="6"/><rect x="88" y="62" width="44" height="34" rx="14" fill="${dark}" stroke="${color}" stroke-width="6"/><path d="M72 74 Q80 66 88 74" stroke="${gold}" stroke-width="6" fill="none"/>`;
     else if (/fone|headset/i.test(id + name)) body = `<path d="M42 104 L42 78 Q42 34 80 34 Q118 34 118 78 L118 104" fill="none" stroke="${color}" stroke-width="12"/><rect x="28" y="88" width="28" height="44" rx="12" fill="${dark}" stroke="${color}" stroke-width="5"/><rect x="104" y="88" width="28" height="44" rx="12" fill="${dark}" stroke="${color}" stroke-width="5"/>`;
+    else if (/capacete/i.test(id + name)) body = `<path d="M34 92 Q36 34 80 32 Q124 34 126 92 L112 92 Q110 58 80 56 Q50 58 48 92 Z" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="46" y="78" width="68" height="18" rx="8" fill="${dark}"/><rect x="52" y="83" width="56" height="8" rx="4" fill="#67e8f9"/>${star(80, 46, 11, gold)}`;
+    else if (/capa/i.test(id + name)) body = `<path d="M56 28 Q80 42 104 28 L124 132 Q80 118 36 132 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M56 28 Q80 42 104 28" fill="none" stroke="${gold}" stroke-width="7"/>${star(80, 76, 14, gold)}${star(58, 108, 8, white)}${star(102, 108, 8, white)}`;
+    else if (/cajado|cetro/i.test(id + name)) body = `<path d="M58 140 L98 56" stroke="${gold2}" stroke-width="11" stroke-linecap="round"/><path d="M58 140 L98 56" stroke="${gold}" stroke-width="5" stroke-linecap="round"/>${star(106, 44, 32, color)}${star(106, 44, 17, white)}<circle cx="52" cy="146" r="9" fill="${gold}" stroke="${gold2}" stroke-width="3"/>`;
+    else if (/portal/i.test(id + name)) body = `<ellipse cx="80" cy="80" rx="46" ry="62" fill="${dark}" stroke="${color}" stroke-width="9"/><ellipse cx="80" cy="80" rx="32" ry="48" fill="none" stroke="${gold}" stroke-width="4" opacity=".85"/><path d="M62 44 Q96 62 70 88 Q52 108 84 122" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>${star(34, 36, 9, white)}${star(128, 52, 8, gold)}${star(122, 122, 9, white)}`;
+    else if (/trono|sofa|sofá|poltrona|cadeira/i.test(id + name)) body = `<path d="M46 132 L46 44 Q46 28 62 28 L98 28 Q114 28 114 44 L114 132 L98 132 L98 96 L62 96 L62 132 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><rect x="38" y="88" width="84" height="18" rx="8" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="54" y="38" width="52" height="44" rx="10" fill="${dark}" opacity=".35"/>${/trono/i.test(id + name) ? crown(80, 24, 52, gold) : star(80, 60, 12, gold)}<rect x="42" y="130" width="76" height="8" fill="${gold}"/>`;
+    else if (/tapete/i.test(id + name)) body = `<path d="M22 104 Q52 84 80 100 Q108 116 138 96 L132 122 Q104 140 78 126 Q50 112 28 128 Z" fill="${color}" stroke="${gold}" stroke-width="5" stroke-linejoin="round"/><path d="M34 108 Q80 92 126 104" fill="none" stroke="${gold}" stroke-width="4"/>${star(80, 66, 13, gold)}${star(44, 52, 8, white)}${star(116, 48, 9, white)}`;
+    else if (/hoverboard|prancha/i.test(id + name)) body = `<path d="M20 104 Q80 84 140 104 L132 122 Q80 106 28 122 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M34 106 Q80 94 126 106" fill="none" stroke="${gold}" stroke-width="5"/><ellipse cx="80" cy="136" rx="46" ry="9" fill="${color}" opacity=".5"/>${star(80, 62, 13, gold)}${star(46, 44, 8, white)}${star(114, 40, 9, white)}`;
+    else if (/disco_voador|disco voador/i.test(id + name)) body = `<ellipse cx="80" cy="92" rx="62" ry="24" fill="${color}" stroke="${gold2}" stroke-width="4"/><path d="M48 84 Q58 48 80 48 Q102 48 112 84 Z" fill="#a5f3fc" stroke="${dark}" stroke-width="4"/><circle cx="44" cy="98" r="6" fill="${white}"/><circle cx="80" cy="106" r="6" fill="${white}"/><circle cx="116" cy="98" r="6" fill="${white}"/><path d="M58 116 L48 142 M102 116 L112 142" stroke="${gold}" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
+    else if (/nave/i.test(id + name)) body = `<path d="M80 18 Q102 52 100 96 L60 96 Q58 52 80 18 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><circle cx="80" cy="62" r="13" fill="#67e8f9" stroke="${dark}" stroke-width="4"/><path d="M60 92 L36 124 L62 118 M100 92 L124 124 L98 118" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M68 118 Q80 148 92 118 Q80 130 68 118 Z" fill="#fb923c"/>${star(42, 44, 8, white)}${star(120, 58, 9, gold)}`;
+    else if (/moto/i.test(id + name)) body = `<circle cx="46" cy="112" r="24" fill="none" stroke="${color}" stroke-width="9"/><circle cx="116" cy="112" r="24" fill="none" stroke="${color}" stroke-width="9"/><path d="M46 112 L76 74 L104 78 L116 112 M76 74 L64 112 M104 78 L112 58" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M62 66 L92 62" stroke="${gold}" stroke-width="10" stroke-linecap="round"/>${star(122, 44, 9, white)}`;
+    else if (/satelite|satélite/i.test(id + name)) body = `<rect x="62" y="62" width="38" height="34" rx="7" fill="${color}" stroke="${dark}" stroke-width="4" transform="rotate(-18 80 80)"/><rect x="12" y="58" width="42" height="28" rx="5" fill="#2563eb" stroke="${dark}" stroke-width="4" transform="rotate(-18 33 72)"/><rect x="106" y="70" width="42" height="28" rx="5" fill="#2563eb" stroke="${dark}" stroke-width="4" transform="rotate(-18 127 84)"/><path d="M84 58 L104 30" stroke="${gold}" stroke-width="5" stroke-linecap="round"/>${star(110, 26, 10, gold)}`;
+    else if (/planeta/i.test(id + name)) body = `<circle cx="80" cy="80" r="40" fill="${color}" stroke="${dark}" stroke-width="4"/><path d="M48 66 Q72 52 92 66 Q112 78 104 98 Q78 112 54 96 Q42 80 48 66 Z" fill="#34d399" opacity=".85"/><ellipse cx="80" cy="86" rx="64" ry="17" fill="none" stroke="${gold}" stroke-width="6" transform="rotate(-14 80 86)"/>${star(36, 36, 8, white)}${star(126, 44, 9, gold)}`;
+    else if (/escudo/i.test(id + name)) body = `<path d="M80 22 L124 38 L118 92 Q108 124 80 140 Q52 124 42 92 L36 38 Z" fill="${color}" opacity=".8" stroke="${white}" stroke-width="5" stroke-linejoin="round"/><path d="M80 36 L110 47 L105 88 Q98 112 80 124 Q62 112 55 88 L50 47 Z" fill="${dark}" opacity=".35"/>${star(80, 80, 17, gold)}`;
+    else if (/livro/i.test(id + name)) body = `<path d="M80 42 Q58 28 34 36 L34 126 Q58 118 80 132 Q102 118 126 126 L126 36 Q102 28 80 42 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M80 42 L80 132" stroke="${gold}" stroke-width="5"/><path d="M46 56 Q62 50 72 58 M46 78 Q62 72 72 80 M88 58 Q104 50 114 56 M88 80 Q104 72 114 78" stroke="${white}" stroke-width="4" fill="none" opacity=".8"/>${star(80, 30, 11, gold)}`;
+    else if (/relogio|relógio/i.test(id + name)) body = `<circle cx="80" cy="84" r="48" fill="${dark}" stroke="${gold}" stroke-width="8"/><circle cx="80" cy="84" r="36" fill="${color}" opacity=".45"/><path d="M80 84 L80 56 M80 84 L102 96" stroke="${white}" stroke-width="7" stroke-linecap="round"/><circle cx="80" cy="84" r="7" fill="${gold}"/>${star(80, 24, 10, gold)}${star(34, 44, 7, white)}${star(126, 44, 7, white)}`;
+    else if (/cubo/i.test(id + name)) body = `<path d="M80 28 L126 54 L126 108 L80 134 L34 108 L34 54 Z" fill="${color}" opacity=".75" stroke="${white}" stroke-width="4" stroke-linejoin="round"/><path d="M34 54 L80 80 L126 54 M80 80 L80 134" stroke="${white}" stroke-width="4" fill="none"/>${star(80, 80, 13, gold)}`;
+    else if (/orbe|cristal|diamante|reliquia|relíquia|coracao|coração/i.test(id + name)) body = `<polygon points="80,22 118,62 80,140 42,62" fill="${color}" stroke="${white}" stroke-width="4" stroke-linejoin="round"/><path d="M42 62 L118 62 M80 22 L62 62 L80 140 M80 22 L98 62 L80 140" stroke="${white}" stroke-width="3" fill="none" opacity=".75"/><ellipse cx="80" cy="82" rx="58" ry="18" fill="none" stroke="${gold}" stroke-width="5" transform="rotate(-16 80 82)"/>${star(40, 38, 9, white)}${star(122, 104, 8, gold)}`;
+    else if (/mochila/i.test(id + name)) body = `<rect x="46" y="42" width="68" height="88" rx="18" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="60" y="92" width="40" height="28" rx="9" fill="${dark}" opacity=".4"/><path d="M62 42 Q80 20 98 42" fill="none" stroke="${gold}" stroke-width="7"/>${star(80, 70, 14, gold)}`;
+    else if (/anel|colar|pulseira/i.test(id + name)) body = `<circle cx="80" cy="92" r="38" fill="none" stroke="${gold}" stroke-width="11"/>${star(80, 42, 20, color)}${star(80, 42, 10, white)}<circle cx="48" cy="66" r="6" fill="${color}"/><circle cx="112" cy="66" r="6" fill="${color}"/>`;
     else body = `<polygon points="80,24 126,58 108,130 52,130 34,58" fill="${color}" stroke="${gold}" stroke-width="5" stroke-linejoin="round"/><text x="80" y="102" text-anchor="middle" font-size="54">${em}</text>`;
   } else if (kind === 'peca') {
     body = `<path d="M48 42 L72 42 Q72 24 88 24 Q104 24 104 42 L116 42 L116 66 Q134 66 134 82 Q134 98 116 98 L116 126 L88 126 Q88 108 72 108 Q56 108 56 126 L36 126 L36 98 Q18 98 18 82 Q18 66 36 66 L36 42 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round" transform="translate(4 4) scale(.92)"/><text x="80" y="98" text-anchor="middle" font-size="46">${em}</text>`;
   } else if (kind === 'pet') {
-    body = `<ellipse cx="80" cy="104" rx="34" ry="28" fill="${color}" opacity=".9"/><circle cx="46" cy="72" r="15" fill="${color}"/><circle cx="70" cy="56" r="16" fill="${color}"/><circle cx="96" cy="56" r="16" fill="${color}"/><circle cx="116" cy="74" r="15" fill="${color}"/><text x="80" y="122" text-anchor="middle" font-size="44">${em}</text>`;
+    const asasPet = /dragao|dragão|fenix|fênix|fantasma/i.test(id + name)
+      ? `<path d="M64 78 Q24 30 12 48 Q30 62 22 82 Q46 76 52 96 Z M96 78 Q136 30 148 48 Q130 62 138 82 Q114 76 108 96 Z" fill="${color}" opacity=".65" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>` : '';
+    const chifrePet = /unicornio|unicórnio/i.test(id + name) ? `<path d="M104 34 L116 12 L120 40 Z" fill="${gold}" stroke="${gold2}" stroke-width="3"/>` : '';
+    body = `${asasPet}<ellipse cx="76" cy="98" rx="42" ry="27" fill="${color}" stroke="${dark}" stroke-width="4"/><circle cx="112" cy="72" r="24" fill="${color}" stroke="${dark}" stroke-width="4"/><path d="M96 56 L90 34 L108 48 M122 54 L128 34 L134 56" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>${chifrePet}<circle cx="118" cy="70" r="4" fill="${dark}"/><path d="M38 92 Q16 84 20 62" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"/><path d="M54 120 L50 142 M72 122 L70 142 M94 120 L98 142" stroke="${dark}" stroke-width="9" stroke-linecap="round"/><text x="72" y="108" text-anchor="middle" font-size="30">${em}</text>${star(40, 38, 9, gold)}${star(128, 34, 8, white)}`;
   } else if (kind === 'bau') {
     body = `<path d="M34 72 Q38 38 80 38 Q122 38 126 72 L126 82 L34 82 Z" fill="${id === 'bau_vip' ? '#7c2d12' : color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="82" width="92" height="52" rx="8" fill="${id === 'bau_vip' ? '#92400e' : color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="82" width="92" height="10" fill="${gold}"/><rect x="70" y="76" width="20" height="28" rx="5" fill="${gold}" stroke="${gold2}" stroke-width="3"/><circle cx="80" cy="90" r="5" fill="${dark}"/>${id === 'bau_vip' ? crown(80, 48, 44, gold) : `<text x="80" y="66" text-anchor="middle" font-size="30">${em}</text>`}`;
   } else if (kind === 'cosmos') {
@@ -2510,7 +2622,7 @@ function menuShopHtml(u) {
       return `<div class="citem"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">${extra}</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="${kind}" data-id="${id}">Comprar</button>`}</div></div>`;
     };
     body = `<p class="muted">Você tem 💎 <b>${u.uc || 0} UG</b>. Recarregue em Menu → Configuração → Sistema de recarga.</p>
-      <b>🐾 Pets Super Épicos</b><div class="cgrid mt">${Object.entries(UG_SHOP.pet).map(([id, x]) => card('pet', id, x, 'Super épico · te segue em todos os planetas')).join('')}</div>
+      <b>🐾 Pets Super Épicos</b><div class="cgrid mt">${Object.entries(UG_SHOP.pet).filter(([, x]) => !x.exclusive).map(([id, x]) => card('pet', id, x, 'Super épico · te segue em todos os planetas')).join('')}</div>
       <b class="mt" style="display:block">🪐 Planetas Pessoais</b><div class="cgrid mt">${Object.entries(UG_SHOP.planeta).map(([id, x]) => card('planeta', id, x, 'Seu próprio planeta de chat (até 3)')).join('')}</div>
       ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas colocados à venda pelos donos e planetas de contas apagadas (0,50 UniGemas).</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => { const mine = p.saleByOwner && p.ownerName === S.me?.name; return `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">${mine ? 'Seu planeta está à venda' : p.saleByOwner ? `À venda pelo dono ${esc(p.ownerName || '')} · você vira o novo dono` : 'Conta apagada · você vira o novo dono'}</span><div class="row between mt"><span>💎 ${fmtPrecoUG(p.salePrice)} UG</span>${mine ? `<button data-a="planetinfo" data-r="${esc(p.n)}">Gerenciar</button>` : `<button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button>`}</div></div>`; }).join('')}</div>` : ''}
       <b class="mt" style="display:block">🎭 Traje exclusivo</b><div class="cgrid mt">${Object.entries(UG_SHOP.traje).map(([id, x]) => { const own = ownsItem(u, 'traje', id); return `<div class="citem"><img src="${esc(x.image)}" alt="${esc(x.name)}" style="width:100%;max-height:210px;object-fit:contain;border-radius:12px;background:#171323"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">Traje especial de Natal · máscara e capuz</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="traje" data-id="${id}">Comprar</button>`}</div></div>`; }).join('')}</div>`;

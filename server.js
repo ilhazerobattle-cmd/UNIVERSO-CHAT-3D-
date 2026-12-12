@@ -1258,7 +1258,93 @@ const BAU_VIP_ITENS = [
   ['roupa', 'roupa_vip_terno_safira'], ['roupa', 'roupa_vip_vestido_rubi'],
   ['acessorio', 'cetro_vip_estrela_real'], ['acessorio', 'asas_vip_fenix_dourada'],
   ['aura', 'aura_vip_coroa_solar'],
+  // 80 itens VIP novos pedidos pelo Gilberto (roupas/acessórios, efeitos/auras,
+  // asas, lendários, veículos/montarias, luxo, exclusivos/raros e supremos).
+  ['acessorio', 'coroa_imperial_dourada_vip'], // 1. Coroa Imperial Dourada
+  ['acessorio', 'mascara_galactica_vip'], // 2. Máscara Galáctica
+  ['acessorio', 'asas_cristal_vip'], // 3. Asas de Cristal
+  ['acessorio', 'capacete_nebulosa_vip'], // 4. Capacete Nebulosa
+  ['acessorio', 'oculos_cyber_vip_vip'], // 5. Óculos Cyber VIP
+  ['roupa', 'roupa_vip_jaqueta_cosmica'], // 6. Jaqueta Cósmica
+  ['roupa', 'roupa_vip_calca_estelar'], // 7. Calça Estelar
+  ['roupa', 'roupa_vip_botas_gravitacionais'], // 8. Botas Gravitacionais
+  ['acessorio', 'capa_infinito_vip'], // 9. Capa do Infinito
+  ['acessorio', 'mascara_eclipse_vip'], // 10. Máscara Eclipse
+  ['aura', 'aura_vip_celestial_vip'], // 11. Aura Celestial
+  ['aura', 'aura_vip_fogo_azul_vip'], // 12. Aura de Fogo Azul
+  ['aura', 'aura_vip_roxa_lendaria'], // 13. Aura Roxa Lendária
+  ['aura', 'aura_vip_dourada_imperial'], // 14. Aura Dourada Imperial
+  ['aura', 'aura_vip_chuva_estrelas_vip'], // 15. Chuva de Estrelas
+  ['aura', 'aura_vip_rastro_galaxia'], // 16. Rastro de Galáxia
+  ['aura', 'aura_vip_energia_cosmica'], // 17. Energia Cósmica
+  ['aura', 'aura_vip_particulas_diamante'], // 18. Partículas de Diamante
+  ['aura', 'aura_vip_brilho_nebulosa'], // 19. Brilho de Nebulosa
+  ['aura', 'aura_vip_explosao_estrelas'], // 20. Explosão de Estrelas
+  ['acessorio', 'asas_anjo_douradas_vip'], // 21. Asas de Anjo Douradas
+  ['acessorio', 'asas_demoniacas_roxas_vip'], // 22. Asas Demoníacas Roxas
+  ['acessorio', 'asas_energia_azul_vip'], // 23. Asas de Energia Azul
+  ['acessorio', 'asas_cristal_rosa_vip'], // 24. Asas de Cristal Rosa
+  ['acessorio', 'asas_universo_vip'], // 25. Asas do Universo
+  ['acessorio', 'asas_solares_vip'], // 26. Asas Solares
+  ['acessorio', 'asas_lunares_vip'], // 27. Asas Lunares
+  ['acessorio', 'asas_dragao_cosmico_vip'], // 28. Asas de Dragão Cósmico
+  ['acessorio', 'asas_holograficas_vip'], // 29. Asas Holográficas
+  ['acessorio', 'asas_infinito_vip'], // 30. Asas do Infinito
+  ['acessorio', 'cajado_supremo_vip'], // 31. Cajado Supremo
+  ['acessorio', 'espada_estelar_vip'], // 32. Espada Estelar
+  ['acessorio', 'orbe_poder_vip'], // 33. Orbe do Poder
+  ['acessorio', 'cristal_infinito_vip'], // 34. Cristal do Infinito
+  ['acessorio', 'relogio_dimensional_vip'], // 35. Relógio Dimensional
+  ['acessorio', 'livro_universos_vip'], // 36. Livro dos Universos
+  ['acessorio', 'cetro_imperial_vip'], // 37. Cetro Imperial
+  ['acessorio', 'diamante_cosmico_vip'], // 38. Diamante Cósmico
+  ['acessorio', 'cubo_realidade_vip'], // 39. Cubo da Realidade
+  ['acessorio', 'reliquia_celestial_vip'], // 40. Relíquia Celestial
+  ['acessorio', 'hoverboard_neon_vip'], // 41. Hoverboard Neon
+  ['acessorio', 'prancha_galactica_vip'], // 42. Prancha Galáctica
+  ['acessorio', 'nave_pessoal_vip_vip'], // 43. Nave Pessoal VIP
+  ['acessorio', 'disco_voador_dourado_vip'], // 44. Disco Voador Dourado
+  ['acessorio', 'moto_holografica_vip'], // 45. Moto Holográfica
+  ['pet', 'pet_vip_dragao_estelar'], // 46. Dragão Estelar
+  ['pet', 'pet_vip_fenix_cosmica'], // 47. Fênix Cósmica
+  ['pet', 'pet_vip_unicornio_galactico'], // 48. Unicórnio Galáctico
+  ['pet', 'pet_vip_tigre_energia'], // 49. Tigre de Energia
+  ['pet', 'pet_vip_lobo_nebuloso'], // 50. Lobo Nebuloso
+  ['acessorio', 'trono_imperial_vip'], // 51. Trono Imperial
+  ['acessorio', 'sofa_flutuante_vip'], // 52. Sofá Flutuante
+  ['acessorio', 'poltrona_diamante_vip'], // 53. Poltrona Diamante
+  ['acessorio', 'cadeira_holografica_vip'], // 54. Cadeira Holográfica
+  ['acessorio', 'tapete_voador_vip'], // 55. Tapete Voador
+  ['acessorio', 'coroa_universo_vip'], // 56. Coroa do Universo
+  ['acessorio', 'anel_infinito_vip'], // 57. Anel do Infinito
+  ['acessorio', 'colar_estrelas_vip'], // 58. Colar de Estrelas
+  ['acessorio', 'pulseira_cosmica_vip'], // 59. Pulseira Cósmica
+  ['acessorio', 'mochila_galactica_vip'], // 60. Mochila Galáctica
+  ['acessorio', 'portal_particular_vip'], // 61. Portal Particular
+  ['acessorio', 'mini_planeta_pessoal_vip'], // 62. Mini Planeta Pessoal
+  ['acessorio', 'satelite_companheiro_vip'], // 63. Satélite Companheiro
+  ['pet', 'pet_vip_robo_assistente_vip'], // 64. Robô Assistente VIP
+  ['pet', 'pet_vip_mascote_estelar'], // 65. Mascote Estelar
+  ['aura', 'aura_vip_chuva_meteoros'], // 66. Chuva de Meteoros
+  ['aura', 'aura_vip_campo_gravidade'], // 67. Campo de Gravidade
+  ['aura', 'aura_vip_teletransporte_dourado'], // 68. Teletransporte Dourado
+  ['acessorio', 'escudo_holografico_vip'], // 69. Escudo Holográfico
+  ['pet', 'pet_vip_fantasma_cosmico_vip'], // 70. Fantasma Cósmico
+  ['acessorio', 'coroa_deuses_vip'], // 71. Coroa dos Deuses
+  ['aura', 'aura_vip_criador'], // 72. Aura do Criador
+  ['acessorio', 'asas_supremo_vip'], // 73. Asas do Supremo
+  ['acessorio', 'trono_eternidade_vip'], // 74. Trono da Eternidade
+  ['acessorio', 'portal_multiversal_vip'], // 75. Portal Multiversal
+  ['pet', 'pet_vip_dragao_infinito'], // 76. Dragão do Infinito
+  ['roupa', 'roupa_vip_armadura_divina'], // 77. Armadura Divina
+  ['acessorio', 'coracao_galaxia_vip'], // 78. Coração da Galáxia
+  ['aura', 'aura_vip_constelacao_viva'], // 79. Constelação Viva
+  ['aura', 'aura_vip_poder_universo'], // 80. Poder do Universo
 ];
+// Peso no sorteio do item exclusivo (padrão 10): supremos (71–80) bem mais
+// raros (2), lendários (31–40) peso 6, exclusivos/raros (61–70) peso 8.
+const BAU_VIP_PESOS = { 'cajado_supremo_vip': 6, 'espada_estelar_vip': 6, 'orbe_poder_vip': 6, 'cristal_infinito_vip': 6, 'relogio_dimensional_vip': 6, 'livro_universos_vip': 6, 'cetro_imperial_vip': 6, 'diamante_cosmico_vip': 6, 'cubo_realidade_vip': 6, 'reliquia_celestial_vip': 6, 'portal_particular_vip': 8, 'mini_planeta_pessoal_vip': 8, 'satelite_companheiro_vip': 8, 'pet_vip_robo_assistente_vip': 8, 'pet_vip_mascote_estelar': 8, 'aura_vip_chuva_meteoros': 8, 'aura_vip_campo_gravidade': 8, 'aura_vip_teletransporte_dourado': 8, 'escudo_holografico_vip': 8, 'pet_vip_fantasma_cosmico_vip': 8, 'coroa_deuses_vip': 2, 'aura_vip_criador': 2, 'asas_supremo_vip': 2, 'trono_eternidade_vip': 2, 'portal_multiversal_vip': 2, 'pet_vip_dragao_infinito': 2, 'roupa_vip_armadura_divina': 2, 'coracao_galaxia_vip': 2, 'aura_vip_constelacao_viva': 2, 'aura_vip_poder_universo': 2 };
+const BAU_VIP_RARIDADE = { 'cajado_supremo_vip': 'Exclusivo VIP Lendário', 'espada_estelar_vip': 'Exclusivo VIP Lendário', 'orbe_poder_vip': 'Exclusivo VIP Lendário', 'cristal_infinito_vip': 'Exclusivo VIP Lendário', 'relogio_dimensional_vip': 'Exclusivo VIP Lendário', 'livro_universos_vip': 'Exclusivo VIP Lendário', 'cetro_imperial_vip': 'Exclusivo VIP Lendário', 'diamante_cosmico_vip': 'Exclusivo VIP Lendário', 'cubo_realidade_vip': 'Exclusivo VIP Lendário', 'reliquia_celestial_vip': 'Exclusivo VIP Lendário', 'portal_particular_vip': 'Exclusivo VIP Raro', 'mini_planeta_pessoal_vip': 'Exclusivo VIP Raro', 'satelite_companheiro_vip': 'Exclusivo VIP Raro', 'pet_vip_robo_assistente_vip': 'Exclusivo VIP Raro', 'pet_vip_mascote_estelar': 'Exclusivo VIP Raro', 'aura_vip_chuva_meteoros': 'Exclusivo VIP Raro', 'aura_vip_campo_gravidade': 'Exclusivo VIP Raro', 'aura_vip_teletransporte_dourado': 'Exclusivo VIP Raro', 'escudo_holografico_vip': 'Exclusivo VIP Raro', 'pet_vip_fantasma_cosmico_vip': 'Exclusivo VIP Raro', 'coroa_deuses_vip': 'Exclusivo VIP Supremo', 'aura_vip_criador': 'Exclusivo VIP Supremo', 'asas_supremo_vip': 'Exclusivo VIP Supremo', 'trono_eternidade_vip': 'Exclusivo VIP Supremo', 'portal_multiversal_vip': 'Exclusivo VIP Supremo', 'pet_vip_dragao_infinito': 'Exclusivo VIP Supremo', 'roupa_vip_armadura_divina': 'Exclusivo VIP Supremo', 'coracao_galaxia_vip': 'Exclusivo VIP Supremo', 'aura_vip_constelacao_viva': 'Exclusivo VIP Supremo', 'aura_vip_poder_universo': 'Exclusivo VIP Supremo' };
 const BAU_VIP_IDS = BAU_VIP_ITENS.map(([, id]) => id);
 // Detalhe estruturado da recompensa para a tela de revelação animada do
 // cliente (o item aparece desenhado, com o formato dele, igual ao Galaxy).
@@ -1283,9 +1369,14 @@ function grantCosmeticReward(u, kind, id, details, rarity) {
     rewardDetail(details, kind, id, s.name, s.emoji, s.color, rarity);
     return `${s.emoji} ${s.name}`;
   }
+  if (kind === 'pet') {
+    if (!addItem(u, { id: 'pet:' + id, type: 'pet', name: s.name, emoji: s.emoji, tier: 'VIP' })) return null;
+    rewardDetail(details, kind, id, s.name, s.emoji, s.color || '#facc15', rarity);
+    return `${s.emoji} ${s.name}`;
+  }
   return null;
 }
-const ownsCosmeticId = (u, id) => u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.outfitId === id || x.accId === id || x.auraId === id);
+const ownsCosmeticId = (u, id) => u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.id === 'pet:' + id || x.outfitId === id || x.accId === id || x.auraId === id);
 // Sorteia 1 item exclusivo do baú que o jogador ainda não tem; null se já tem todos.
 function openBauEventItem(u, kind, details) {
   const pool = (BAUS_ITENS[kind] || []).filter(([, id]) => !ownsCosmeticId(u, id));
@@ -1297,8 +1388,13 @@ function openBauEventItem(u, kind, details) {
 function openVipChestItem(u, details) {
   const pool = BAU_VIP_ITENS.filter(([, id]) => !ownsCosmeticId(u, id));
   if (!pool.length) return null;
-  const [k2, id] = pick(pool);
-  return grantCosmeticReward(u, k2, id, details, 'Exclusivo VIP');
+  // Sorteio ponderado entre os que ainda não tem: supremos pesam 2, lendários
+  // 6, raros 8 e os demais 10 (ver BAU_VIP_PESOS).
+  const total = pool.reduce((a, [, id]) => a + (BAU_VIP_PESOS[id] || 10), 0);
+  let r = Math.random() * total, chosen = pool[pool.length - 1];
+  for (const entry of pool) { r -= BAU_VIP_PESOS[entry[1]] || 10; if (r < 0) { chosen = entry; break; } }
+  const [k2, id] = chosen;
+  return grantCosmeticReward(u, k2, id, details, BAU_VIP_RARIDADE[id] || 'Exclusivo VIP');
 }
 const PESOS_COMUM = { raro: 55, diferenciado: 30, mistico: 12, lendario: 3 };
 const PESOS_FURACAO = { raro: 40, diferenciado: 30, mistico: 20, lendario: 10 };
@@ -1578,6 +1674,11 @@ const COSMETICS = {
     // Roupas NOVAS e exclusivas do Baú VIP (compra bloqueada no 'buycosmetic').
     roupa_vip_terno_safira: { name: 'Terno VIP Safira Imperial', color: '#1d4ed8', price: 300 },
     roupa_vip_vestido_rubi: { name: 'Vestido VIP Rubi Celeste', color: '#be123c', price: 300 },
+    // Roupas dos 80 itens VIP novos (só Baú VIP).
+    roupa_vip_jaqueta_cosmica: { name: 'Jaqueta Cósmica', color: '#312e81', price: 350 },
+    roupa_vip_calca_estelar: { name: 'Calça Estelar', color: '#1e3a8a', price: 350 },
+    roupa_vip_botas_gravitacionais: { name: 'Botas Gravitacionais', color: '#0ea5e9', price: 350 },
+    roupa_vip_armadura_divina: { name: 'Armadura Divina', color: '#f8fafc', price: 500 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -1619,6 +1720,58 @@ const COSMETICS = {
     // Acessórios NOVOS e exclusivos do Baú VIP (compra bloqueada no 'buycosmetic').
     cetro_vip_estrela_real: { name: 'Cetro VIP Estrela Real', emoji: '🪄', color: '#facc15', price: 300 },
     asas_vip_fenix_dourada: { name: 'Asas VIP Fênix Dourada', emoji: '🪽', color: '#f59e0b', price: 300 },
+    // Acessórios dos 80 itens VIP novos (só Baú VIP).
+    coroa_imperial_dourada_vip: { name: 'Coroa Imperial Dourada', emoji: '👑', color: '#facc15', price: 350 },
+    mascara_galactica_vip: { name: 'Máscara Galáctica', emoji: '🎭', color: '#7c3aed', price: 350 },
+    asas_cristal_vip: { name: 'Asas de Cristal', emoji: '🪽', color: '#7dd3fc', price: 350 },
+    capacete_nebulosa_vip: { name: 'Capacete Nebulosa', emoji: '🪖', color: '#6366f1', price: 350 },
+    oculos_cyber_vip_vip: { name: 'Óculos Cyber VIP', emoji: '🕶️', color: '#22d3ee', price: 350 },
+    capa_infinito_vip: { name: 'Capa do Infinito', emoji: '🦸', color: '#4c1d95', price: 350 },
+    mascara_eclipse_vip: { name: 'Máscara Eclipse', emoji: '🌘', color: '#1e1b4b', price: 350 },
+    asas_anjo_douradas_vip: { name: 'Asas de Anjo Douradas', emoji: '🪽', color: '#fde68a', price: 350 },
+    asas_demoniacas_roxas_vip: { name: 'Asas Demoníacas Roxas', emoji: '🦇', color: '#7c3aed', price: 350 },
+    asas_energia_azul_vip: { name: 'Asas de Energia Azul', emoji: '🪽', color: '#38bdf8', price: 350 },
+    asas_cristal_rosa_vip: { name: 'Asas de Cristal Rosa', emoji: '🪽', color: '#f9a8d4', price: 350 },
+    asas_universo_vip: { name: 'Asas do Universo', emoji: '🌌', color: '#312e81', price: 350 },
+    asas_solares_vip: { name: 'Asas Solares', emoji: '☀️', color: '#f59e0b', price: 350 },
+    asas_lunares_vip: { name: 'Asas Lunares', emoji: '🌙', color: '#cbd5e1', price: 350 },
+    asas_dragao_cosmico_vip: { name: 'Asas de Dragão Cósmico', emoji: '🐲', color: '#6d28d9', price: 350 },
+    asas_holograficas_vip: { name: 'Asas Holográficas', emoji: '🪽', color: '#67e8f9', price: 350 },
+    asas_infinito_vip: { name: 'Asas do Infinito', emoji: '♾️', color: '#a855f7', price: 350 },
+    cajado_supremo_vip: { name: 'Cajado Supremo', emoji: '🪄', color: '#f59e0b', price: 400 },
+    espada_estelar_vip: { name: 'Espada Estelar', emoji: '⚔️', color: '#e2e8f0', price: 400 },
+    orbe_poder_vip: { name: 'Orbe do Poder', emoji: '🔮', color: '#a855f7', price: 400 },
+    cristal_infinito_vip: { name: 'Cristal do Infinito', emoji: '💎', color: '#22d3ee', price: 400 },
+    relogio_dimensional_vip: { name: 'Relógio Dimensional', emoji: '⏰', color: '#facc15', price: 400 },
+    livro_universos_vip: { name: 'Livro dos Universos', emoji: '📖', color: '#312e81', price: 400 },
+    cetro_imperial_vip: { name: 'Cetro Imperial', emoji: '👑', color: '#facc15', price: 400 },
+    diamante_cosmico_vip: { name: 'Diamante Cósmico', emoji: '💎', color: '#67e8f9', price: 400 },
+    cubo_realidade_vip: { name: 'Cubo da Realidade', emoji: '🧊', color: '#38bdf8', price: 400 },
+    reliquia_celestial_vip: { name: 'Relíquia Celestial', emoji: '✨', color: '#fde68a', price: 400 },
+    hoverboard_neon_vip: { name: 'Hoverboard Neon', emoji: '🛹', color: '#22d3ee', price: 350 },
+    prancha_galactica_vip: { name: 'Prancha Galáctica', emoji: '🏄', color: '#7c3aed', price: 350 },
+    nave_pessoal_vip_vip: { name: 'Nave Pessoal VIP', emoji: '🚀', color: '#cbd5e1', price: 350 },
+    disco_voador_dourado_vip: { name: 'Disco Voador Dourado', emoji: '🛸', color: '#facc15', price: 350 },
+    moto_holografica_vip: { name: 'Moto Holográfica', emoji: '🏍️', color: '#67e8f9', price: 350 },
+    trono_imperial_vip: { name: 'Trono Imperial', emoji: '🪑', color: '#f59e0b', price: 350 },
+    sofa_flutuante_vip: { name: 'Sofá Flutuante', emoji: '🛋️', color: '#7c3aed', price: 350 },
+    poltrona_diamante_vip: { name: 'Poltrona Diamante', emoji: '💎', color: '#a5f3fc', price: 350 },
+    cadeira_holografica_vip: { name: 'Cadeira Holográfica', emoji: '🪑', color: '#67e8f9', price: 350 },
+    tapete_voador_vip: { name: 'Tapete Voador', emoji: '✨', color: '#be123c', price: 350 },
+    coroa_universo_vip: { name: 'Coroa do Universo', emoji: '👑', color: '#6366f1', price: 350 },
+    anel_infinito_vip: { name: 'Anel do Infinito', emoji: '💍', color: '#facc15', price: 350 },
+    colar_estrelas_vip: { name: 'Colar de Estrelas', emoji: '📿', color: '#fde68a', price: 350 },
+    pulseira_cosmica_vip: { name: 'Pulseira Cósmica', emoji: '💫', color: '#22d3ee', price: 350 },
+    mochila_galactica_vip: { name: 'Mochila Galáctica', emoji: '🎒', color: '#312e81', price: 350 },
+    portal_particular_vip: { name: 'Portal Particular', emoji: '🌀', color: '#a855f7', price: 350 },
+    mini_planeta_pessoal_vip: { name: 'Mini Planeta Pessoal', emoji: '🪐', color: '#38bdf8', price: 350 },
+    satelite_companheiro_vip: { name: 'Satélite Companheiro', emoji: '🛰️', color: '#cbd5e1', price: 350 },
+    escudo_holografico_vip: { name: 'Escudo Holográfico', emoji: '🛡️', color: '#67e8f9', price: 350 },
+    coroa_deuses_vip: { name: 'Coroa dos Deuses', emoji: '👑', color: '#fef08a', price: 500 },
+    asas_supremo_vip: { name: 'Asas do Supremo', emoji: '🪽', color: '#fef08a', price: 500 },
+    trono_eternidade_vip: { name: 'Trono da Eternidade', emoji: '👑', color: '#312e81', price: 500 },
+    portal_multiversal_vip: { name: 'Portal Multiversal', emoji: '🌀', color: '#ec4899', price: 500 },
+    coracao_galaxia_vip: { name: 'Coração da Galáxia', emoji: '💖', color: '#ec4899', price: 500 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -1651,6 +1804,36 @@ const COSMETICS = {
     aura_lendaria_crepusculo: { name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300 },
     // Aura NOVA e exclusiva do Baú VIP (compra bloqueada no 'buycosmetic').
     aura_vip_coroa_solar: { name: 'Aura VIP Coroa Solar', emoji: '👑', color: '#fbbf24', price: 300 },
+    // Auras/efeitos dos 80 itens VIP novos (só Baú VIP).
+    aura_vip_celestial_vip: { name: 'Aura Celestial', emoji: '✨', color: '#fde68a', price: 350 },
+    aura_vip_fogo_azul_vip: { name: 'Aura de Fogo Azul', emoji: '🔵', color: '#2563eb', price: 350 },
+    aura_vip_roxa_lendaria: { name: 'Aura Roxa Lendária', emoji: '💜', color: '#a855f7', price: 350 },
+    aura_vip_dourada_imperial: { name: 'Aura Dourada Imperial', emoji: '👑', color: '#f59e0b', price: 350 },
+    aura_vip_chuva_estrelas_vip: { name: 'Chuva de Estrelas', emoji: '🌠', color: '#facc15', price: 350 },
+    aura_vip_rastro_galaxia: { name: 'Rastro de Galáxia', emoji: '🌌', color: '#6366f1', price: 350 },
+    aura_vip_energia_cosmica: { name: 'Energia Cósmica', emoji: '⚡', color: '#22d3ee', price: 350 },
+    aura_vip_particulas_diamante: { name: 'Partículas de Diamante', emoji: '💎', color: '#a5f3fc', price: 350 },
+    aura_vip_brilho_nebulosa: { name: 'Brilho de Nebulosa', emoji: '🔮', color: '#c084fc', price: 350 },
+    aura_vip_explosao_estrelas: { name: 'Explosão de Estrelas', emoji: '💥', color: '#fb923c', price: 350 },
+    aura_vip_chuva_meteoros: { name: 'Chuva de Meteoros', emoji: '☄️', color: '#fb923c', price: 350 },
+    aura_vip_campo_gravidade: { name: 'Campo de Gravidade', emoji: '🧲', color: '#6366f1', price: 350 },
+    aura_vip_teletransporte_dourado: { name: 'Teletransporte Dourado', emoji: '✨', color: '#facc15', price: 350 },
+    aura_vip_criador: { name: 'Aura do Criador', emoji: '🌟', color: '#ffffff', price: 500 },
+    aura_vip_constelacao_viva: { name: 'Constelação Viva', emoji: '✨', color: '#818cf8', price: 500 },
+    aura_vip_poder_universo: { name: 'Poder do Universo', emoji: '🌌', color: '#a855f7', price: 500 },
+  },
+  // Montarias/companheiros dos 80 itens VIP novos (só Baú VIP; não estão na
+  // Loja de UniGemas — compra bloqueada no 'buycosmetic').
+  pet: {
+    pet_vip_dragao_estelar: { name: 'Dragão Estelar', emoji: '🐲⭐', color: '#7c3aed', price: 350 },
+    pet_vip_fenix_cosmica: { name: 'Fênix Cósmica', emoji: '🪶🌌', color: '#f59e0b', price: 350 },
+    pet_vip_unicornio_galactico: { name: 'Unicórnio Galáctico', emoji: '🦄🌌', color: '#c084fc', price: 350 },
+    pet_vip_tigre_energia: { name: 'Tigre de Energia', emoji: '🐯⚡', color: '#f97316', price: 350 },
+    pet_vip_lobo_nebuloso: { name: 'Lobo Nebuloso', emoji: '🐺🌌', color: '#6366f1', price: 350 },
+    pet_vip_robo_assistente_vip: { name: 'Robô Assistente VIP', emoji: '🤖👑', color: '#94a3b8', price: 350 },
+    pet_vip_mascote_estelar: { name: 'Mascote Estelar', emoji: '🌟🐾', color: '#a855f7', price: 350 },
+    pet_vip_fantasma_cosmico_vip: { name: 'Fantasma Cósmico', emoji: '👻🌌', color: '#e0e7ff', price: 350 },
+    pet_vip_dragao_infinito: { name: 'Dragão do Infinito', emoji: '🐉♾️', color: '#6d28d9', price: 500 },
   },
 };
 
@@ -3359,7 +3542,7 @@ function handleAction(d) {
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
-      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
       if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
       if (kind === 'char') {

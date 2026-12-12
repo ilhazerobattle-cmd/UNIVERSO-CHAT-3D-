@@ -141,6 +141,11 @@ const OUTFIT_COLORS = {
   // Roupas novas e exclusivas do Baú VIP
   roupa_vip_terno_safira: 0x1d4ed8,
   roupa_vip_vestido_rubi: 0xbe123c,
+  // Roupas dos 80 itens VIP novos
+  roupa_vip_jaqueta_cosmica: 0x312e81,
+  roupa_vip_calca_estelar: 0x1e3a8a,
+  roupa_vip_botas_gravitacionais: 0x0ea5e9,
+  roupa_vip_armadura_divina: 0xf8fafc,
 };
 
 const CHAR_THEMES = {
@@ -208,10 +213,260 @@ const AURA_SPECS = {
   aura_lendaria_crepusculo: { primary: 0x9333ea, secondary: 0xfb923c, count: 14, shape: 'star', speed: 2.0 },
   // Aura nova e exclusiva do Baú VIP: coroa solar dourada, bem visível.
   aura_vip_coroa_solar: { primary: 0xfbbf24, secondary: 0xffffff, count: 16, shape: 'star', speed: 2.4 },
+  // Auras/efeitos dos 80 itens VIP novos
+  aura_vip_celestial_vip: { primary: 0xfde68a, secondary: 0xffffff, count: 12, shape: 'star', speed: 2.2 },
+  aura_vip_fogo_azul_vip: { primary: 0x2563eb, secondary: 0xffffff, count: 12, shape: 'ember', speed: 2.2 },
+  aura_vip_roxa_lendaria: { primary: 0xa855f7, secondary: 0xffffff, count: 12, shape: 'orb', speed: 2.2 },
+  aura_vip_dourada_imperial: { primary: 0xf59e0b, secondary: 0xffffff, count: 12, shape: 'star', speed: 2.2 },
+  aura_vip_chuva_estrelas_vip: { primary: 0xfacc15, secondary: 0xffffff, count: 12, shape: 'star', speed: 2.2 },
+  aura_vip_rastro_galaxia: { primary: 0x6366f1, secondary: 0xffffff, count: 12, shape: 'orb', speed: 2.2 },
+  aura_vip_energia_cosmica: { primary: 0x22d3ee, secondary: 0xffffff, count: 12, shape: 'bolt', speed: 2.2 },
+  aura_vip_particulas_diamante: { primary: 0xa5f3fc, secondary: 0xffffff, count: 12, shape: 'star', speed: 2.2 },
+  aura_vip_brilho_nebulosa: { primary: 0xc084fc, secondary: 0xffffff, count: 12, shape: 'orb', speed: 2.2 },
+  aura_vip_explosao_estrelas: { primary: 0xfb923c, secondary: 0xffffff, count: 12, shape: 'star', speed: 2.2 },
+  aura_vip_chuva_meteoros: { primary: 0xfb923c, secondary: 0xffffff, count: 14, shape: 'ember', speed: 2.2 },
+  aura_vip_campo_gravidade: { primary: 0x6366f1, secondary: 0xffffff, count: 14, shape: 'orb', speed: 2.2 },
+  aura_vip_teletransporte_dourado: { primary: 0xfacc15, secondary: 0xffffff, count: 14, shape: 'bolt', speed: 2.2 },
+  aura_vip_criador: { primary: 0xffffff, secondary: 0xfacc15, count: 18, shape: 'star', speed: 2.6 },
+  aura_vip_constelacao_viva: { primary: 0x818cf8, secondary: 0xffffff, count: 18, shape: 'star', speed: 2.6 },
+  aura_vip_poder_universo: { primary: 0xa855f7, secondary: 0xffffff, count: 18, shape: 'orb', speed: 2.6 },
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
 };
+
+// ---------- Acessórios dos 80 itens VIP novos ----------
+// Um construtor por FORMA (coroa, asas, portal, trono, veículo...) com a cor
+// de cada item: visual reconhecível no avatar sem 80 blocos repetidos e leve
+// para celular fraco (poucas malhas por item).
+const VIP_ACC_SPECS = {
+  coroa_imperial_dourada_vip: ['crown', 0xfacc15, 1],
+  mascara_galactica_vip: ['mask', 0x7c3aed, 1],
+  asas_cristal_vip: ['wings', 0x7dd3fc, 1],
+  capacete_nebulosa_vip: ['helmet', 0x6366f1, 1],
+  oculos_cyber_vip_vip: ['glasses', 0x22d3ee, 1],
+  capa_infinito_vip: ['cape', 0x4c1d95, 1],
+  mascara_eclipse_vip: ['mask', 0x1e1b4b, 1],
+  asas_anjo_douradas_vip: ['wings', 0xfde68a, 1],
+  asas_demoniacas_roxas_vip: ['batwings', 0x7c3aed, 1],
+  asas_energia_azul_vip: ['wings', 0x38bdf8, 1],
+  asas_cristal_rosa_vip: ['wings', 0xf9a8d4, 1],
+  asas_universo_vip: ['wings', 0x312e81, 1],
+  asas_solares_vip: ['wings', 0xf59e0b, 1],
+  asas_lunares_vip: ['wings', 0xcbd5e1, 1],
+  asas_dragao_cosmico_vip: ['batwings', 0x6d28d9, 1],
+  asas_holograficas_vip: ['wings', 0x67e8f9, 1],
+  asas_infinito_vip: ['wings', 0xa855f7, 1],
+  cajado_supremo_vip: ['staff', 0xf59e0b, 1],
+  espada_estelar_vip: ['sword', 0xe2e8f0, 1],
+  orbe_poder_vip: ['orb', 0xa855f7, 1],
+  cristal_infinito_vip: ['crystal', 0x22d3ee, 1],
+  relogio_dimensional_vip: ['clock', 0xfacc15, 1],
+  livro_universos_vip: ['book', 0x312e81, 1],
+  cetro_imperial_vip: ['staff', 0xfacc15, 1],
+  diamante_cosmico_vip: ['gem', 0x67e8f9, 1],
+  cubo_realidade_vip: ['cube', 0x38bdf8, 1],
+  reliquia_celestial_vip: ['relic', 0xfde68a, 1],
+  hoverboard_neon_vip: ['board', 0x22d3ee, 1],
+  prancha_galactica_vip: ['board', 0x7c3aed, 1],
+  nave_pessoal_vip_vip: ['ship', 0xcbd5e1, 1],
+  disco_voador_dourado_vip: ['ufo', 0xfacc15, 1],
+  moto_holografica_vip: ['moto', 0x67e8f9, 1],
+  trono_imperial_vip: ['throne', 0xf59e0b, 1],
+  sofa_flutuante_vip: ['sofa', 0x7c3aed, 1],
+  poltrona_diamante_vip: ['chair', 0xa5f3fc, 1],
+  cadeira_holografica_vip: ['chair', 0x67e8f9, 1],
+  tapete_voador_vip: ['carpet', 0xbe123c, 1],
+  coroa_universo_vip: ['crown', 0x6366f1, 1],
+  anel_infinito_vip: ['ring', 0xfacc15, 1],
+  colar_estrelas_vip: ['necklace', 0xfde68a, 1],
+  pulseira_cosmica_vip: ['bracelet', 0x22d3ee, 1],
+  mochila_galactica_vip: ['backpack', 0x312e81, 1],
+  portal_particular_vip: ['portal', 0xa855f7, 1],
+  mini_planeta_pessoal_vip: ['planet', 0x38bdf8, 1],
+  satelite_companheiro_vip: ['satellite', 0xcbd5e1, 1],
+  escudo_holografico_vip: ['shield', 0x67e8f9, 1],
+  coroa_deuses_vip: ['crown', 0xfef08a, 1.25],
+  asas_supremo_vip: ['wings', 0xfef08a, 1.25],
+  trono_eternidade_vip: ['throne', 0x312e81, 1.25],
+  portal_multiversal_vip: ['portal', 0xec4899, 1.25],
+  coracao_galaxia_vip: ['heart', 0xec4899, 1.25]
+};
+function buildVipAccessory(acc, ctx) {
+  const spec = VIP_ACC_SPECS[acc];
+  if (!spec) return false;
+  const [shape, color, big] = spec;
+  const { headGroup, upperBody, elbows, root, goldMat, swayParts } = ctx;
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.35, metalness: 0.35, side: THREE.DoubleSide });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.55, side: THREE.DoubleSide });
+  const glowMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false });
+  const M = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const p = new THREE.Mesh(geo, m); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); return p; };
+  const star = (x, y, z, r = 0.045, m = goldMat) => { const s = M(new THREE.OctahedronGeometry(r, 0), m, x, y, z); s.scale.set(1, 1.4, 0.5); return s; };
+  const g = new THREE.Group();
+  if (shape === 'crown') {
+    g.add(M(new THREE.CylinderGeometry(0.185 * big, 0.165 * big, 0.09, 16), mat, 0, 0.46, 0));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2;
+      g.add(M(new THREE.ConeGeometry(0.04, 0.15 * big, 4), mat, Math.cos(a) * 0.155, 0.57, Math.sin(a) * 0.155));
+      g.add(star(Math.cos(a) * 0.185, 0.46, Math.sin(a) * 0.185, 0.028)); }
+    g.add(star(0, 0.62 * big, 0.1, 0.06));
+    headGroup.add(g);
+  } else if (shape === 'helmet') {
+    g.add(M(new THREE.SphereGeometry(0.245, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), mat, 0, 0.27, 0));
+    g.add(M(new THREE.TorusGeometry(0.235, 0.028, 8, 26), goldMat, 0, 0.31, 0, Math.PI / 2));
+    g.add(M(new THREE.BoxGeometry(0.24, 0.05, 0.03), glowMat, 0, 0.24, 0.22));
+    g.add(star(0, 0.52, 0, 0.05));
+    headGroup.add(g);
+  } else if (shape === 'mask') {
+    g.add(M(new THREE.BoxGeometry(0.26, 0.13, 0.06), mat, 0, 0.19, 0.2));
+    for (const sx of [-1, 1]) {
+      g.add(M(new THREE.ConeGeometry(0.045, 0.15, 4), mat, sx * 0.12, 0.36, 0.05, 0, 0, sx * -0.25));
+      g.add(M(new THREE.BoxGeometry(0.07, 0.025, 0.02), glowMat, sx * 0.065, 0.21, 0.235));
+    }
+    g.add(star(0, 0.3, 0.22, 0.035));
+    headGroup.add(g);
+  } else if (shape === 'glasses') {
+    g.add(M(new THREE.BoxGeometry(0.3, 0.07, 0.05), darkMat, 0, 0.24, 0.21));
+    g.add(M(new THREE.BoxGeometry(0.28, 0.045, 0.02), glowMat, 0, 0.24, 0.24));
+    headGroup.add(g);
+  } else if (shape === 'wings' || shape === 'batwings') {
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const len = (0.56 - i * 0.08) * big;
+      const f = M(new THREE.ConeGeometry(0.085 - i * 0.01, len, 5), i % 2 ? mat : glowMat,
+        sx * (0.24 + i * 0.08), 0.42 - i * 0.06, -0.19 - i * 0.01, 0, sx * -0.28, sx * ((shape === 'batwings' ? 0.85 : 1.05) - i * 0.17));
+      f.scale.z = 0.28; g.add(f);
+    }
+    g.add(star(0, 0.44, -0.18, 0.045));
+    upperBody.add(g);
+  } else if (shape === 'cape') {
+    const cape = M(new THREE.BoxGeometry(0.46, 0.78, 0.025), mat, 0, 0.08, -0.21, 0.16);
+    g.add(cape, star(0, 0.36, -0.24, 0.06));
+    swayParts.push({ mesh: cape, baseX: 0.16, phase: 0.1 });
+    upperBody.add(g);
+  } else if (shape === 'staff' || shape === 'sword') {
+    if (shape === 'staff') {
+      g.add(M(new THREE.CylinderGeometry(0.018, 0.024, 0.64, 10), goldMat, 0, 0.08, 0));
+      g.add(M(new THREE.SphereGeometry(0.04, 12, 10), goldMat, 0, -0.26, 0));
+      g.add(star(0, 0.5, 0, 0.09, mat));
+      g.add(M(new THREE.OctahedronGeometry(0.035, 0), glowMat, 0, 0.5, 0.05));
+    } else {
+      g.add(M(new THREE.BoxGeometry(0.07, 0.58, 0.016), mat, 0, 0.34, 0));
+      g.add(M(new THREE.ConeGeometry(0.038, 0.12, 4), mat, 0, 0.69, 0));
+      g.add(M(new THREE.BoxGeometry(0.17, 0.03, 0.04), goldMat, 0, 0.04, 0));
+      g.add(M(new THREE.CylinderGeometry(0.024, 0.024, 0.16, 8), darkMat, 0, -0.05, 0));
+      g.add(star(0, 0.04, 0.04, 0.035));
+    }
+    g.position.set(0, -0.12, 0.03); g.rotation.z = -0.16;
+    elbows[1].add(g);
+  } else if (['orb', 'crystal', 'gem', 'cube', 'relic', 'heart'].includes(shape)) {
+    // Item de poder flutuando ao lado da mão direita.
+    if (shape === 'orb') { g.add(M(new THREE.SphereGeometry(0.11, 18, 14), glowMat, 0, 0, 0)); g.add(M(new THREE.TorusGeometry(0.14, 0.014, 8, 26), goldMat, 0, 0, 0, Math.PI / 2.4)); }
+    else if (shape === 'cube') { g.add(M(new THREE.BoxGeometry(0.17, 0.17, 0.17), glowMat, 0, 0, 0, 0.5, 0.6)); g.add(M(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat, 0, 0, 0, 0.2, 0.9)); }
+    else if (shape === 'heart') { const h = M(new THREE.OctahedronGeometry(0.11, 0), mat, 0, 0, 0); h.scale.set(1, 1.25, 0.7); h.rotation.z = Math.PI; g.add(h, star(0, 0.02, 0.07, 0.04)); }
+    else if (shape === 'relic') { g.add(M(new THREE.CylinderGeometry(0.07, 0.1, 0.2, 8), goldMat, 0, -0.05, 0)); g.add(star(0, 0.14, 0, 0.08, mat)); }
+    else { const c = M(new THREE.OctahedronGeometry(0.13, 0), mat, 0, 0, 0); c.scale.set(0.75, 1.5, 0.75); g.add(c, star(0.1, 0.12, 0.03, 0.035)); }
+    g.position.set(0.34, 0.32, 0.18);
+    upperBody.add(g);
+  } else if (shape === 'clock') {
+    g.add(M(new THREE.TorusGeometry(0.13, 0.03, 10, 28), goldMat, 0, 0, 0));
+    g.add(M(new THREE.CircleGeometry(0.12, 24), mat, 0, 0, 0.005));
+    g.add(M(new THREE.BoxGeometry(0.02, 0.1, 0.012), darkMat, 0, 0.035, 0.02));
+    g.add(M(new THREE.BoxGeometry(0.085, 0.018, 0.012), darkMat, 0.03, 0, 0.02));
+    g.position.set(-0.36, 0.42, 0.12);
+    upperBody.add(g);
+  } else if (shape === 'book') {
+    g.add(M(new THREE.BoxGeometry(0.24, 0.3, 0.07), mat, 0, 0, 0, -0.25, 0.3));
+    g.add(M(new THREE.BoxGeometry(0.2, 0.26, 0.02), new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.8 }), 0.01, 0.01, 0.045, -0.25, 0.3));
+    g.add(star(0, 0.03, 0.07, 0.05));
+    g.position.set(-0.34, 0.3, 0.2);
+    upperBody.add(g);
+  } else if (shape === 'board' || shape === 'carpet') {
+    const deck = shape === 'board'
+      ? M(new THREE.BoxGeometry(0.34, 0.035, 0.85), mat, 0, 0.05, 0)
+      : M(new THREE.BoxGeometry(0.62, 0.025, 0.95), mat, 0, 0.05, 0);
+    g.add(deck);
+    g.add(M(new THREE.BoxGeometry(shape === 'board' ? 0.36 : 0.64, 0.02, 0.09), goldMat, 0, 0.045, 0.4));
+    g.add(M(new THREE.BoxGeometry(shape === 'board' ? 0.36 : 0.64, 0.02, 0.09), goldMat, 0, 0.045, -0.4));
+    g.add(M(new THREE.TorusGeometry(0.3, 0.014, 8, 30), glowMat, 0, 0.02, 0, Math.PI / 2));
+    root.add(g);
+  } else if (shape === 'ship' || shape === 'ufo' || shape === 'moto') {
+    if (shape === 'ufo') {
+      g.add(M(new THREE.CylinderGeometry(0.3, 0.36, 0.09, 22), mat, 0, 0, 0));
+      g.add(M(new THREE.SphereGeometry(0.16, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), glowMat, 0, 0.04, 0));
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(star(Math.cos(a) * 0.32, -0.02, Math.sin(a) * 0.32, 0.03)); }
+    } else if (shape === 'ship') {
+      g.add(M(new THREE.ConeGeometry(0.13, 0.42, 14), mat, 0, 0.12, 0));
+      g.add(M(new THREE.CylinderGeometry(0.13, 0.15, 0.24, 14), mat, 0, -0.18, 0));
+      for (const sx of [-1, 1]) g.add(M(new THREE.BoxGeometry(0.16, 0.2, 0.03), glowMat, sx * 0.16, -0.24, 0, 0, 0, sx * 0.5));
+      g.add(M(new THREE.ConeGeometry(0.07, 0.2, 10), glowMat, 0, -0.42, 0, Math.PI));
+    } else {
+      g.add(M(new THREE.BoxGeometry(0.16, 0.14, 0.62), glowMat, 0, 0.12, 0, -0.12));
+      for (const z of [-0.3, 0.3]) g.add(M(new THREE.TorusGeometry(0.14, 0.035, 8, 20), mat, 0, -0.05, z, 0, Math.PI / 2));
+      g.add(M(new THREE.BoxGeometry(0.05, 0.22, 0.05), mat, 0, 0.28, 0.3, 0.5));
+    }
+    g.position.set(-0.78, shape === 'moto' ? 0.22 : 0.85, 0.1);
+    root.add(g);
+  } else if (shape === 'throne' || shape === 'sofa' || shape === 'chair') {
+    const w = shape === 'sofa' ? 0.85 : 0.55;
+    g.add(M(new THREE.BoxGeometry(w, 0.16, 0.5), mat, 0, 0.34, 0));
+    g.add(M(new THREE.BoxGeometry(w, shape === 'throne' ? 1.05 : 0.55, 0.13), mat, 0, shape === 'throne' ? 0.85 : 0.62, -0.24));
+    for (const sx of [-1, 1]) {
+      g.add(M(new THREE.BoxGeometry(0.11, 0.3, 0.48), mat, sx * (w / 2 - 0.02), 0.52, 0));
+      g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), goldMat, sx * (w / 2 - 0.07), 0.15, 0.18));
+      g.add(M(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), goldMat, sx * (w / 2 - 0.07), 0.15, -0.18));
+    }
+    if (shape === 'throne') { g.add(star(0, 1.45, -0.2, 0.09)); g.add(M(new THREE.TorusGeometry(0.2, 0.025, 8, 24), goldMat, 0, 1.32, -0.24)); }
+    if (shape === 'chair') g.add(M(new THREE.OctahedronGeometry(0.09, 0), glowMat, 0, 0.95, -0.24));
+    g.position.set(0, 0, -0.62);
+    root.add(g);
+  } else if (shape === 'portal') {
+    g.add(M(new THREE.TorusGeometry(0.52 * big, 0.055, 10, 36), mat, 0, 0.85, 0));
+    g.add(M(new THREE.CircleGeometry(0.48 * big, 32), glowMat, 0, 0.85, -0.01));
+    g.add(M(new THREE.TorusGeometry(0.4 * big, 0.02, 8, 32), goldMat, 0, 0.85, 0.03));
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(star(Math.cos(a) * 0.55 * big, 0.85 + Math.sin(a) * 0.55 * big, 0.05, 0.035)); }
+    g.position.set(0, 0, -0.72);
+    root.add(g);
+  } else if (shape === 'planet' || shape === 'satellite') {
+    if (shape === 'planet') {
+      g.add(M(new THREE.SphereGeometry(0.17, 20, 14), mat, 0, 0, 0));
+      g.add(M(new THREE.TorusGeometry(0.27, 0.025, 8, 30), goldMat, 0, 0, 0, Math.PI / 2.25, 0, 0.35));
+      g.add(star(0.2, 0.16, 0.05, 0.04));
+    } else {
+      g.add(M(new THREE.BoxGeometry(0.2, 0.14, 0.14), mat, 0, 0, 0, 0, 0.5));
+      for (const sx of [-1, 1]) g.add(M(new THREE.BoxGeometry(0.3, 0.16, 0.02), glowMat, sx * 0.27, 0.02, 0, 0, 0.5, sx * 0.15));
+      g.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), goldMat, 0, 0.16, 0, 0, 0, 0.4));
+      g.add(star(0.06, 0.28, 0, 0.035));
+    }
+    g.position.set(0.52, 1.15, 0.05);
+    root.add(g);
+  } else if (shape === 'shield') {
+    const sh = M(new THREE.CylinderGeometry(0.3, 0.3, 0.035, 6), glowMat, 0, 0, 0, Math.PI / 2);
+    sh.scale.set(0.85, 1, 1.15);
+    g.add(sh, star(0, 0, 0.04, 0.07));
+    g.position.set(-0.42, 0.42, 0.22);
+    upperBody.add(g);
+  } else if (shape === 'ring' || shape === 'necklace' || shape === 'bracelet') {
+    if (shape === 'necklace') {
+      g.add(M(new THREE.TorusGeometry(0.15, 0.016, 8, 26), goldMat, 0, 0.42, 0.13, 1.15));
+      for (let i = -2; i <= 2; i++) g.add(star(i * 0.07, 0.31 - Math.abs(i) * 0.012, 0.24, 0.032, mat));
+      upperBody.add(g);
+    } else {
+      g.add(M(new THREE.TorusGeometry(shape === 'ring' ? 0.07 : 0.09, 0.02, 8, 22), goldMat, 0, 0, 0));
+      g.add(star(0, 0.09, 0.02, 0.045, mat));
+      g.position.set(0.3, 0.18, 0.24);
+      upperBody.add(g);
+    }
+  } else if (shape === 'backpack') {
+    g.add(M(new THREE.BoxGeometry(0.34, 0.38, 0.17), mat, 0, 0.26, -0.28));
+    g.add(M(new THREE.BoxGeometry(0.24, 0.15, 0.05), glowMat, 0, 0.18, -0.39));
+    g.add(star(0, 0.36, -0.38, 0.055));
+    for (const sx of [-0.11, 0.11]) g.add(M(new THREE.BoxGeometry(0.04, 0.36, 0.025), mat, sx, 0.28, 0.2));
+    upperBody.add(g);
+  } else {
+    g.add(star(0, 0.45, 0.2, 0.09, mat));
+    upperBody.add(g);
+  }
+  return true;
+}
 
 function buildAuraGroup(auraId) {
   const spec = AURA_SPECS[auraId];
@@ -247,7 +502,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo' || auraId === 'aura_vip_coroa_solar') {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo' || auraId === 'aura_vip_coroa_solar' || auraId.startsWith('aura_vip_')) {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -1919,6 +2174,8 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       shoulderGem.position.set(sx * 0.14, 0.42, -0.17);
       upperBody.add(shoulderGem);
     }
+  } else if (VIP_ACC_SPECS[acc]) {
+    buildVipAccessory(acc, { headGroup, upperBody, elbows, root, goldMat, swayParts });
   } else if (acc === 'coroa_mestre_ranking') {
     // Coroa Mestre do Ranking (prêmio de 1.000 ⭐): coroa dourada alta com
     // pontas, joias brilhantes e uma estrela grande na frente.
@@ -1946,7 +2203,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
   }
 
   // VIP Crown (escondida quando um chapéu ou coroa já ocupa o topo da cabeça)
-  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking'].includes(acc);
+  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking', 'coroa_imperial_dourada_vip', 'coroa_universo_vip', 'coroa_deuses_vip', 'capacete_nebulosa_vip'].includes(acc);
   if (m.vip && !topoOcupado && traje !== 'papai_noel' && traje !== 'mamae_noel') {
     const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.12, 5), goldMat);
     crown.position.set(0, 0.49, 0);
