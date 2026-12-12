@@ -107,7 +107,12 @@ if (gh.enabled) {
       try {
         const cloud = await gh.restore();
         clearInterval(ghRestoreTimer); ghRestoreTimer = null;
-        if (cloud && typeof cloud === 'object') applyCloud(cloud);
+        if (cloud && typeof cloud === 'object') {
+          applyCloud(cloud);
+          // O backup pode trazer planeta pessoal órfão/de conta deletada:
+          // coloca à venda já, sem esperar reinício nem a próxima lista.
+          try { migrateOrphanPersonalPlanetsForSale(); pushPlanets(); } catch {}
+        }
         console.log(`[backup] leitura funcionou: ${Object.keys(db.users || {}).length} conta(s) no servidor; backup religado.`);
         gh.schedule(true);
       } catch (e) { console.error('[backup] ainda sem acesso ao backup:', e.message); }
@@ -303,10 +308,38 @@ const findDeletedByName = (name) => {
   return e ? { key: e[0], rec: e[1] } : null;
 };
 const PLANET_SALE_PRICE = 0.5; // UniGemas: planeta de conta apagada entra à venda por este preço
+// Planetas oficiais/do sistema: nunca entram à venda, mesmo se um dado antigo
+// tiver deixado algum campo de dono neles por engano.
+const SYSTEM_PLANET_NAMES = new Set([
+  'Novato 1', 'Novato 2', 'Novato 3', 'Novato 4',
+  'Boliche', 'Canhão', 'Zumbis', 'Pesca', 'Caverna do Guardião', 'Futebol',
+  'Prisão 1', 'Prisão 2', 'Prisão 3', 'Prisão 4', 'Prisão 5',
+  'Prisão 6', 'Prisão 7', 'Prisão 8', 'Prisão 9', 'Prisão 10',
+  'Salão VIP', 'Lar Feliz', 'Raio de Sol', 'Bate-papo Universo',
+  'Solstício', 'VOIDX', 'Caurion',
+].map((n) => norm(n)));
+const isSystemPlanet = (p) => (SYSTEM_PLANET_NAMES.has(norm(p?.n)) && !p?.theme && !p?.personal) || (p?.t !== 'chat' && !p?.theme && !p?.personal);
+// Planeta comprado por jogador sempre nasce com theme (inclusive temas antigos
+// que já saíram da Loja). Dono/supervisores também só existem em planeta pessoal:
+// supervisor só o dono nomeia. Isso identifica o planeta pessoal mesmo quando a
+// versão antiga apagou o dono (owner = null) ao deletar a conta.
+const isPersonalPlanet = (p) => !isSystemPlanet(p) && !!(p?.personal || p?.theme || p?.owner || p?.ownerKey || p?.ownerName || (Array.isArray(p?.supervisors) && p.supervisors.length));
+function resolvePlanetOwnerKey(p) {
+  // Aceita os formatos que um dado antigo pode ter: owner = chave da conta,
+  // ownerKey, ou só o nome do dono guardado em owner/ownerName.
+  const raw = [p?.owner, p?.ownerKey, p?.ownerName].find((x) => typeof x === 'string' && x.trim());
+  if (!raw) return null;
+  if (db.users?.[raw] || db.deletedUsers?.[raw]) return raw;
+  const byKeyField = [...Object.values(db.users || {}), ...Object.values(db.deletedUsers || {})].find((u) => u?.key === raw);
+  if (byKeyField) return byKeyField.key;
+  const byName = Object.entries(db.users || {}).find(([, u]) => norm(u?.name) === norm(raw))
+    || Object.entries(db.deletedUsers || {}).find(([, u]) => norm(u?.name) === norm(raw));
+  return byName ? byName[0] : null;
+}
 function putDeletedPlanetsForSale(key, finalize = false) {
   let n = 0;
   for (const p of db.planets || []) {
-    if (p.owner !== key) continue;
+    if (p.owner !== key || isSystemPlanet(p)) continue;
     // O planeta entra à venda na hora em que a conta vai para a lixeira. Enquanto
     // não for comprado, o vínculo com a conta apagada fica guardado: se ela for
     // restaurada, o planeta sai da venda e volta ao dono. Na purga definitiva,
@@ -403,13 +436,55 @@ function restoreDeletedAccount(key) {
   return user;
 }
 
-// Migração (dez/2026): contas que JÁ estavam na lixeira antes da regra da venda
-// imediata também têm o planeta à venda agora, desde que o vínculo planeta->dono
-// apagado ainda exista. Conta antiga que já perdeu o vínculo não tem como saber
-// qual era o planeta — não inventa nada. Idempotente: planeta já à venda continua.
-for (const key of Object.keys(db.deletedUsers || {})) {
-  if (!db.users[key]) putDeletedPlanetsForSale(key);
+// Migração (dez/2026): TODO planeta pessoal sem dono ativo entra à venda por
+// 0,50 UG — conta na lixeira, conta purgada/inexistente e, principalmente, o
+// planeta órfão das versões antigas, que ao deletar a conta faziam
+// p.owner = null (o vínculo sumia e a migração anterior não achava o planeta).
+// Planeta do sistema e planeta de conta ativa nunca entram à venda; se um
+// anúncio velho tiver ficado num deles, ele é retirado. Idempotente.
+function migrateOrphanPersonalPlanetsForSale() {
+  let changed = 0;
+  for (const p of db.planets || []) {
+    if (!p || typeof p !== 'object') continue;
+    const ownerKey = resolvePlanetOwnerKey(p);
+    if (ownerKey && db.users?.[ownerKey]) {
+      // Dono ativo: normaliza o vínculo e garante que não está à venda.
+      if (p.owner !== ownerKey) { p.owner = ownerKey; changed++; }
+      if (isPersonalPlanet(p) && !p.personal) { p.personal = true; changed++; }
+      if (p.forSale || p.salePrice !== undefined || p.saleAt !== undefined) {
+        delete p.forSale; delete p.salePrice; delete p.saleAt; changed++;
+      }
+      continue;
+    }
+    if (!isPersonalPlanet(p)) {
+      if (p.forSale || p.salePrice !== undefined || p.saleAt !== undefined) {
+        delete p.forSale; delete p.salePrice; delete p.saleAt; changed++;
+      }
+      continue;
+    }
+    if (ownerKey && db.deletedUsers?.[ownerKey]) {
+      // Conta na lixeira: mantém o vínculo (e senha/supervisores) para a
+      // restauração sem venda devolver o planeta ao dono.
+      if (p.owner !== ownerKey) { p.owner = ownerKey; changed++; }
+    } else {
+      // Dono purgado, inexistente ou vínculo perdido na versão antiga: não há
+      // restauração possível para este planeta, então limpa como na purga.
+      if (p.owner !== null) { p.owner = null; changed++; }
+      if (p.pass !== null && p.pass !== undefined) { p.pass = null; changed++; }
+      if (Array.isArray(p.supervisors) && p.supervisors.length) { p.supervisors = []; changed++; }
+    }
+    if (p.ownerKey !== undefined) { delete p.ownerKey; changed++; }
+    if (p.ownerName !== undefined) { delete p.ownerName; changed++; }
+    // Marcador persistente: depois de limpar dono/supervisores, a próxima
+    // migração continua reconhecendo que este planeta é pessoal (idempotente).
+    if (!p.personal) { p.personal = true; changed++; }
+    if (!p.forSale) { p.forSale = true; changed++; }
+    if (p.salePrice !== PLANET_SALE_PRICE) { p.salePrice = PLANET_SALE_PRICE; changed++; }
+    if (!p.saleAt) { p.saleAt = Date.now(); changed++; }
+  }
+  return changed;
 }
+migrateOrphanPersonalPlanetsForSale();
 
 const guildOf = (u) => (u?.guildId && db.guilds[u.guildId]) ? db.guilds[u.guildId] : null;
 const verifiedTag = (u) => (u?.verify?.status === 'real' || u?.verify?.status === 'fake') ? u.verify.status : null;
@@ -854,7 +929,13 @@ const PRISON_OWNERS = {
   'Novato 3': { name: 'Batata Cósmica', avatar: '/batata-cosmica.png' },
   'Novato 4': { name: 'Batata Cósmica', avatar: '/batata-cosmica.png' },
 };
-const planetList = () => db.planets.map(({ owner, supervisors, kicks, decor, ...p }) => { const npc = !owner && !p.forSale ? PRISON_OWNERS[p.n] : null; const deletedOwner = owner && !db.users[owner] ? (db.deletedUsers || {})[owner] : null; return { ...p, forSale: !!p.forSale, salePrice: p.forSale ? (Number(p.salePrice) || PLANET_SALE_PRICE) : undefined, supervisors: (supervisors || []).map((sk) => db.users[sk]?.name).filter(Boolean), mine: false, ownerName: owner ? (db.users[owner]?.name || deletedOwner?.name || null) : (npc?.name || null), ownerDeleted: !!deletedOwner, npcOwner: !!npc, ownerAvatar: npc?.avatar || null, locked: !!p.pass, count: roomCount(p.n), cap: PLANET_CAP }; });
+const planetList = () => {
+  // Rede de segurança: se um backup restaurado depois da partida (ou qualquer
+  // caminho antigo) trouxer planeta pessoal órfão, ele entra à venda já na
+  // lista/informação/Loja, sem esperar o próximo reinício.
+  if (migrateOrphanPersonalPlanetsForSale()) save();
+  return db.planets.map(({ owner, supervisors, kicks, decor, ...p }) => { const npc = !owner && !p.forSale ? PRISON_OWNERS[p.n] : null; const deletedOwner = owner && !db.users[owner] ? (db.deletedUsers || {})[owner] : null; return { ...p, forSale: !!p.forSale, salePrice: p.forSale ? (Number(p.salePrice) || PLANET_SALE_PRICE) : undefined, supervisors: (supervisors || []).map((sk) => db.users[sk]?.name).filter(Boolean), mine: false, ownerName: owner ? (db.users[owner]?.name || deletedOwner?.name || null) : (npc?.name || null), ownerDeleted: !!deletedOwner, npcOwner: !!npc, ownerAvatar: npc?.avatar || null, locked: !!p.pass, count: roomCount(p.n), cap: PLANET_CAP }; });
+};
 const pushPlanets = () => { const l = planetList(); for (const o of online.values()) send(o.res, 'planets', l); };
 const roomLogs = new Map();
 
@@ -3033,6 +3114,7 @@ function handleAction(d) {
       };
     }
     case 'buyplanetforsale': {
+      migrateOrphanPersonalPlanetsForSale();
       const p = db.planets.find((x) => x.n === String(d.room || d.name || ''));
       if (!p || !p.forSale) return { error: 'Este planeta não está à venda.' };
       const meus = db.planets.filter((x) => x.owner === k);
@@ -3072,7 +3154,7 @@ function handleAction(d) {
         const pname = nomeIn;
         if (db.planets.some((p) => norm(p.n) === norm(pname))) return { error: 'Já existe um planeta com esse nome.' };
         u.uc = Math.round((u.uc - spec.price) * 100) / 100;
-        db.planets.push({ n: pname, t: 'chat', owner: k, theme: id, icon: spec.emoji });
+        db.planets.push({ n: pname, t: 'chat', owner: k, theme: id, icon: spec.emoji, personal: true });
         addMail(u, `🪐 Você comprou o ${spec.name}! Ele está na lista de Planetas: ${pname}.`);
         pushPlanets();
       }
