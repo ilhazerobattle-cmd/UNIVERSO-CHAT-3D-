@@ -1433,6 +1433,13 @@ function topicsBodyHtml(u) {
 }
 // ---------- feed de fotos (estilo Instagram, só fotos) ----------
 const postPhotoSrc = (id) => `/postphoto?id=${id}&key=${encodeURIComponent(S.key || '')}`;
+// Visualizador de foto em tela cheia (igual ao post da Galeria): tocar abre grande, tocar de novo fecha.
+function openPhotoLb(src) {
+  document.getElementById('photolb')?.remove();
+  const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
+  ov.innerHTML = `<img src="${src}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
+  ov.onclick = () => ov.remove(); document.body.appendChild(ov);
+}
 function postPhotoInput() {
   let inp = document.getElementById('postfile');
   if (!inp) {
@@ -1624,7 +1631,7 @@ const mailList = () => {
       const audio = x.voice
         ? `<div class="pv-audio"><audio controls preload="none" src="/voice/${esc(x.voice.id)}?key=${encodeURIComponent(S.key)}"></audio> <span class="muted">${x.voice.dur}s</span></div>`
         : x.audioDur ? `<div class="pv-audio muted">🎤 Áudio enviado (${x.audioDur}s)</div>` : '';
-      const photo = x.photo ? `<img class="pv-photo" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px">` : '';
+      const photo = x.photo ? `<img class="pv-photo" data-a="pvphotoview" data-id="${esc(x.photo.id)}" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" title="Toque para ver grande" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px;cursor:pointer">` : '';
       out += `<div class="pv-b ${x.mine ? 'me' : 'them'}">${x.txt ? `<div>${esc(x.txt)}</div>` : ''}${photo}${audio}${x.famReq ? mailFamButtons(x.famReq) : ''}<span class="pv-t">${new Date(x.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span></div>`;
     }
     return out;
@@ -3649,12 +3656,8 @@ const A = {
     const r = await api({ type: 'photodel', slot: d.s === 'g' ? 'g' : 'avatar', idx: Number(d.i) });
     toast(r.error ? r.error : '🗑️ Foto removida.');
   },
-  photoview: (d) => {
-    document.getElementById('photolb')?.remove();
-    const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
-    ov.innerHTML = `<img src="${photoSrc(d.n, d.i, 0)}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
-    ov.onclick = () => ov.remove(); document.body.appendChild(ov);
-  },
+  photoview: (d) => openPhotoLb(photoSrc(d.n, d.i, 0)),
+  pvphotoview: (d) => openPhotoLb(`/photo/${encodeURIComponent(d.id)}?key=${encodeURIComponent(S.key || '')}`),
   profilephotosdel: async (d) => {
     const r = await api({ type: 'photodel', slot: 'all', name: d.n });
     toast(r.error ? r.error : '🗑️ Fotos removidas.');
@@ -4111,12 +4114,7 @@ const A = {
     const r = await api({ type: 'postmanage', id: +d.id, act: 'deletecomment', cid: d.cid });
     if (r.error) return toast(r.error);
   },
-  postview: (d) => {
-    document.getElementById('photolb')?.remove();
-    const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
-    ov.innerHTML = `<img src="${postPhotoSrc(d.id)}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
-    ov.onclick = () => ov.remove(); document.body.appendChild(ov);
-  },
+  postview: (d) => openPhotoLb(postPhotoSrc(d.id)),
   fbcat: (d) => {
     S.fbCat = FB_CATS[d.c] ? d.c : 'sugestao';
     document.querySelectorAll('#fbcats [data-a="fbcat"]').forEach((b) => b.classList.toggle('on', b.dataset.c === S.fbCat));
