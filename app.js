@@ -324,8 +324,10 @@ function orderedPlanets() { return [...S.planets].sort((a, b) => (isFav(b.n) ? 1
 function stageToolsHtml() {
   return `<div class="stage-tools"><button class="sec" data-a="planetinfo" data-r="${esc(S.room || '')}">ℹ️ Informações</button><button class="sec" data-a="decoropen">🌿 Decorar</button><button class="sec" data-a="shaketree">🎄 Sacudir árvore</button></div>`;
 }
+const fmtPrecoUG = (v) => (Number(v ?? 0.5) || 0.5).toFixed(2).replace('.', ',');
 function ownerLineHtml(p) {
-  if (p.forSale) return `<span>🏷️ <b>À venda por ${String(p.salePrice ?? 0.5).replace('.', ',')} UniGemas</b></span>`;
+  if (p.forSale && p.ownerName) return `👑 <b>${esc(p.ownerName)}</b> <span class="muted">· conta deletada</span>`;
+  if (p.forSale) return '<span class="muted">Conta deletada · planeta sem dono</span>';
   if (!p.ownerName) return '<span class="muted">Sem dono</span>';
   if (p.ownerDeleted) return `👑 <b>${esc(p.ownerName)}</b> <span class="muted">· conta apagada (30 dias para restaurar)</span>`;
   if (p.npcOwner) return `<span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span> <b>${esc(p.ownerName)}</b> <span class="muted">· dono fictício</span>`;
@@ -340,6 +342,11 @@ function planetInfoHtml(name) {
   const scen = SCENERY_OPTIONS.map(([k, label]) => `<button class="scen${k === cur ? ' on' : ''}" data-a="scenepick" data-k="${k}" data-r="${esc(p.n)}">${label}</button>`).join('');
   return `<div class="umodal planet-info" role="dialog" aria-modal="true" aria-label="Informações do planeta">${head}
     <h2 class="pinfo-title">${esc(p.n)}</h2>
+    ${p.forSale ? `<div style="background:linear-gradient(135deg,rgba(34,197,94,.22),rgba(168,85,247,.22));border:1px solid rgba(34,197,94,.65);border-radius:18px;padding:14px;margin:10px 0">
+      <b style="font-size:18px">🏷️ PLANETA À VENDA</b>
+      <div class="muted" style="margin:6px 0 10px">A conta do dono foi <b>deletada</b> e este planeta está à venda por <b>${fmtPrecoUG(p.salePrice)} UniGemas</b>. Compre e vire o novo dono dele!</div>
+      <button class="w" data-a="buyplanetforsale" data-r="${esc(p.n)}" style="background:#22c55e;color:#fff;border:0;border-radius:14px;padding:14px 10px;font-size:17px;font-weight:800;cursor:pointer">🏷️ Comprar por ${fmtPrecoUG(p.salePrice)} UniGemas</button>
+    </div>` : ''}
     <div class="umodal-kv-list">
       <div class="umodal-kv"><span>Tipo</span><b>${esc(TYPE_LABEL[p.t] || p.t)}</b></div>
       <div class="umodal-kv"><span>Dono</span><b>${ownerLineHtml(p)}</b></div>
@@ -349,7 +356,6 @@ function planetInfoHtml(name) {
     <div class="row mt"><button class="${fav ? '' : 'sec'} w" style="flex:1" data-a="planetfav" data-r="${esc(p.n)}">${fav ? '⭐ Remover dos favoritos' : '☆ Adicionar aos favoritos'}</button></div>
     <div class="umodal-stitle mt">Cenário do planeta <span class="muted">(só para você)</span></div>
     <div class="scen-grid">${scen}</div>
-    ${p.forSale ? `<button class="w mt" data-a="buyplanetforsale" data-r="${esc(p.n)}">🏷️ Comprar este planeta por ${String(p.salePrice ?? 0.5).replace('.', ',')} UniGemas</button>` : ''}
     <button class="w mt" data-a="infojoin" data-r="${esc(p.n)}">Entrar no planeta</button>
   </div>`;
 }
@@ -981,7 +987,7 @@ function planetsHtml() {
   const passBox = S.passPrompt ? `<div class="card"><b>🔐 Planeta protegido: ${esc(S.passPrompt.room)}</b>
     <div class="muted" style="margin:4px 0 8px">${esc(S.passPrompt.err || 'Digite a senha de entrada do planeta.')}</div>
     <div class="row"><input type="password" id="ppass" maxlength="24" placeholder="Senha do planeta" autocomplete="off" style="flex:1"><button data-a="joinpass">🔓 Entrar</button><button class="sec" data-a="cancelpass">Cancelar</button></div></div>` : '';
-  return `<h2>Escolha um planeta</h2>${welcomeTopicBannerHtml()}${discordCard()}${passBox}<div class="grid">${orderedPlanets().map((p) => `<button class="planet t-${p.t}${p.locked ? ' locked' : ''}" data-a="join" data-r="${esc(p.n)}">${p.locked ? '<span class="plock" title="Protegido por senha">🔐</span>' : ''}<span class="pi">${p.icon || ICON[p.t] || '🪐'}</span><b>${esc(p.n)}</b><span class="pinfo-btn" data-a="planetinfo" data-r="${esc(p.n)}" title="Informações">ℹ️</span><span class="pinfo-btn" data-a="planetfav" data-r="${esc(p.n)}" title="Favoritar">${isFav(p.n) ? '⭐' : '☆'}</span>${p.forSale ? `<span class="muted">🏷️ À venda · ${String(p.salePrice ?? 0.5).replace('.', ',')} UG</span>` : ''}${p.ownerName === S.me?.name && !p.ownerDeleted ? '<span class="muted">👑 Meu planeta</span>' : ''}${p.npcOwner ? `<span class="pown"><span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span><span class="muted">Dono: ${esc(p.ownerName)}</span></span>` : ''}<span class="on"><span class="dot ${p.count ? '' : 'z'}"></span>${p.count}/${p.cap || 50} online</span></button>`).join('')}</div>${(S.me?.cargo || 0) === 6 ? `<div class="card mt"><div class="row between"><div><b>📦 Baixar o jogo (.zip)</b><div class="muted">Área exclusiva do Dono</div></div><button data-a="dlzip">⬇️ .zip</button></div></div>` : ''}`;
+  return `<h2>Escolha um planeta</h2>${welcomeTopicBannerHtml()}${discordCard()}${passBox}<div class="grid">${orderedPlanets().map((p) => `<button class="planet t-${p.t}${p.locked ? ' locked' : ''}" data-a="join" data-r="${esc(p.n)}">${p.locked ? '<span class="plock" title="Protegido por senha">🔐</span>' : ''}<span class="pi">${p.icon || ICON[p.t] || '🪐'}</span><b>${esc(p.n)}</b><span class="pinfo-btn" data-a="planetinfo" data-r="${esc(p.n)}" title="Informações">ℹ️</span><span class="pinfo-btn" data-a="planetfav" data-r="${esc(p.n)}" title="Favoritar">${isFav(p.n) ? '⭐' : '☆'}</span>${p.forSale ? `<span class="muted">🏷️ À venda · ${fmtPrecoUG(p.salePrice)} UG</span>` : ''}${p.ownerName === S.me?.name && !p.ownerDeleted ? '<span class="muted">👑 Meu planeta</span>' : ''}${p.npcOwner ? `<span class="pown"><span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span><span class="muted">Dono: ${esc(p.ownerName)}</span></span>` : ''}<span class="on"><span class="dot ${p.count ? '' : 'z'}"></span>${p.count}/${p.cap || 50} online</span></button>`).join('')}</div>${(S.me?.cargo || 0) === 6 ? `<div class="card mt"><div class="row between"><div><b>📦 Baixar o jogo (.zip)</b><div class="muted">Área exclusiva do Dono</div></div><button data-a="dlzip">⬇️ .zip</button></div></div>` : ''}`;
 }
 // Tempo da prisão/expulsão: o servidor aceita minutos (até 30 dias).
 const DUR_OPTS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora'], [360, '6 horas'], [1440, '1 dia'], [4320, '3 dias'], [10080, '7 dias'], [43200, '30 dias']];
@@ -1729,26 +1735,112 @@ const colecPosterHtml = (u) => {
 // incompleta = progresso com quantas peças faltam. A troca é repetível.
 function colecTradeHtml(u) {
   const { col, have, total, missing, complete, trades } = colecInfo(u);
-  const jaTemLendario = ownsItem(u, 'aura', COLEC_LENDARIO_UI);
   const hist = trades ? `<div class="muted mt">✅ Você já trocou esta coleção ${trades}x — dá para completar e trocar de novo!</div>` : '';
   if (!complete) return `<div class="mt"><b>🖼️ Coleção: ${esc(col.name)}</b><div class="muted mt">🧩 ${have}/${total} peças · faltam <b>${missing}</b> para trocar por 💎 Rubi ou pelo item lendário 🌇 Aura Lendária do Crepúsculo.</div>${hist}</div>`;
   return `<div class="mt"><b>🖼️ Coleção: ${esc(col.name)} — completa! 🎉</b>
     <div class="muted mt">Escolha a troca (a coleção reseta e você coleta de novo):</div>
-    <div class="row mt" style="flex-wrap:wrap;gap:8px">
+    ${colecTradeButtonsHtml(u)}${hist}</div>`;
+}
+// Arte do cartão da coleção recriada em SVG (sem PNG no repositório):
+// céu cósmico roxo, lua cheia, emblema dourado com estrela roxa no pedestal
+// de pedra e o título RELÍQUIAS DO CREPÚSCULO, igual à imagem do Gilberto.
+const colecArtSvg = () => `<svg viewBox="0 0 400 430" role="img" aria-label="Relíquias do Crepúsculo" style="display:block;width:100%;height:auto">
+  <defs>
+    <linearGradient id="colSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b0533"/><stop offset=".45" stop-color="#4c1d95"/><stop offset=".75" stop-color="#7e22ce"/><stop offset="1" stop-color="#2e1065"/></linearGradient>
+    <radialGradient id="colNeb"><stop offset="0" stop-color="#e879f9" stop-opacity=".55"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></radialGradient>
+    <radialGradient id="colMoon" cx=".38" cy=".35" r=".85"><stop offset="0" stop-color="#fdf4ff"/><stop offset=".55" stop-color="#e9d5ff"/><stop offset="1" stop-color="#c084fc"/></radialGradient>
+    <linearGradient id="colGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset=".35" stop-color="#f59e0b"/><stop offset=".65" stop-color="#b45309"/><stop offset="1" stop-color="#fde68a"/></linearGradient>
+    <radialGradient id="colGem" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#f5d0fe"/><stop offset=".45" stop-color="#a855f7"/><stop offset="1" stop-color="#581c87"/></radialGradient>
+    <radialGradient id="colStar" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#f0abfc"/><stop offset="1" stop-color="#7e22ce"/></radialGradient>
+    <linearGradient id="colTitle" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0abfc"/><stop offset=".55" stop-color="#c026d3"/><stop offset="1" stop-color="#7e22ce"/></linearGradient>
+    <linearGradient id="colSilver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#cbd5e1"/><stop offset="1" stop-color="#64748b"/></linearGradient>
+    <linearGradient id="colStone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64748b"/><stop offset="1" stop-color="#1e293b"/></linearGradient>
+  </defs>
+  <rect width="400" height="430" fill="url(#colSky)"/>
+  <ellipse cx="200" cy="120" rx="190" ry="105" fill="url(#colNeb)"/>
+  <ellipse cx="70" cy="260" rx="120" ry="80" fill="url(#colNeb)" opacity=".7"/>
+  <ellipse cx="345" cy="250" rx="110" ry="75" fill="url(#colNeb)" opacity=".6"/>
+  <g fill="#ffffff"><circle cx="34" cy="42" r="1.8"/><circle cx="82" cy="24" r="1.3"/><circle cx="128" cy="58" r="1.6"/><circle cx="176" cy="30" r="1.2"/><circle cx="224" cy="52" r="1.7"/><circle cx="262" cy="26" r="1.2"/><circle cx="52" cy="104" r="1.4"/><circle cx="112" cy="96" r="1.1"/><circle cx="150" cy="132" r="1.5"/><circle cx="252" cy="118" r="1.3"/><circle cx="366" cy="150" r="1.6"/><circle cx="30" cy="176" r="1.2"/><circle cx="376" cy="204" r="1.3"/><circle cx="96" cy="196" r="1.1"/><circle cx="306" cy="196" r="1.2"/><circle cx="200" cy="86" r="1.4"/><circle cx="66" cy="146" r="1"/><circle cx="338" cy="36" r="1.4"/></g>
+  <circle cx="324" cy="80" r="60" fill="#e879f9" opacity=".18"/>
+  <circle cx="324" cy="80" r="46" fill="url(#colMoon)"/>
+  <g fill="#a855f7" opacity=".22"><circle cx="308" cy="64" r="9"/><circle cx="338" cy="92" r="7"/><circle cx="318" cy="102" r="5"/><circle cx="346" cy="58" r="5"/></g>
+  <path d="M292 142 L356 142 L340 158 L326 188 L314 158 Z" fill="#2e1065"/>
+  <path d="M292 142 L356 142 L348 150 L300 150 Z" fill="#4c1d95"/>
+  <g fill="#1e1b4b"><path d="M18 300 L18 118 L44 104 L44 300 Z"/><path d="M78 300 L78 118 L104 104 L104 300 Z"/><path d="M12 118 L110 118 L104 92 L70 78 L34 92 L18 104 Z"/></g>
+  <path d="M44 300 L44 176 Q61 148 78 176 L78 300 Z" fill="#3b0764" opacity=".85"/>
+  <g fill="#e879f9"><rect x="27" y="140" width="7" height="16" rx="2"/><rect x="27" y="172" width="7" height="16" rx="2"/><rect x="88" y="140" width="7" height="16" rx="2"/><rect x="88" y="172" width="7" height="16" rx="2"/></g>
+  <path d="M0 430 L0 330 L46 286 L84 330 L118 300 L150 430 Z" fill="#2e1065"/>
+  <path d="M400 430 L400 318 L356 272 L322 322 L288 296 L258 430 Z" fill="#2e1065"/>
+  <ellipse cx="200" cy="222" rx="158" ry="36" fill="none" stroke="#f0abfc" stroke-width="3" opacity=".75" transform="rotate(-11 200 222)"/>
+  <ellipse cx="200" cy="228" rx="178" ry="44" fill="none" stroke="#c026d3" stroke-width="2.5" opacity=".45" transform="rotate(-11 200 228)"/>
+  <path d="M104 302 L296 302 L272 342 L128 342 Z" fill="url(#colStone)"/>
+  <ellipse cx="200" cy="302" rx="96" ry="19" fill="#475569"/>
+  <ellipse cx="200" cy="300" rx="72" ry="13" fill="#4c1d95" stroke="#e879f9" stroke-width="2"/>
+  <ellipse cx="200" cy="300" rx="38" ry="7" fill="#f0abfc" opacity=".75"/>
+  <g fill="url(#colGold)" stroke="#92400e" stroke-width="1.5">
+    <path d="M200 104 L220 152 L180 152 Z"/><path d="M200 296 L180 250 L220 250 Z"/>
+    <path d="M100 200 L150 182 L150 218 Z"/><path d="M300 200 L250 182 L250 218 Z"/>
+    <path d="M128 128 L162 146 L140 166 Z"/><path d="M272 128 L260 166 L238 146 Z"/>
+  </g>
+  <circle cx="200" cy="200" r="74" fill="#2e1065" stroke="url(#colGold)" stroke-width="15"/>
+  <circle cx="200" cy="200" r="61" fill="url(#colGem)" stroke="#f59e0b" stroke-width="2"/>
+  <polygon points="200,152 207,184 234,166 216,193 248,200 216,207 234,234 207,216 200,248 193,216 166,234 184,207 152,200 184,193 166,166 193,184" fill="url(#colStar)" stroke="#fdf4ff" stroke-width="1.5"/>
+  <circle cx="200" cy="200" r="21" fill="#f0abfc" opacity=".45"/>
+  <circle cx="200" cy="200" r="10" fill="#ffffff"/>
+  <g fill="#e879f9" stroke="url(#colGold)" stroke-width="2">
+    <path d="M200 116 L209 128 L200 140 L191 128 Z"/><path d="M200 260 L209 272 L200 284 L191 272 Z"/>
+    <path d="M116 200 L128 191 L140 200 L128 209 Z"/><path d="M260 200 L272 191 L284 200 L272 209 Z"/>
+  </g>
+  <text x="200" y="364" text-anchor="middle" font-family="'Arial Black',Arial,sans-serif" font-size="29" font-weight="900" letter-spacing="3" fill="url(#colSilver)" stroke="#1e293b" stroke-width="1">RELÍQUIAS DO</text>
+  <text x="200" y="404" text-anchor="middle" font-family="'Arial Black',Arial,sans-serif" font-size="50" font-weight="900" fill="url(#colTitle)" stroke="#2e1065" stroke-width="2" textLength="362" lengthAdjust="spacingAndGlyphs">CREPÚSCULO</text>
+  <path d="M52 418 L178 418 L188 412 L188 424 L178 418 Z M348 418 L222 418 L212 412 L212 424 L222 418 Z" fill="url(#colGold)"/>
+  <path d="M200 404 L212 418 L200 432 L188 418 Z" fill="#e879f9" stroke="url(#colGold)" stroke-width="2"/>
+</svg>`;
+// Interruptor verde/cinza igual ao da imagem. Os dois interruptores da tela
+// (o de cima "Ativar na Info" e o do cartão) controlam a mesma escolha.
+const colecSwitchHtml = (on) => `<button type="button" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="Ativar coleção na info" data-a="colecioninfo" style="flex:none;width:58px;height:34px;border-radius:999px;border:0;padding:3px;background:${on ? '#22c55e' : '#4b5563'};cursor:pointer;display:inline-flex;align-items:center;justify-content:${on ? 'flex-end' : 'flex-start'}"><span style="display:block;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45)"></span></button>`;
+const colecTradeButtonsHtml = (u) => {
+  const jaTemLendario = ownsItem(u, 'aura', COLEC_LENDARIO_UI);
+  return `<div class="row mt" style="flex-wrap:wrap;gap:8px">
       <button style="flex:1;min-width:160px;padding:14px 10px;font-size:16px;font-weight:700" data-a="colectrocar" data-id="${COL_CUR}" data-choice="rubi">💎 Trocar por Rubi de Autoridade (+10 ⭐)</button>
       <button style="flex:1;min-width:160px;padding:14px 10px;font-size:16px;font-weight:700" data-a="colectrocar" data-id="${COL_CUR}" data-choice="lendario">🌇 Trocar por item lendário${jaTemLendario ? ' (já tem: vira Rubi)' : ''}</button>
-    </div>${hist}</div>`;
+    </div>`;
+};
+// Cartão grande da coleção (visual da imagem). profile=true é a versão que
+// aparece na informação/perfil quando "Ativar na Info" está ligado: só a
+// arte e o progresso, sem interruptor nem botão de resgate de outra pessoa.
+function colecCardHtml(u, profile = false) {
+  const { col, have, total, missing, complete, trades } = colecInfo(u);
+  const on = !!u.colecInfoOn;
+  const hist = trades ? `<div class="muted mt">✅ Coleção já trocada ${trades}x — dá para completar e trocar de novo!</div>` : '';
+  const progress = `<div class="mt"><div style="height:12px;background:rgba(148,163,184,.25);border-radius:999px;overflow:hidden"><div style="height:100%;width:${Math.round((have / total) * 100)}%;background:linear-gradient(90deg,#a855f7,#e879f9);border-radius:999px"></div></div>
+    <div class="muted mt">🧩 <b>${have}/${total} peças</b> · faltam <b>${missing}</b> para completar e resgatar a recompensa.</div></div>`;
+  const redeem = complete
+    ? (profile
+      ? `<div class="mt" style="background:#22c55e;color:#fff;border-radius:16px;padding:14px;text-align:center"><b style="font-size:18px">🎁 Coleção Completa!</b><div>Recompensa pronta para resgatar</div></div>`
+      : `<button type="button" data-a="colecredeem" style="width:100%;margin-top:14px;background:#22c55e;color:#fff;border:0;border-radius:16px;padding:14px 10px;cursor:pointer"><span style="display:block;font-size:19px;font-weight:800">🎁 Coleção Completa!</span><span style="display:block;font-size:14px;opacity:.92">Resgate sua recompensa</span></button>
+      ${S.colecRedeemOpen ? `<div class="muted mt">Escolha a troca (a coleção reseta e você coleta de novo):</div>${colecTradeButtonsHtml(u)}` : ''}`)
+    : progress;
+  return `<div style="background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:12px">
+    <div class="row between" style="align-items:center;gap:10px"><b style="font-size:18px">Coleção: ${esc(col.name)}</b>${profile ? '' : '<button type="button" class="sec" data-a="colecpieces" aria-label="Ver as peças da coleção" style="flex:none;padding:4px 12px;font-size:18px;line-height:1">⋮</button>'}</div>
+    <div style="border-radius:18px;overflow:hidden;margin-top:12px;border:1px solid rgba(232,121,249,.35)">${colecArtSvg()}</div>
+    ${profile ? '' : `<div class="row between mt" style="align-items:center"><span style="font-size:16px">${on ? 'Ativado' : 'Desativado'}</span>${colecSwitchHtml(on)}</div>`}
+    ${redeem}${hist}
+  </div>`;
 }
 function colecaoHtml(u) {
-  const { col, bag, have, total, missing, complete, trades } = colecInfo(u);
+  const { col, bag, have, total, missing, complete } = colecInfo(u);
   const inv = u.inv || {};
-  const status = complete ? '🎉 Coleção completa! Escolha a troca abaixo.' : `${have}/${total} peças · faltam ${missing} · saem de baús, da árvore e dos minijogos e podem ser trocadas com jogadores`;
   const chestCards = BAUS_UI.map(([k, img, nm]) => { const n = inv[k] || 0; return `<div class="bau-card k-${k} ${n ? '' : 'locked'}"><canvas data-chest3d="${k}" width="160" height="160" aria-label="${nm}"></canvas><b>${nm}</b><small>${n ? `× ${n}` : 'Nenhum'}</small><small class="muted">✨ Pode vir: ${esc(BAUS_ITENS_UI[k] || '')}</small>${n ? `<button class="sec" data-a="openbau" data-kind="${k}">Abrir</button>` : ''}</div>`; }).join('');
   const furacaoBtn = inv.bau_furacao > 0 ? `<div class="row mt"><button class="sec" data-a="openfuracao">🌪️ Baú Furacão (${inv.bau_furacao})</button></div>` : '';
-  return `<b>🖼️ Coleção: ${esc(col.name)}</b>
-    <div class="muted mt">${status}</div>
-    ${colecTradeHtml(u)}
-    <div class="colec-grid mt">${col.items.map(([id, rar, em, nm]) => {
+  const dots = [0, 1, 2, 3, 4].map((i) => `<span style="width:9px;height:9px;border-radius:50%;background:${i === 0 ? '#fff' : 'rgba(148,163,184,.45)'};display:inline-block"></span>`).join('');
+  return `<div class="row between" style="align-items:center"><b style="font-size:18px">Ativar na Info</b>${colecSwitchHtml(!!u.colecInfoOn)}</div>
+    <div class="muted mt">Você pode add até cinco páginas dos seus itens favoritos</div>
+    ${colecCardHtml(u)}
+    <div aria-hidden="true" style="display:flex;gap:8px;justify-content:center;margin:14px 0 4px">${dots}</div>
+    <button type="button" class="w" data-a="colecminhainfo" style="background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:15px 10px;color:#22c55e;font-size:17px;font-weight:800;cursor:pointer">Minha info</button>
+    <div class="muted mt">${complete ? '🎉 Coleção completa! Toque no botão verde do cartão para resgatar.' : `${have}/${total} peças · faltam ${missing} · saem de baús, da árvore e dos minijogos e podem ser trocadas com jogadores`}</div>
+    <div class="colec-grid mt" id="colecgrid">${col.items.map(([id, rar, em, nm]) => {
       const got = bag[id] > 0;
       return `<div class="colec-item ${got ? 'got r-' + rar : 'miss'}" title="${got ? esc(nm) + ' · ' + RAR_NOME[rar] : 'Peça não coletada'}"><span>${got ? em : '❔'}</span><small>${got ? esc(nm) : '???'}${bag[id] > 1 ? ` ×${bag[id]}` : ''}</small></div>`;
     }).join('')}</div>
@@ -2094,7 +2186,7 @@ function menuShopHtml(u) {
     body = `<p class="muted">Você tem 💎 <b>${u.uc || 0} UG</b>. Recarregue em Menu → Configuração → Sistema de recarga.</p>
       <b>🐾 Pets Super Épicos</b><div class="cgrid mt">${Object.entries(UG_SHOP.pet).map(([id, x]) => card('pet', id, x, 'Super épico · te segue em todos os planetas')).join('')}</div>
       <b class="mt" style="display:block">🪐 Planetas Pessoais</b><div class="cgrid mt">${Object.entries(UG_SHOP.planeta).map(([id, x]) => card('planeta', id, x, 'Seu próprio planeta de chat (até 3)')).join('')}</div>
-      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas de contas apagadas, por 0,50 UniGemas.</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">Planeta pessoal à venda · você vira o novo dono</span><div class="row between mt"><span>💎 ${String(p.salePrice ?? 0.5).replace('.', ',')} UG</span><button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button></div></div>`).join('')}</div>` : ''}
+      ${(S.planets || []).filter((p) => p.forSale).length ? `<b class="mt" style="display:block">🏷️ Planetas à venda</b><div class="muted">Planetas de contas apagadas, por 0,50 UniGemas.</div><div class="cgrid mt">${(S.planets || []).filter((p) => p.forSale).map((p) => `<div class="citem"><b>${esc(p.icon || '🪐')} ${esc(p.n)}</b><span class="muted">Planeta pessoal à venda · você vira o novo dono</span><div class="row between mt"><span>💎 ${fmtPrecoUG(p.salePrice)} UG</span><button data-a="buyplanetforsale" data-r="${esc(p.n)}">Comprar</button></div></div>`).join('')}</div>` : ''}
       <b class="mt" style="display:block">🎭 Traje exclusivo</b><div class="cgrid mt">${Object.entries(UG_SHOP.traje).map(([id, x]) => { const own = ownsItem(u, 'traje', id); return `<div class="citem"><img src="${esc(x.image)}" alt="${esc(x.name)}" style="width:100%;max-height:210px;object-fit:contain;border-radius:12px;background:#171323"><b>${x.emoji} ${esc(x.name)}</b><span class="muted">Traje especial de Natal · máscara e capuz</span><div class="row between mt"><span>💎 ${x.price} UG</span>${own ? '<span class="muted">✅ Seu</span>' : `<button data-a="buyug" data-kind="traje" data-id="${id}">Comprar</button>`}</div></div>`; }).join('')}</div>`;
   } else if (cat === 'chars') {
     const list = Object.values(CATALOG.chars).filter((c) => S.genderFilter === 'all' || c.g === S.genderFilter);
@@ -2791,7 +2883,7 @@ const A = {
   },
   buyplanetforsale: async (d) => {
     const p = (S.planets || []).find((x) => x.n === d.r);
-    const price = String(p?.salePrice ?? 0.5).replace('.', ',');
+    const price = fmtPrecoUG(p?.salePrice);
     if (!confirm(`Comprar o planeta ${d.r} por ${price} UniGemas? Você vira o novo dono dele.`)) return;
     const r = await api({ type: 'buyplanetforsale', room: d.r });
     if (r.error) return toast(r.error);
@@ -3351,7 +3443,11 @@ const A = {
   tradedecline: async (d) => { const r = await api({ type: 'tradedecline', id: d.id }); toast(r.error || 'Troca recusada.'); },
   tradecancel: async (d) => { const r = await api({ type: 'tradecancel', id: d.id }); toast(r.error || 'Oferta cancelada.'); },
   openfuracao: async () => { const r = await api({ type: 'openfuracao' }); toast(r.error || '🌪️ Baú Furacão:\n' + r.rewards.join('\n')); },
-  colectrocar: async (d) => { const r = await api({ type: 'colectrocar', id: d.id, choice: d.choice || 'rubi' }); toast(r.error || r.msg || '💎 Coleção trocada!'); },
+  colectrocar: async (d) => { const r = await api({ type: 'colectrocar', id: d.id, choice: d.choice || 'rubi' }); if (!r.error) S.colecRedeemOpen = false; toast(r.error || r.msg || '💎 Coleção trocada!'); },
+  colecioninfo: async () => { const r = await api({ type: 'colecioninfo' }); if (r.error) return toast(r.error); toast(r.colecInfoOn ? '🖼️ Coleção ativada na sua info!' : '🖼️ Coleção desativada da sua info.'); },
+  colecredeem: () => { S.colecRedeemOpen = !S.colecRedeemOpen; const mc = $('#menucolec'); if (mc && S.me) mc.innerHTML = colecaoHtml(S.me); },
+  colecminhainfo: () => { if (S.me) openUserProfile(S.me.name); },
+  colecpieces: () => { document.getElementById('colecgrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   equip: async (d) => { const r = await api({ type: 'equip', id: d.id }); if (r.error) toast(r.error); },
   buycosmetic: async (d) => {
     const r = await api({ type: 'buycosmetic', kind: d.kind, id: d.id });
@@ -4299,6 +4395,7 @@ function profileModalHtml() {
       <div class="umodal-stat"><span>Desde</span><b>${formatRelDate(p.createdAt)}</b></div>
       <div class="umodal-stat"><span>Visitas</span><b>👀 ${p.profileViewsTotal || 0}</b></div>
     </div>
+    ${p.colecInfoOn ? `<div class="umodal-section"><div class="umodal-stitle">🖼️ Coleção em destaque</div>${colecCardHtml(p, true)}</div>` : ''}
     <div class="umodal-section">
       <div class="umodal-stitle">👥 Visual e Guilda</div>
       <div class="umodal-kv-list">

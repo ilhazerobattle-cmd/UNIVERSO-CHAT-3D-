@@ -211,6 +211,7 @@ for (const u of Object.values(db.users || {})) {
   // Coleção: quantas vezes já trocou a coleção completa (a troca é repetível).
   // Quem já tinha trocado no sistema antigo (colecDone) conta como 1.
   u.colecDone = Array.isArray(u.colecDone) ? u.colecDone : [];
+  u.colecInfoOn = !!u.colecInfoOn; // cartão da coleção aparece na info/perfil (interruptor "Ativar na Info")
   u.colecTradeCount = Math.max(0, Math.trunc(Number(u.colecTradeCount) || 0)) || (u.colecDone.includes('reliquias_crepusculo') ? 1 : 0);
   u.progress = Math.max(0, Number(u.progress) || 0);
   u.chests = Number(u.chests) || 0;
@@ -401,6 +402,14 @@ function restoreDeletedAccount(key) {
   return user;
 }
 
+// Migração (dez/2026): contas que JÁ estavam na lixeira antes da regra da venda
+// imediata também têm o planeta à venda agora, desde que o vínculo planeta->dono
+// apagado ainda exista. Conta antiga que já perdeu o vínculo não tem como saber
+// qual era o planeta — não inventa nada. Idempotente: planeta já à venda continua.
+for (const key of Object.keys(db.deletedUsers || {})) {
+  if (!db.users[key]) putDeletedPlanetsForSale(key);
+}
+
 const guildOf = (u) => (u?.guildId && db.guilds[u.guildId]) ? db.guilds[u.guildId] : null;
 const verifiedTag = (u) => (u?.verify?.status === 'real' || u?.verify?.status === 'fake') ? u.verify.status : null;
 
@@ -425,6 +434,7 @@ const pub = (u) => {
     colec: u.colec || {},
     colecDone: u.colecDone || [],
     colecTradeCount: u.colecTradeCount || 0,
+    colecInfoOn: !!u.colecInfoOn,
     nameColor: u.nameColor || null,
     guildTag: g ? g.tag : null,
     verified: verifiedTag(u),
@@ -2160,7 +2170,7 @@ function create(d) {
     uc: 0,
     stars: 0,
     ranking1000Reward: false,
-    colec: {}, colecDone: [], colecTradeCount: 0,
+    colec: {}, colecDone: [], colecTradeCount: 0, colecInfoOn: false,
     chests: 1,
     inv: {},
     tools: [],
@@ -2432,6 +2442,14 @@ function handleAction(d) {
       pushMe(k);
       pushRoom(o.room);
       return { ok: true };
+    }
+    case 'colecioninfo': {
+      // Interruptor "Ativar na Info" da tela da coleção: ligado, o cartão da
+      // coleção aparece na informação/perfil do jogador para todo mundo ver.
+      u.colecInfoOn = !u.colecInfoOn;
+      save();
+      pushMe(k);
+      return { ok: true, colecInfoOn: !!u.colecInfoOn };
     }
     case 'toggleauth': {
       u.showAuth = u.showAuth === false ? true : false;
