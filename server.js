@@ -249,6 +249,7 @@ for (const u of Object.values(db.users || {})) {
   u.colecTradeCount = Math.max(0, Math.trunc(Number(u.colecTradeCount) || 0)) || (u.colecDone.includes('reliquias_crepusculo') ? 1 : 0);
   u.progress = Math.max(0, Number(u.progress) || 0);
   u.chests = Number(u.chests) || 0;
+  u.vipChestAt = Number(u.vipChestAt) || 0; // última abertura do Baú VIP (cooldown de 6h)
   u.inv ||= {};
   u.tools = Array.isArray(u.tools) ? u.tools : [];
   u.items = Array.isArray(u.items) ? u.items : [];
@@ -803,6 +804,8 @@ const me = (u) => {
     chests: u.chests,
     chestWaitMin: Math.min(60, Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000))),
     chestAt: u.chestAt || 0, // o cliente calcula o tempo restante na hora de renderizar (o chestWaitMin ficava velho e o botão nunca aparecia)
+    vipChestAt: u.vipChestAt || 0,
+    vipChestWaitMin: Math.min(360, Math.max(0, Math.ceil(((u.vipChestAt || 0) + 6 * 60 * 60 * 1000 - Date.now()) / 60000))),
     inv: u.inv,
     infoFavorites: infoFavoriteItems(u).map((x) => x.ref),
     favoritePages: infoFavoritePages(u),
@@ -1125,10 +1128,12 @@ function grantMiniGameUniGema(u, o, game, rewards, chance = 0.25) {
   rewards.push('💎 +1 UniGema por recompensa do minijogo!');
   return true;
 }
-function rollReward(u) {
+function rollReward(u, details) {
   const r = Math.random();
   const kind = r < 0.6 ? 'star' : r < 0.85 ? 'chave' : r < 0.97 ? 'fuga_bronze' : 'fuga_diamante';
-  grant(u, kind); return LABEL[kind];
+  grant(u, kind);
+  rewardDetail(details, kind, kind, LABEL[kind].replace(/^\S+\s/, ''), LABEL[kind].split(' ')[0], kind === 'fuga_diamante' ? '#67e8f9' : kind === 'fuga_bronze' ? '#d97706' : '#facc15', '');
+  return LABEL[kind];
 }
 // Recompensa de MINIJOGO: a chance de chave é multiplicada por GAME_ECON.keys.
 // A parte que deixa de ser chave vira "nada" (retorna null). Estrela e fugas ficam iguais.
@@ -1242,26 +1247,58 @@ const BAUS_ITENS = {
 };
 const BAUS_ITENS_CHANCE = 0.5; // 50% de chance de vir 1 item exclusivo por abertura do baú do evento
 const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
-// Sorteia 1 item exclusivo do baú que o jogador ainda não tem; null se já tem todos.
-function openBauEventItem(u, kind) {
-  const pool = (BAUS_ITENS[kind] || []).filter(([, id]) => !u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.outfitId === id || x.accId === id || x.auraId === id));
-  if (!pool.length) return null;
-  const [k2, id] = pick(pool);
-  const s = COSMETICS[k2]?.[id];
+// Baú VIP: só jogador VIP abre, grátis a cada 6 horas. O conjunto abaixo é
+// NOVO e exclusivo dele (2 roupas + 2 acessórios + 1 aura, visual dourado de
+// coroa) — não reaproveita item da Loja nem dos baús de evento e a compra é
+// bloqueada no 'buycosmetic'. Também não cai no baú comum (ver
+// openChestRewardAura, que exclui estes ids do sorteio de aura).
+const BAU_VIP_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const BAU_VIP_ITEM_CHANCE = 0.75; // 75% de chance de vir 1 item exclusivo VIP que ainda não tem
+const BAU_VIP_ITENS = [
+  ['roupa', 'roupa_vip_terno_safira'], ['roupa', 'roupa_vip_vestido_rubi'],
+  ['acessorio', 'cetro_vip_estrela_real'], ['acessorio', 'asas_vip_fenix_dourada'],
+  ['aura', 'aura_vip_coroa_solar'],
+];
+const BAU_VIP_IDS = BAU_VIP_ITENS.map(([, id]) => id);
+// Detalhe estruturado da recompensa para a tela de revelação animada do
+// cliente (o item aparece desenhado, com o formato dele, igual ao Galaxy).
+function rewardDetail(details, kind, id, name, emoji, color, rarity) {
+  if (Array.isArray(details)) details.push({ kind, id, name, emoji: emoji || '', color: color || '', rarity: rarity || '' });
+}
+function grantCosmeticReward(u, kind, id, details, rarity) {
+  const s = COSMETICS[kind]?.[id];
   if (!s) return null;
-  if (k2 === 'roupa') {
+  if (kind === 'roupa') {
     if (!addItem(u, { id: 'roupa:' + id, type: 'roupa', outfitId: id, name: s.name, color: s.color })) return null;
+    rewardDetail(details, kind, id, s.name, '👕', s.color, rarity);
     return `👕 ${s.name}`;
   }
-  if (k2 === 'acessorio') {
+  if (kind === 'acessorio') {
     if (!addItem(u, { id: 'acessorio:' + id, type: 'acessorio', accId: id, name: s.name, emoji: s.emoji })) return null;
+    rewardDetail(details, kind, id, s.name, s.emoji, s.color || '#facc15', rarity);
     return `${s.emoji} ${s.name}`;
   }
-  if (k2 === 'aura') {
+  if (kind === 'aura') {
     if (!addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: s.name, emoji: s.emoji, color: s.color })) return null;
+    rewardDetail(details, kind, id, s.name, s.emoji, s.color, rarity);
     return `${s.emoji} ${s.name}`;
   }
   return null;
+}
+const ownsCosmeticId = (u, id) => u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.outfitId === id || x.accId === id || x.auraId === id);
+// Sorteia 1 item exclusivo do baú que o jogador ainda não tem; null se já tem todos.
+function openBauEventItem(u, kind, details) {
+  const pool = (BAUS_ITENS[kind] || []).filter(([, id]) => !ownsCosmeticId(u, id));
+  if (!pool.length) return null;
+  const [k2, id] = pick(pool);
+  return grantCosmeticReward(u, k2, id, details, 'Exclusivo do evento');
+}
+// Sorteia 1 item exclusivo do Baú VIP que o jogador ainda não tem.
+function openVipChestItem(u, details) {
+  const pool = BAU_VIP_ITENS.filter(([, id]) => !ownsCosmeticId(u, id));
+  if (!pool.length) return null;
+  const [k2, id] = pick(pool);
+  return grantCosmeticReward(u, k2, id, details, 'Exclusivo VIP');
 }
 const PESOS_COMUM = { raro: 55, diferenciado: 30, mistico: 12, lendario: 3 };
 const PESOS_FURACAO = { raro: 40, diferenciado: 30, mistico: 20, lendario: 10 };
@@ -1271,7 +1308,7 @@ const TRADE_MAX_OPEN = 5;
 const pieceTxt = (id) => { const it = COLECOES[COL_ID].items.find((x) => x[0] === id); return it ? `${it[2]} ${it[3]}` : id; };
 
 // Sorteia uma peça pela raridade (pesos). Prefere peças que o jogador ainda não tem.
-function pieceByWeights(u, pesos) {
+function pieceByWeights(u, pesos, details) {
   const col = COLECOES[COL_ID];
   if (!col) return null;
   // Quem já trocou a coleção continua ganhando peças normalmente: a troca é
@@ -1286,11 +1323,12 @@ function pieceByWeights(u, pesos) {
   const faltaRar = doRar.filter((it) => !bag[it[0]]);
   const faltam = col.items.filter((it) => !bag[it[0]]);
   const pool = faltaRar.length ? faltaRar : faltam.length ? faltam : doRar;
-  const [id, , em, nm] = pick(pool);
+  const [id, raridade, em, nm] = pick(pool);
   bag[id] = (bag[id] || 0) + 1;
+  rewardDetail(details, 'peca', id, nm, em, { raro: '#38bdf8', diferenciado: '#34d399', mistico: '#a855f7', lendario: '#facc15' }[raridade] || '#a855f7', { raro: 'Raro', diferenciado: 'Diferenciado', mistico: 'Místico', lendario: 'Lendário' }[raridade] || '');
   return `${em} ${nm}`;
 }
-const dropColecPiece = (u) => pieceByWeights(u, PESOS_COMUM);
+const dropColecPiece = (u, details) => pieceByWeights(u, PESOS_COMUM, details);
 
 // ---------- Prêmios por colocação nos minijogos (1º–4º) ----------
 // 1º lugar (base): 1 peça de coleção + 1 UniGema
@@ -1454,30 +1492,32 @@ function shakeTree(u, o) {
   return rewards;
 }
 
-function openChest(u) {
+function openChest(u, details = []) {
   const out = [];
   const s = Math.random() < 0.4 ? 2 : 1; grant(u, 'star', s); out.push(`⭐ ${s} estrela(s) de autoridade`);
+  rewardDetail(details, 'star', 'star', `${s} estrela(s) de autoridade`, '⭐', '#facc15', '');
   const c = 20 + Math.floor(Math.random() * 81); grant(u, 'coins', c); out.push(`🪙 ${c} Cosmos`);
+  rewardDetail(details, 'cosmos', 'cosmos', `${c} Cosmos`, '🪙', '#f59e0b', '');
   const [cn, cc, oid] = pick(CLOTHES[u.g === 'f' ? 'f' : 'm']);
-  if (addItem(u, { id: 'roupa:' + oid, type: 'roupa', outfitId: oid, name: cn, color: cc })) out.push(`👕 ${cn}`);
+  if (addItem(u, { id: 'roupa:' + oid, type: 'roupa', outfitId: oid, name: cn, color: cc })) { out.push(`👕 ${cn}`); rewardDetail(details, 'roupa', oid, cn, '👕', cc, ''); }
   // Trajes de inverno (só no baú): 12% de chance de cair um dos 6 (2% cada); só cai o que o jogador ainda não tem.
   if (Math.random() < CHEST_WINTER_CHANCE) {
     const missing = CHEST_WINTER_IDS.filter((id) => !u.items.some((x) => x.id === 'roupa:' + id || x.outfitId === id));
     if (missing.length) {
       const wid = pick(missing); const ws = COSMETICS.roupa[wid];
-      if (ws && addItem(u, { id: 'roupa:' + wid, type: 'roupa', outfitId: wid, name: ws.name, color: ws.color })) out.push(`👕 ${ws.name} (traje de inverno!)`);
+      if (ws && addItem(u, { id: 'roupa:' + wid, type: 'roupa', outfitId: wid, name: ws.name, color: ws.color })) { out.push(`👕 ${ws.name} (traje de inverno!)`); rewardDetail(details, 'roupa', wid, ws.name, '👕', ws.color, 'Traje de inverno'); }
     }
   }
   if (Math.random() < 0.5) {
     const r = Math.random(); const tier = r < 0.7 ? 'raro' : r < 0.95 ? 'épico' : 'lendário';
     const em = pick(PETS[tier]);
-    if (addItem(u, { id: 'pet:' + em, type: 'pet', name: `Pet ${tier}`, emoji: em, tier })) out.push(`${em} Pet ${tier}`);
+    if (addItem(u, { id: 'pet:' + em, type: 'pet', name: `Pet ${tier}`, emoji: em, tier })) { out.push(`${em} Pet ${tier}`); rewardDetail(details, 'pet', 'pet:' + em, `Pet ${tier}`, em, '#f472b6', tier); }
   }
-  if (Math.random() < 0.25) out.push(rollReward(u));
-  if (Math.random() < 0.18) { const aur = openChestRewardAura(u); if (aur) out.push(aur); }
-  if (Math.random() < COLEC_DROP_CHANCE) { const pc = dropColecPiece(u); if (pc) out.push(`🧩 ${pc}`); }
-  if (Math.random() < FURACAO_DROP_CHANCE) { u.inv.bau_furacao = (u.inv.bau_furacao || 0) + 1; out.push('🌪️ Baú Furacão!'); }
-  for (const [bk, bs] of Object.entries(BAUS_NOVOS)) if (Math.random() < bs.chance) { u.inv[bk] = (u.inv[bk] || 0) + 1; out.push(`${bs.emoji} ${bs.name}!`); }
+  if (Math.random() < 0.25) out.push(rollReward(u, details));
+  if (Math.random() < 0.18) { const aur = openChestRewardAura(u, details); if (aur) out.push(aur); }
+  if (Math.random() < COLEC_DROP_CHANCE) { const pc = dropColecPiece(u, details); if (pc) out.push(`🧩 ${pc}`); }
+  if (Math.random() < FURACAO_DROP_CHANCE) { u.inv.bau_furacao = (u.inv.bau_furacao || 0) + 1; out.push('🌪️ Baú Furacão!'); rewardDetail(details, 'bau', 'bau_furacao', 'Baú Furacão', '🌪️', '#38bdf8', 'Baú'); }
+  for (const [bk, bs] of Object.entries(BAUS_NOVOS)) if (Math.random() < bs.chance) { u.inv[bk] = (u.inv[bk] || 0) + 1; out.push(`${bs.emoji} ${bs.name}!`); rewardDetail(details, 'bau', bk, bs.name, bs.emoji, '#f59e0b', 'Baú do evento'); }
   return out;
 }
 
@@ -1535,6 +1575,9 @@ const COSMETICS = {
     roupa_jaqueta_couro: { name: 'Jaqueta de Couro Marrom', color: '#78350f', price: 120 },
     // Prêmio exclusivo de 1.000 pontos no ranking = 100 ⭐ (compra bloqueada no 'buycosmetic').
     roupa_mestre_ranking: { name: 'Traje Mestre do Ranking', color: '#facc15', price: 300 },
+    // Roupas NOVAS e exclusivas do Baú VIP (compra bloqueada no 'buycosmetic').
+    roupa_vip_terno_safira: { name: 'Terno VIP Safira Imperial', color: '#1d4ed8', price: 300 },
+    roupa_vip_vestido_rubi: { name: 'Vestido VIP Rubi Celeste', color: '#be123c', price: 300 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -1573,6 +1616,9 @@ const COSMETICS = {
     cesta_flores: { name: 'Cesta de Flores', emoji: '💐', price: 100 },
     // Prêmio exclusivo de 1.000 pontos no ranking = 100 ⭐ (compra bloqueada no 'buycosmetic').
     coroa_mestre_ranking: { name: 'Coroa Mestre do Ranking', emoji: '👑', price: 300 },
+    // Acessórios NOVOS e exclusivos do Baú VIP (compra bloqueada no 'buycosmetic').
+    cetro_vip_estrela_real: { name: 'Cetro VIP Estrela Real', emoji: '🪄', color: '#facc15', price: 300 },
+    asas_vip_fenix_dourada: { name: 'Asas VIP Fênix Dourada', emoji: '🪽', color: '#f59e0b', price: 300 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -1603,6 +1649,8 @@ const COSMETICS = {
     aura_mestre_ranking: { name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300 },
     // Item lendário exclusivo da troca da coleção completa (compra bloqueada no 'buycosmetic').
     aura_lendaria_crepusculo: { name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300 },
+    // Aura NOVA e exclusiva do Baú VIP (compra bloqueada no 'buycosmetic').
+    aura_vip_coroa_solar: { name: 'Aura VIP Coroa Solar', emoji: '👑', color: '#fbbf24', price: 300 },
   },
 };
 
@@ -1633,14 +1681,43 @@ function grantRankingPrizeReward(u) {
   return true;
 }
 
-function openChestRewardAura(u) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID);
+function openChestRewardAura(u, details) {
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id));
   const id = pick(keys);
-  const spec = COSMETICS.aura[id];
-  if (addItem(u, { id: 'aura:' + id, type: 'aura', auraId: id, name: spec.name, emoji: spec.emoji, color: spec.color })) {
-    return `${spec.emoji} ${spec.name}`;
+  return grantCosmeticReward(u, 'aura', id, details, '');
+}
+
+// Baú VIP: recompensas melhores que o baú da hora — Cosmos em quantidade
+// maior, estrelas, chance de UniGema, peça(s) da coleção garantida(s) e
+// chance de item exclusivo do conjunto VIP novo.
+function openVipChest(u, details = []) {
+  const out = [];
+  const s = 3 + Math.floor(Math.random() * 3); // 3–5 estrelas
+  grant(u, 'star', s); out.push(`⭐ ${s} estrela(s) de autoridade`);
+  rewardDetail(details, 'star', 'star', `${s} estrela(s) de autoridade`, '⭐', '#facc15', 'VIP');
+  const c = 180 + Math.floor(Math.random() * 241); // 180–420 Cosmos
+  grant(u, 'coins', c); out.push(`🪙 ${c} Cosmos`);
+  rewardDetail(details, 'cosmos', 'cosmos', `${c} Cosmos`, '🪙', '#f59e0b', 'VIP');
+  const pesosVip = { raro: 35, diferenciado: 35, mistico: 20, lendario: 10 };
+  const pc = pieceByWeights(u, pesosVip, details);
+  if (pc) out.push(`🧩 ${pc}`);
+  if (Math.random() < 0.35) { const pc2 = pieceByWeights(u, pesosVip, details); if (pc2) out.push(`🧩 ${pc2}`); }
+  const ugRoll = Math.random();
+  const ug = ugRoll < 0.15 ? 2 : ugRoll < 0.5 ? 1 : 0; // 50% de chance de UniGema (15% de vir 2)
+  if (ug) {
+    u.uc = Math.round(((u.uc || 0) + ug) * 100) / 100;
+    out.push(`💎 +${ug} UniGema(s)`);
+    rewardDetail(details, 'unigema', 'unigema', `${ug} UniGema(s)`, '💎', '#67e8f9', 'VIP');
   }
-  return null;
+  if (Math.random() < BAU_VIP_ITEM_CHANCE) {
+    const ev = openVipChestItem(u, details);
+    if (ev) out.push(`👑 ${ev} (item exclusivo VIP!)`);
+    else {
+      grant(u, 'coins', 150); out.push('🪙 150 Cosmos (você já tem todos os itens VIP)');
+      rewardDetail(details, 'cosmos', 'cosmos', '150 Cosmos', '🪙', '#f59e0b', 'VIP');
+    }
+  }
+  return out;
 }
 
 // ---------- jogos ----------
@@ -2993,19 +3070,20 @@ function handleAction(d) {
         else return { error: `🎁 O baú da hora só abre de novo em ${Math.ceil(wait / 60000)} min. (Com um baú ou chave dá para abrir antes.)` };
       }
       u.chestAt = Date.now();
-      const out = openChest(u); save(); pushMe(k); return { ok: true, rewards: out };
+      const rewardItems = [];
+      const out = openChest(u, rewardItems); save(); pushMe(k); return { ok: true, rewards: out, rewardItems };
     }
     case 'openfuracao': {
       if ((u.inv.bau_furacao || 0) < 1) return { error: 'Você não tem Baú Furacão.' };
       u.inv.bau_furacao--;
-      const out = [];
+      const out = [], rewardItems = [];
       const n = Math.random() < 0.5 ? 2 : 3;
       for (let i = 0; i < n; i++) {
-        const pc = pieceByWeights(u, PESOS_FURACAO);
+        const pc = pieceByWeights(u, PESOS_FURACAO, rewardItems);
         if (pc) out.push(`🧩 ${pc}`);
-        else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); }
+        else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); rewardDetail(rewardItems, 'cosmos', 'cosmos', '40 Cosmos', '🪙', '#f59e0b', ''); }
       }
-      save(); pushMe(k); return { ok: true, rewards: out };
+      save(); pushMe(k); return { ok: true, rewards: out, rewardItems };
     }
     case 'colectrocar': {
       // Troca da coleção completa (REPETÍVEL): consome 1 de cada peça e a
@@ -3048,18 +3126,34 @@ function handleAction(d) {
       if (!spec) return { error: 'Baú inválido.' };
       if ((u.inv[kind] || 0) < 1) return { error: `Você não tem ${spec.name}.` };
       u.inv[kind]--;
-      const out = [];
+      const out = [], rewardItems = [];
       for (let i = 0; i < spec.pecas; i++) {
-        const pc = pieceByWeights(u, spec.pesos);
+        const pc = pieceByWeights(u, spec.pesos, rewardItems);
         if (pc) out.push(`🧩 ${pc}`);
-        else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); }
+        else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); rewardDetail(rewardItems, 'cosmos', 'cosmos', '40 Cosmos', '🪙', '#f59e0b', ''); }
       }
       // Item exclusivo do baú do evento (50% de chance; só os que o jogador ainda não tem).
       if (Math.random() < BAUS_ITENS_CHANCE) {
-        const ev = openBauEventItem(u, kind);
+        const ev = openBauEventItem(u, kind, rewardItems);
         if (ev) out.push(`✨ ${ev} (item do evento!)`);
       }
-      save(); pushMe(k); pushRoom(o.room); return { ok: true, rewards: out };
+      save(); pushMe(k); pushRoom(o.room); return { ok: true, rewards: out, rewardItems };
+    }
+    case 'openvipchest': {
+      // Baú VIP: só VIP abre (VIP infinito do /gerarvip conta igual), grátis
+      // a cada 6 horas. O servidor valida VIP e cooldown — cliente adulterado
+      // não abre sem ser VIP nem antes da hora.
+      if (!u.vip && !u.vipPermanent) return { error: '👑 Só para VIP! O Baú VIP é exclusivo de jogadores VIP. Peça um código VIP ao Dono e resgate em Menu → Configuração.' };
+      let wait = (u.vipChestAt || 0) + BAU_VIP_COOLDOWN_MS - Date.now();
+      if (wait > BAU_VIP_COOLDOWN_MS) wait = 0; // vipChestAt no futuro (relógio/dado torto): não trava para sempre
+      if (wait > 0) {
+        const h = Math.floor(wait / 3600000), m = Math.ceil((wait % 3600000) / 60000);
+        return { error: `👑 O Baú VIP só abre de novo em ${h ? `${h}h ` : ''}${m} min.` };
+      }
+      u.vipChestAt = Date.now();
+      const rewardItems = [];
+      const out = openVipChest(u, rewardItems);
+      save(); pushMe(k); return { ok: true, rewards: out, rewardItems };
     }
     case 'tradeoffer': {
       const name = String(d.name || '').trim().slice(0, 24), give = String(d.give || ''), want = String(d.want || '');
@@ -3265,6 +3359,7 @@ function handleAction(d) {
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
       if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
       if (kind === 'char') {

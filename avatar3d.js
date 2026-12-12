@@ -138,6 +138,9 @@ const OUTFIT_COLORS = {
   roupa_jaqueta_couro: 0x78350f,
   // Prêmio de 1.000 ⭐ no ranking
   roupa_mestre_ranking: 0xfacc15,
+  // Roupas novas e exclusivas do Baú VIP
+  roupa_vip_terno_safira: 0x1d4ed8,
+  roupa_vip_vestido_rubi: 0xbe123c,
 };
 
 const CHAR_THEMES = {
@@ -203,6 +206,8 @@ const AURA_SPECS = {
   aura_mestre_ranking: { primary: 0xfacc15, secondary: 0xffffff, count: 14, shape: 'star', speed: 2.2 },
   // Item lendário da troca da coleção completa: crepúsculo violeta + laranja do pôr do sol.
   aura_lendaria_crepusculo: { primary: 0x9333ea, secondary: 0xfb923c, count: 14, shape: 'star', speed: 2.0 },
+  // Aura nova e exclusiva do Baú VIP: coroa solar dourada, bem visível.
+  aura_vip_coroa_solar: { primary: 0xfbbf24, secondary: 0xffffff, count: 16, shape: 'star', speed: 2.4 },
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
@@ -242,7 +247,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo') {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo' || auraId === 'aura_vip_coroa_solar') {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -829,7 +834,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
 
   // Belt & Clothing Silhouettes (when not wearing full traje override)
   if (!traje && m.outfit) {
-    const trimMat = (m.outfit === 'roupa_terno' || m.outfit === 'roupa_vestido_ouro' || m.outfit === 'roupa_imperial')
+    const trimMat = (m.outfit === 'roupa_terno' || m.outfit === 'roupa_vestido_ouro' || m.outfit === 'roupa_imperial' || m.outfit === 'roupa_vip_terno_safira' || m.outfit === 'roupa_vip_vestido_rubi')
       ? goldMat
       : (m.outfit === 'roupa_neon' || m.outfit === 'roupa_galactica')
         ? new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.85, roughness: 0.2 })
@@ -839,15 +844,35 @@ export function buildCharacterMesh(member = {}, forGame = false) {
     belt.position.y = 0.07;
     upperBody.add(belt);
 
-    if (m.outfit === 'roupa_rosa' || m.outfit === 'roupa_vestido_ouro') {
+    if (m.outfit === 'roupa_rosa' || m.outfit === 'roupa_vestido_ouro' || m.outfit === 'roupa_vip_vestido_rubi') {
       const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.3, 0.26, 16), suitMat);
       skirt.position.y = -0.05;
       skirt.castShadow = true;
       upperBody.add(skirt);
-    } else if (m.outfit === 'roupa_terno' || m.outfit === 'roupa_imperial') {
+      if (m.outfit === 'roupa_vip_vestido_rubi') {
+        // Vestido VIP Rubi Celeste: gema celeste no cinto dourado.
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 0.9, roughness: 0.15 }));
+        gem.scale.set(1, 1.35, 0.55);
+        gem.position.set(0, 0.07, 0.19);
+        upperBody.add(gem);
+      }
+    } else if (m.outfit === 'roupa_terno' || m.outfit === 'roupa_imperial' || m.outfit === 'roupa_vip_terno_safira') {
       const tie = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.22, 0.04), trimMat);
       tie.position.set(0, 0.27, 0.19);
       upperBody.add(tie);
+      if (m.outfit === 'roupa_vip_terno_safira') {
+        // Terno VIP Safira Imperial: lapelas douradas + broche de coroa.
+        for (const sx of [-1, 1]) {
+          const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.3, 0.025), goldMat);
+          lapel.position.set(sx * 0.085, 0.27, 0.185);
+          lapel.rotation.z = sx * 0.22;
+          upperBody.add(lapel);
+        }
+        const pin = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), goldMat);
+        pin.scale.set(1.25, 0.8, 0.45);
+        pin.position.set(0.13, 0.38, 0.2);
+        upperBody.add(pin);
+      }
       if (m.outfit === 'roupa_imperial') {
         const sash = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.36, 0.03), new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.65, side: THREE.DoubleSide }));
         sash.position.set(0, 0.18, -0.19);
@@ -1851,6 +1876,49 @@ export function buildCharacterMesh(member = {}, forGame = false) {
     }
     basket.position.set(0, -0.14, 0);
     elbows[1].add(basket);
+  } else if (acc === 'cetro_vip_estrela_real') {
+    // Cetro VIP Estrela Real (Baú VIP): cetro dourado na mão direita, com
+    // estrela real brilhante, gema rubi e mini-coroa no topo.
+    const scepter = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.62, 10), goldMat);
+    shaft.position.y = 0.08;
+    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), goldMat);
+    pommel.position.y = -0.25;
+    const starTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), new THREE.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 1.15, roughness: 0.15, metalness: 0.7 }));
+    starTop.scale.set(1, 1.45, 0.5);
+    starTop.position.y = 0.48;
+    const ruby = new THREE.Mesh(new THREE.OctahedronGeometry(0.035, 0), new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.9, roughness: 0.15 }));
+    ruby.position.set(0, 0.48, 0.045);
+    scepter.add(shaft, pommel, starTop, ruby);
+    for (let i = -1; i <= 1; i++) {
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.07, 4), goldMat);
+      tip.position.set(i * 0.045, 0.63, 0);
+      scepter.add(tip);
+    }
+    scepter.position.set(0, -0.12, 0.03);
+    scepter.rotation.z = -0.16;
+    elbows[1].add(scepter);
+  } else if (acc === 'asas_vip_fenix_dourada') {
+    // Asas VIP Fênix Dourada (Baú VIP): penas em camadas laranja, rubi e ouro.
+    const featherMats = [
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.45, roughness: 0.45, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.4, roughness: 0.5, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.55, roughness: 0.4, side: THREE.DoubleSide }),
+    ];
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const len = 0.58 - i * 0.07;
+        const feather = new THREE.Mesh(new THREE.ConeGeometry(0.085 - i * 0.008, len, 5), featherMats[i % 3]);
+        feather.scale.z = 0.28;
+        feather.position.set(sx * (0.22 + i * 0.075), 0.42 - i * 0.055, -0.19 - i * 0.008);
+        feather.rotation.z = sx * (1.05 - i * 0.16);
+        feather.rotation.y = sx * -0.28;
+        upperBody.add(feather);
+      }
+      const shoulderGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), featherMats[2]);
+      shoulderGem.position.set(sx * 0.14, 0.42, -0.17);
+      upperBody.add(shoulderGem);
+    }
   } else if (acc === 'coroa_mestre_ranking') {
     // Coroa Mestre do Ranking (prêmio de 1.000 ⭐): coroa dourada alta com
     // pontas, joias brilhantes e uma estrela grande na frente.

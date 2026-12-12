@@ -203,6 +203,8 @@ const CATALOG = {
     roupa_neon: { id: 'roupa_neon', name: 'Jaqueta Cyber Neon', g: 'u', color: '#06b6d4', price: 120 },
     roupa_imperial: { id: 'roupa_imperial', name: 'Manto Real Imperial', g: 'u', color: '#7c3aed', price: 170 },
     roupa_mestre_ranking: { id: 'roupa_mestre_ranking', name: 'Traje Mestre do Ranking', g: 'u', color: '#facc15', price: 300, exclusive: true },
+    roupa_vip_terno_safira: { id: 'roupa_vip_terno_safira', name: 'Terno VIP Safira Imperial', g: 'u', color: '#1d4ed8', price: 300, exclusive: true, desc: 'Exclusivo do Baú VIP: terno safira com lapelas e botões dourados' },
+    roupa_vip_vestido_rubi: { id: 'roupa_vip_vestido_rubi', name: 'Vestido VIP Rubi Celeste', g: 'u', color: '#be123c', price: 300, exclusive: true, desc: 'Exclusivo do Baú VIP: vestido rubi com cinto e gema dourados' },
   },
   trajes: {
     coelho_estelar: { id: 'coelho_estelar', name: 'Traje Coelho Estelar', price: 180, img: '/traje-coelho-estelar.png', featured: true, desc: 'Kigurumi bicolor preto e branco com patinhas rosa, estrela dourada, máscara preta, pantufas de coelho e coelhinho no ombro!' },
@@ -230,6 +232,8 @@ const CATALOG = {
     manoplas: { id: 'manoplas', name: 'Manoplas', price: 75, emoji: '🧤', desc: 'Manoplas quentinhas de tricô' },
     oculos_festivos: { id: 'oculos_festivos', name: 'Óculos Festivos', price: 95, emoji: '🥽', desc: 'Óculos de festa com brilho dourado' },
     coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking', exclusive: true },
+    cetro_vip_estrela_real: { id: 'cetro_vip_estrela_real', name: 'Cetro VIP Estrela Real', price: 300, emoji: '🪄', desc: 'Exclusivo do Baú VIP: cetro dourado com estrela real brilhante', exclusive: true },
+    asas_vip_fenix_dourada: { id: 'asas_vip_fenix_dourada', name: 'Asas VIP Fênix Dourada', price: 300, emoji: '🪽', desc: 'Exclusivo do Baú VIP: asas de fênix em penas douradas e rubi', exclusive: true },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -252,6 +256,7 @@ const CATALOG = {
     aura_veneno: { id: 'aura_veneno', name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210, desc: 'Bolhas verde-limão subindo com fumaça tóxica verde ao redor' },
     aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking: estrelas douradas bem visíveis', exclusive: true },
     aura_lendaria_crepusculo: { id: 'aura_lendaria_crepusculo', name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300, desc: 'Item lendário exclusivo da troca da coleção completa Relíquias do Crepúsculo', exclusive: true },
+    aura_vip_coroa_solar: { id: 'aura_vip_coroa_solar', name: 'Aura VIP Coroa Solar', emoji: '👑', color: '#fbbf24', price: 300, desc: 'Exclusiva do Baú VIP: coroa solar dourada com raios e estrelas ao redor', exclusive: true },
   },
 };
 let toastT;
@@ -1763,6 +1768,7 @@ const BAUS_ITENS_UI = {
   bau_mistico: 'Vestido Lilás, Terno Prata, Máscara de Raposa, Asas de Morcego, Aura Eclipse',
   bau_lendario: 'Armadura Dourada, Vestido Aurora, Coroa de Cristal, Espada nas Costas, Aura Luz Divina',
   saco_arvore: 'Casaco Outono, Jaqueta de Couro, Chapéu de Palha, Cesta de Flores, Aura Ciclone',
+  bau_vip: 'Terno VIP Safira, Vestido VIP Rubi, Cetro VIP, Asas VIP Fênix, Aura VIP Coroa Solar',
 };
 const COLEC_LENDARIO_UI = 'aura_lendaria_crepusculo';
 const colecInfo = (u, cid = COL_CUR) => {
@@ -1874,6 +1880,168 @@ function colecCardHtml(u, profile = false) {
     ${redeem}${hist}
   </div>`;
 }
+
+// ---------- Baú VIP + revelação animada dos itens (estilo Galaxy) ----------
+// Ao abrir um baú, cada item ganho aparece animado na tela com o FORMATO/
+// design dele desenhado em SVG (a forma da roupa, do acessório, da aura...),
+// um de cada vez, com brilho — igual ao Galaxy. Animação leve (CSS
+// transform/opacity) para celular fraco. Vale para Baú VIP, baú da hora,
+// baús de evento e Baú Furacão.
+function rewardArtSvg(it) {
+  const kind = String(it?.kind || ''), id = String(it?.id || ''), name = String(it?.name || '');
+  const color = /^#[0-9a-f]{6}$/i.test(it?.color || '') ? it.color : '#f59e0b';
+  const em = esc(it?.emoji || '🎁');
+  const gold = '#facc15', gold2 = '#b45309', dark = '#1e1b4b', white = '#fff7ed';
+  const star = (cx, cy, r, fill) => `<polygon points="${cx},${cy - r} ${cx + r * 0.28},${cy - r * 0.28} ${cx + r},${cy} ${cx + r * 0.28},${cy + r * 0.28} ${cx},${cy + r} ${cx - r * 0.28},${cy + r * 0.28} ${cx - r},${cy} ${cx - r * 0.28},${cy - r * 0.28}" fill="${fill}"/>`;
+  const crown = (cx, cy, w, fill) => `<path d="M${cx - w / 2} ${cy + w * 0.28} L${cx - w / 2} ${cy - w * 0.18} L${cx - w * 0.22} ${cy + w * 0.02} L${cx} ${cy - w * 0.38} L${cx + w * 0.22} ${cy + w * 0.02} L${cx + w / 2} ${cy - w * 0.18} L${cx + w / 2} ${cy + w * 0.28} Z" fill="${fill}" stroke="${gold2}" stroke-width="3" stroke-linejoin="round"/><rect x="${cx - w / 2}" y="${cy + w * 0.28}" width="${w}" height="${w * 0.16}" rx="4" fill="${gold2}"/>`;
+  let body = '';
+  if (id === 'roupa_vip_terno_safira') {
+    body = `<path d="M52 34 L70 24 L80 42 L90 24 L108 34 L118 58 L104 64 L104 132 L56 132 L56 64 L42 58 Z" fill="#1d4ed8" stroke="#172554" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M70 24 L80 42 L90 24 L86 78 L80 92 L74 78 Z" fill="${white}"/><path d="M70 24 L80 42 L74 78 L62 42 Z" fill="#172554"/><path d="M90 24 L80 42 L86 78 L98 42 Z" fill="#172554"/>
+      <path d="M62 42 L74 78 M98 42 L86 78" stroke="${gold}" stroke-width="4" fill="none"/><circle cx="80" cy="102" r="4" fill="${gold}"/><circle cx="80" cy="118" r="4" fill="${gold}"/>
+      ${crown(97, 58, 26, gold)}<rect x="56" y="126" width="48" height="7" fill="${gold}"/>`;
+  } else if (id === 'roupa_vip_vestido_rubi') {
+    body = `<path d="M64 26 Q80 38 96 26 L92 62 L118 132 Q80 144 42 132 L68 62 Z" fill="#be123c" stroke="#4c0519" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M68 62 L52 132 M80 66 L80 138 M92 62 L108 132" stroke="#fb7185" stroke-width="4" fill="none" opacity=".75"/>
+      <rect x="64" y="58" width="32" height="10" rx="5" fill="${gold}"/><polygon points="80,52 90,63 80,76 70,63" fill="#67e8f9" stroke="${white}" stroke-width="2"/>
+      ${star(58, 104, 8, gold)}${star(102, 112, 7, gold)}${star(80, 122, 6, white)}`;
+  } else if (id === 'cetro_vip_estrela_real') {
+    body = `<path d="M58 138 L96 54" stroke="${gold2}" stroke-width="11" stroke-linecap="round"/><path d="M58 138 L96 54" stroke="${gold}" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="52" cy="144" r="9" fill="${gold}" stroke="${gold2}" stroke-width="3"/>${star(104, 42, 34, gold)}${star(104, 42, 18, '#fef08a')}
+      <circle cx="104" cy="42" r="8" fill="#be123c" stroke="${white}" stroke-width="2"/>${crown(104, 16, 34, gold)}${star(48, 52, 9, white)}${star(126, 92, 8, white)}`;
+  } else if (id === 'asas_vip_fenix_dourada') {
+    const wing = (sx) => `<g transform="translate(80 84) scale(${sx} 1)"><path d="M4 -8 Q48 -58 72 -52 Q58 -28 66 -12 Q44 -18 48 2 Q28 -8 30 14 Q14 2 4 16 Z" fill="#f59e0b" stroke="#92400e" stroke-width="3" stroke-linejoin="round"/><path d="M8 8 Q38 -28 58 -30 Q46 -12 52 0 Q34 -4 36 12 Q20 4 8 22 Z" fill="#dc2626" opacity=".88"/><path d="M10 24 Q30 2 44 2 Q34 14 38 24 Q24 18 12 34 Z" fill="${gold}"/></g>`;
+    body = `${wing(-1)}${wing(1)}<ellipse cx="80" cy="88" rx="13" ry="30" fill="#7c2d12"/>${crown(80, 48, 38, gold)}${star(80, 92, 12, white)}`;
+  } else if (id === 'aura_vip_coroa_solar' || kind === 'aura') {
+    const rays = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return `<path d="M${80 + Math.cos(a) * 48} ${80 + Math.sin(a) * 48} L${80 + Math.cos(a) * 66} ${80 + Math.sin(a) * 66}" stroke="${color}" stroke-width="6" stroke-linecap="round" opacity=".8"/>`; }).join('');
+    body = `${rays}<ellipse cx="80" cy="84" rx="58" ry="24" fill="none" stroke="${color}" stroke-width="6" opacity=".85" transform="rotate(-14 80 84)"/>
+      <ellipse cx="80" cy="84" rx="48" ry="52" fill="none" stroke="${gold}" stroke-width="4" opacity=".65"/>
+      <circle cx="80" cy="80" r="34" fill="${dark}" opacity=".72" stroke="${color}" stroke-width="4"/>
+      ${id === 'aura_vip_coroa_solar' ? crown(80, 76, 58, gold) + star(80, 108, 11, white) : `<text x="80" y="96" text-anchor="middle" font-size="42">${em}</text>`}
+      ${star(34, 42, 9, white)}${star(126, 48, 8, gold)}${star(122, 118, 9, white)}${star(38, 120, 7, gold)}`;
+  } else if (kind === 'roupa' || kind === 'traje') {
+    if (/vestido|saia/i.test(name)) {
+      body = `<path d="M64 26 Q80 38 96 26 L92 62 L118 132 Q80 144 42 132 L68 62 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><rect x="64" y="58" width="32" height="9" rx="4" fill="${gold}"/><path d="M68 66 L54 130 M92 66 L106 130" stroke="${white}" stroke-width="4" opacity=".45"/>`;
+    } else {
+      body = `<path d="M52 34 L70 24 L80 42 L90 24 L108 34 L118 58 L104 64 L104 132 L56 132 L56 64 L42 58 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><path d="M70 24 L80 42 L90 24" fill="none" stroke="${gold}" stroke-width="5"/><rect x="56" y="118" width="48" height="8" fill="${gold}" opacity=".85"/>${star(80, 82, 13, white)}`;
+    }
+  } else if (kind === 'acessorio') {
+    if (/coroa|crown/i.test(id + name)) body = `${crown(80, 78, 96, gold)}<circle cx="52" cy="88" r="7" fill="#38bdf8"/><circle cx="80" cy="94" r="8" fill="#be123c"/><circle cx="108" cy="88" r="7" fill="#a855f7"/>${star(80, 48, 13, white)}`;
+    else if (/asa|wing/i.test(id + name)) body = `<path d="M76 82 Q30 28 14 42 Q30 62 20 78 Q42 78 38 98 Q58 92 76 112 Z M84 82 Q130 28 146 42 Q130 62 140 78 Q118 78 122 98 Q102 92 84 112 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="80" cy="92" rx="10" ry="26" fill="${dark}"/>`;
+    else if (/espada|sword/i.test(id + name)) body = `<path d="M48 128 L112 42 L124 30 L118 54 L62 132 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="4" stroke-linejoin="round"/><path d="M42 112 L64 134" stroke="${gold}" stroke-width="10" stroke-linecap="round"/><path d="M38 138 L54 122" stroke="#451a03" stroke-width="11" stroke-linecap="round"/>`;
+    else if (/mascara|mask/i.test(id + name)) body = `<path d="M34 58 Q80 34 126 58 L118 104 Q80 126 42 104 Z" fill="${color}" stroke="${dark}" stroke-width="4"/><ellipse cx="60" cy="76" rx="13" ry="8" fill="${dark}"/><ellipse cx="100" cy="76" rx="13" ry="8" fill="${dark}"/><path d="M52 52 L42 26 L68 42 M108 52 L118 26 L92 42" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/>`;
+    else if (/bone|chapeu|cartola|hat|cap/i.test(id + name)) body = `<path d="M42 92 Q46 42 80 40 Q114 42 118 92 Z" fill="${color}" stroke="${dark}" stroke-width="4"/><ellipse cx="80" cy="98" rx="58" ry="13" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="42" y="82" width="76" height="12" fill="${gold}"/>${star(80, 64, 13, white)}`;
+    else if (/pingente|lua|moon/i.test(id + name)) body = `<path d="M52 24 Q80 62 108 24" fill="none" stroke="${gold}" stroke-width="5"/><path d="M96 62 Q62 78 72 112 Q80 136 110 128 Q82 118 84 92 Q86 70 96 62 Z" fill="${gold}" stroke="${gold2}" stroke-width="4" stroke-linejoin="round"/>${star(112, 92, 11, white)}`;
+    else if (/cesta|basket/i.test(id + name)) body = `<path d="M42 76 L118 76 L108 132 L52 132 Z" fill="#92400e" stroke="#451a03" stroke-width="4" stroke-linejoin="round"/><path d="M52 76 Q80 28 108 76" fill="none" stroke="#92400e" stroke-width="8"/><circle cx="58" cy="68" r="13" fill="#f472b6"/><circle cx="80" cy="60" r="14" fill="${gold}"/><circle cx="102" cy="68" r="13" fill="#a78bfa"/>`;
+    else if (/oculos|visor/i.test(id + name)) body = `<rect x="28" y="62" width="44" height="34" rx="14" fill="${dark}" stroke="${color}" stroke-width="6"/><rect x="88" y="62" width="44" height="34" rx="14" fill="${dark}" stroke="${color}" stroke-width="6"/><path d="M72 74 Q80 66 88 74" stroke="${gold}" stroke-width="6" fill="none"/>`;
+    else if (/fone|headset/i.test(id + name)) body = `<path d="M42 104 L42 78 Q42 34 80 34 Q118 34 118 78 L118 104" fill="none" stroke="${color}" stroke-width="12"/><rect x="28" y="88" width="28" height="44" rx="12" fill="${dark}" stroke="${color}" stroke-width="5"/><rect x="104" y="88" width="28" height="44" rx="12" fill="${dark}" stroke="${color}" stroke-width="5"/>`;
+    else body = `<polygon points="80,24 126,58 108,130 52,130 34,58" fill="${color}" stroke="${gold}" stroke-width="5" stroke-linejoin="round"/><text x="80" y="102" text-anchor="middle" font-size="54">${em}</text>`;
+  } else if (kind === 'peca') {
+    body = `<path d="M48 42 L72 42 Q72 24 88 24 Q104 24 104 42 L116 42 L116 66 Q134 66 134 82 Q134 98 116 98 L116 126 L88 126 Q88 108 72 108 Q56 108 56 126 L36 126 L36 98 Q18 98 18 82 Q18 66 36 66 L36 42 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round" transform="translate(4 4) scale(.92)"/><text x="80" y="98" text-anchor="middle" font-size="46">${em}</text>`;
+  } else if (kind === 'pet') {
+    body = `<ellipse cx="80" cy="104" rx="34" ry="28" fill="${color}" opacity=".9"/><circle cx="46" cy="72" r="15" fill="${color}"/><circle cx="70" cy="56" r="16" fill="${color}"/><circle cx="96" cy="56" r="16" fill="${color}"/><circle cx="116" cy="74" r="15" fill="${color}"/><text x="80" y="122" text-anchor="middle" font-size="44">${em}</text>`;
+  } else if (kind === 'bau') {
+    body = `<path d="M34 72 Q38 38 80 38 Q122 38 126 72 L126 82 L34 82 Z" fill="${id === 'bau_vip' ? '#7c2d12' : color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="82" width="92" height="52" rx="8" fill="${id === 'bau_vip' ? '#92400e' : color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="82" width="92" height="10" fill="${gold}"/><rect x="70" y="76" width="20" height="28" rx="5" fill="${gold}" stroke="${gold2}" stroke-width="3"/><circle cx="80" cy="90" r="5" fill="${dark}"/>${id === 'bau_vip' ? crown(80, 48, 44, gold) : `<text x="80" y="66" text-anchor="middle" font-size="30">${em}</text>`}`;
+  } else if (kind === 'cosmos') {
+    body = `<circle cx="58" cy="102" r="30" fill="#f59e0b" stroke="${gold2}" stroke-width="5"/><circle cx="102" cy="102" r="30" fill="${gold}" stroke="${gold2}" stroke-width="5"/><circle cx="80" cy="66" r="34" fill="#fde68a" stroke="${gold2}" stroke-width="5"/>${star(80, 66, 17, '#b45309')}<text x="58" y="112" text-anchor="middle" font-size="24" font-weight="900" fill="#92400e">C</text><text x="102" y="112" text-anchor="middle" font-size="24" font-weight="900" fill="#92400e">C</text>`;
+  } else if (kind === 'unigema' || kind === 'rubi' || kind === 'fuga_diamante') {
+    body = `<polygon points="80,24 122,62 80,140 38,62" fill="${kind === 'rubi' ? '#e11d48' : '#22d3ee'}" stroke="${white}" stroke-width="4" stroke-linejoin="round"/><path d="M38 62 L122 62 M80 24 L62 62 L80 140 M80 24 L98 62 L80 140" stroke="${white}" stroke-width="3" fill="none" opacity=".75"/>${star(52, 42, 9, white)}${star(116, 96, 8, white)}`;
+  } else if (kind === 'star') {
+    body = `${star(80, 80, 58, gold)}${star(80, 80, 36, '#fef08a')}<circle cx="80" cy="80" r="10" fill="${white}"/>`;
+  } else if (kind === 'chave') {
+    body = `<circle cx="58" cy="58" r="28" fill="none" stroke="${gold}" stroke-width="12"/><path d="M78 78 L126 126 M108 108 L126 96 M96 96 L112 84" stroke="${gold}" stroke-width="12" stroke-linecap="round"/>`;
+  } else {
+    body = `<rect x="42" y="66" width="76" height="66" rx="8" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="48" width="92" height="24" rx="8" fill="${gold}" stroke="${gold2}" stroke-width="3"/><rect x="74" y="48" width="12" height="84" fill="${gold}"/><text x="80" y="116" text-anchor="middle" font-size="38">${em}</text>`;
+  }
+  return `<svg viewBox="0 0 160 160" role="img" aria-label="${esc(name || 'Item ganho')}" style="display:block;width:100%;height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))">${body}</svg>`;
+}
+function ensureChestRevealStyle() {
+  if (document.getElementById('chestreveal-style')) return;
+  const st = document.createElement('style');
+  st.id = 'chestreveal-style';
+  st.textContent = `
+    @keyframes crvFade{from{opacity:0}to{opacity:1}}
+    @keyframes crvPanel{0%{opacity:0;transform:translateY(26px) scale(.92)}100%{opacity:1;transform:none}}
+    @keyframes crvRays{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    @keyframes crvChest{0%{transform:scale(.55) rotate(-7deg)}55%{transform:scale(1.14) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+    @keyframes crvItem{0%{opacity:0;transform:translateY(34px) scale(.3) rotate(-9deg)}60%{opacity:1;transform:translateY(-7px) scale(1.1) rotate(3deg)}100%{opacity:1;transform:none}}
+    @keyframes crvGlow{0%,100%{box-shadow:0 0 0 rgba(250,204,21,0)}50%{box-shadow:0 0 26px rgba(250,204,21,.75)}}
+    @keyframes crvSpark{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.35)}}
+    .crv-ov{position:fixed;inset:0;z-index:10000;background:rgba(4,3,18,.88);display:flex;align-items:center;justify-content:center;padding:14px;animation:crvFade .22s ease-out}
+    .crv-panel{position:relative;width:min(560px,100%);max-height:94vh;overflow:auto;border-radius:26px;padding:20px 16px 16px;text-align:center;background:linear-gradient(165deg,#2e1065,#17112e 58%,#3b2503);border:2px solid rgba(250,204,21,.75);box-shadow:0 24px 70px rgba(0,0,0,.65);animation:crvPanel .38s cubic-bezier(.2,1.35,.35,1)}
+    .crv-panel.vip{background:linear-gradient(165deg,#451a03,#1c1005 45%,#713f12);border-color:#facc15}
+    .crv-rays{position:absolute;left:50%;top:86px;width:430px;height:430px;margin:-215px 0 0 -215px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(250,204,21,.20) 0 9deg,transparent 9deg 22deg);animation:crvRays 18s linear infinite;pointer-events:none}
+    .crv-chest{position:relative;width:118px;margin:0 auto;animation:crvChest .62s cubic-bezier(.2,1.5,.35,1)}
+    .crv-title{position:relative;margin:6px 0 2px;font-size:25px;line-height:1.15;color:#fff}
+    .crv-sub{position:relative;color:#fde68a;margin-bottom:12px}
+    .crv-grid{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+    .crv-item{opacity:0;border:1px solid rgba(250,204,21,.55);border-radius:18px;padding:10px 8px;background:radial-gradient(circle at 50% 34%,rgba(250,204,21,.28),rgba(255,255,255,.045) 68%);animation:crvItem .58s cubic-bezier(.2,1.45,.35,1) forwards,crvGlow 1.5s ease-in-out .65s 2}
+    .crv-art{width:min(112px,100%);margin:0 auto}
+    .crv-name{display:block;margin-top:5px;line-height:1.22;color:#fff}
+    .crv-rarity{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.2);border:1px solid rgba(250,204,21,.65);color:#fde68a;font-size:11px;font-weight:800}
+    .crv-spark{position:absolute;color:#fef08a;animation:crvSpark 1.15s ease-in-out infinite;pointer-events:none}
+    .crv-collect{position:relative;width:100%;margin-top:16px;padding:15px 10px;border:0;border-radius:16px;background:linear-gradient(90deg,#f59e0b,#facc15);color:#451a03;font-size:18px;font-weight:900;cursor:pointer}
+    @media (prefers-reduced-motion:reduce){.crv-ov,.crv-panel,.crv-rays,.crv-chest,.crv-item,.crv-spark{animation-duration:.01s!important;animation-iteration-count:1!important}}
+  `;
+  document.head.appendChild(st);
+}
+function chestRewardItems(r) {
+  if (Array.isArray(r?.rewardItems) && r.rewardItems.length) return r.rewardItems;
+  return (r?.rewards || []).map((txt) => {
+    const parts = String(txt).trim().split(/\s+/);
+    const emoji = /^[\p{Extended_Pictographic}\uFE0F]+$/u.test(parts[0] || '') ? parts.shift() : '🎁';
+    return { kind: 'item', id: '', name: parts.join(' ') || String(txt), emoji, color: '#f59e0b', rarity: '' };
+  });
+}
+function closeChestReveal() { const ov = document.getElementById('chestreveal'); if (ov) ov.remove(); }
+function showChestReveal(title, r, theme = 'normal') {
+  const items = chestRewardItems(r);
+  if (!items.length) return toast((r?.rewards || []).join('\n') || 'Baú aberto!');
+  ensureChestRevealStyle();
+  closeChestReveal();
+  const ov = document.createElement('div');
+  ov.id = 'chestreveal';
+  ov.className = 'crv-ov';
+  const sparks = [[8, 12], [88, 16], [16, 82], [92, 76], [70, 8], [28, 20]].map(([x, y], i) => `<span class="crv-spark" style="left:${x}%;top:${y}%;animation-delay:${i * 0.17}s">✦</span>`).join('');
+  ov.innerHTML = `<div class="crv-panel ${theme === 'vip' ? 'vip' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="crv-rays" aria-hidden="true"></div>${sparks}
+    <div class="crv-chest">${rewardArtSvg({ kind: 'bau', id: theme === 'vip' ? 'bau_vip' : 'bau_comum', name: title, emoji: theme === 'vip' ? '👑' : '🎁', color: '#a855f7' })}</div>
+    <h2 class="crv-title">${esc(title)}</h2>
+    <div class="crv-sub">${theme === 'vip' ? '👑 Recompensas exclusivas do Baú VIP!' : 'Olha o que veio no baú!'}</div>
+    <div class="crv-grid">${items.map((it, i) => `<div class="crv-item" style="animation-delay:${(0.32 + i * 0.3).toFixed(2)}s,${(0.95 + i * 0.3).toFixed(2)}s">
+      <div class="crv-art">${rewardArtSvg(it)}</div>
+      <b class="crv-name">${esc(it.name || 'Item')}</b>
+      ${it.rarity ? `<span class="crv-rarity">${esc(it.rarity)}</span>` : ''}
+    </div>`).join('')}</div>
+    <button type="button" class="crv-collect" data-a="chestrevealclose">✨ Coletar</button>
+  </div>`;
+  ov.addEventListener('click', (e) => { if (e.target === ov) closeChestReveal(); });
+  document.body.appendChild(ov);
+}
+function vipChestHtml(u, place = 'menu') {
+  const isVip = !!(u.vip || u.vipPermanent);
+  const waitMs = !u.vipChestAt || u.vipChestAt - Date.now() > 6 * 3600000 ? 0 : Math.max(0, u.vipChestAt + 6 * 3600000 - Date.now());
+  const h = Math.floor(waitMs / 3600000), m = Math.ceil((waitMs % 3600000) / 60000);
+  const waitTxt = h ? `${h}h ${m} min` : `${m} min`;
+  return `<div id="vipchestbox-${place}" style="margin-top:14px;border:2px solid rgba(250,204,21,.8);border-radius:20px;padding:14px;background:linear-gradient(150deg,rgba(113,63,18,.72),rgba(30,20,5,.92) 58%,rgba(69,26,3,.82));box-shadow:0 0 22px rgba(245,158,11,.28)">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="flex:none;width:82px;${isVip ? '' : 'filter:grayscale(.75);opacity:.62'}">${rewardArtSvg({ kind: 'bau', id: 'bau_vip', name: 'Baú VIP', emoji: '👑', color: '#f59e0b' })}</div>
+      <div style="min-width:0">
+        <b style="font-size:19px;color:#fde68a">👑 Baú VIP</b>
+        <div class="muted" style="margin-top:3px;line-height:1.4">Só para VIP, <b>grátis a cada 6 horas</b>: muitos Cosmos, chance de UniGema, peça da coleção e item exclusivo VIP.</div>
+        <small class="muted" style="display:block;margin-top:5px;line-height:1.4">✨ Pode vir: ${esc(BAUS_ITENS_UI.bau_vip)}</small>
+      </div>
+    </div>
+    ${!isVip
+      ? `<div class="umodal-warn mt">🔒 <b>👑 Só para VIP</b> — este baú está trancado para você. Peça um código VIP ao Dono e resgate em <b>Menu → Configuração → Resgatar código</b>.</div>
+         <button class="w mt" disabled style="opacity:.55">🔒 Baú VIP trancado</button>`
+      : waitMs > 0
+        ? `<div class="umodal-warn mt">⏳ O próximo Baú VIP grátis abre em <b>${waitTxt}</b>.</div>
+           <button class="w mt" disabled style="opacity:.55">👑 Baú VIP em ${waitTxt}</button>`
+        : `<button class="w mt" data-a="openvipchest" style="background:linear-gradient(90deg,#f59e0b,#facc15);color:#451a03;border:0;border-radius:14px;padding:14px 10px;font-size:17px;font-weight:900;cursor:pointer">👑 Abrir Baú VIP (grátis)</button>`}
+  </div>`;
+}
+
 function colecaoHtml(u) {
   const { col, bag, have, total, missing, complete } = colecInfo(u);
   const inv = u.inv || {};
@@ -1891,6 +2059,7 @@ function colecaoHtml(u) {
       const got = bag[id] > 0;
       return `<div class="colec-item ${got ? 'got r-' + rar : 'miss'}" title="${got ? esc(nm) + ' · ' + RAR_NOME[rar] : 'Peça não coletada'}"><span>${got ? em : '❔'}</span><small>${got ? esc(nm) : '???'}${bag[id] > 1 ? ` ×${bag[id]}` : ''}</small></div>`;
     }).join('')}</div>
+    ${vipChestHtml(u, 'colec')}
     <div class="bau-grid mt">${chestCards}</div>${furacaoBtn}
     <div class="mt" id="giftbox-menu" style="border-top:1px solid var(--line);padding-top:10px">${giftHtml(u)}</div>`;
 }
@@ -2547,7 +2716,8 @@ function chestBoxHtml(u) {
     ? `<div class="umodal-warn">⏳ O próximo baú grátis abre em <b>${wait} min</b>.</div>${has ? `<button data-a="chest" class="w mt">🎁 Abrir agora (usa 1 baú ou chave)</button>` : ''}`
     : `<button data-a="chest" class="w">🎁 Abrir baú da hora (grátis)</button>`}
   <div class="muted mt"><b>🎄 Trajes de inverno — só no baú:</b></div>
-  <div class="muted" style="line-height:1.7">${CHEST_WINTER_LIST.map(([n, p]) => `👕 ${n} — <b>${p}%</b>`).join('<br>')}<br>Chance total de cair um deles: <b>12%</b> por baú (só cai o que você ainda não tem).</div>`;
+  <div class="muted" style="line-height:1.7">${CHEST_WINTER_LIST.map(([n, p]) => `👕 ${n} — <b>${p}%</b>`).join('<br>')}<br>Chance total de cair um deles: <b>12%</b> por baú (só cai o que você ainda não tem).</div>
+  ${vipChestHtml(u, 'menu')}`;
 }
 function menuViewsHtml(u) {
   const list = u.profileViews || [];
@@ -3593,8 +3763,10 @@ const A = {
       toast(r.error || '🎄 Você sacudiu a árvore e ganhou:\n' + r.rewards.join('\n'));
     } finally { S.busy = false; }
   },
-  chest: async () => { const r = await api({ type: 'openchest' }); toast(r.error || '🎁 Você ganhou:\n' + r.rewards.join('\n')); },
-  openbau: async (d) => { const r = await api({ type: 'openbau', kind: d.kind }); toast(r.error || '🎁 Você abriu o baú:\n' + r.rewards.join('\n')); },
+  chest: async () => { const r = await api({ type: 'openchest' }); if (r.error) return toast(r.error); showChestReveal('🎁 Baú da hora', r); },
+  openbau: async (d) => { const r = await api({ type: 'openbau', kind: d.kind }); if (r.error) return toast(r.error); const nm = (BAUS_UI.find(([k]) => k === d.kind) || [])[2] || 'Baú do evento'; showChestReveal(`🎁 ${nm}`, r); },
+  openvipchest: async () => { if (S.busy) return; S.busy = true; try { const r = await api({ type: 'openvipchest' }); if (r.error) return toast(r.error); showChestReveal('👑 Baú VIP', r, 'vip'); } finally { S.busy = false; } },
+  chestrevealclose: () => closeChestReveal(),
   tradeoffer: async () => {
     const r = await api({ type: 'tradeoffer', name: $('#tradename')?.value || '', give: $('#tradegive')?.value || '', want: $('#tradewant')?.value || '' });
     if (!r.error) { const n = $('#tradename'); if (n) n.value = ''; }
@@ -3715,7 +3887,7 @@ const A = {
   tradeaccept: async (d) => { const r = await api({ type: 'tradeaccept', id: d.id }); toast(r.error || '🔁 Troca concluída!'); },
   tradedecline: async (d) => { const r = await api({ type: 'tradedecline', id: d.id }); toast(r.error || 'Troca recusada.'); },
   tradecancel: async (d) => { const r = await api({ type: 'tradecancel', id: d.id }); toast(r.error || 'Oferta cancelada.'); },
-  openfuracao: async () => { const r = await api({ type: 'openfuracao' }); toast(r.error || '🌪️ Baú Furacão:\n' + r.rewards.join('\n')); },
+  openfuracao: async () => { const r = await api({ type: 'openfuracao' }); if (r.error) return toast(r.error); showChestReveal('🌪️ Baú Furacão', r); },
   colectrocar: async (d) => { const r = await api({ type: 'colectrocar', id: d.id, choice: d.choice || 'rubi' }); if (!r.error) S.colecRedeemOpen = false; toast(r.error || r.msg || '💎 Coleção trocada!'); },
   colecioninfo: async () => { const r = await api({ type: 'colecioninfo' }); if (r.error) return toast(r.error); toast(r.colecInfoOn ? '🖼️ Coleção ativada na sua info!' : '🖼️ Coleção desativada da sua info.'); },
   colecredeem: () => { S.colecRedeemOpen = !S.colecRedeemOpen; const mc = $('#menucolec'); if (mc && S.me) mc.innerHTML = colecaoHtml(S.me); },
@@ -4910,6 +5082,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 function refreshChestBox() {
   const cb = $('#chestbox');
   if (cb && S.me) cb.innerHTML = chestBoxHtml(S.me);
+  const vb = document.getElementById('vipchestbox-colec');
+  if (vb && S.me) vb.outerHTML = vipChestHtml(S.me, 'colec');
 }
 setInterval(refreshChestBox, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshChestBox(); });
