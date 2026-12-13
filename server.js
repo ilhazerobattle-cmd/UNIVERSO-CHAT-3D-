@@ -25,43 +25,58 @@ const isValidOwnerPass = (pw) => !!DEV_PASS && pw === DEV_PASS;
 const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura'];
 const R = { GUARD: 1, MOD: 2, IMP: 3, SOB: 4, ARQ: 5, DEV: 6 };
 const MAX_CARGO = 10; // 0..6 antigos + 4 autoridades novas (7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura)
-// Autoridade do Dono: savedCargo = autoridade de Dono guardada (6..10);
-// earnedCargo = autoridade CONQUISTADA jogando (ex.: Sentinela), que é para onde
-// ele cai no /sairdono. As duas ficam salvas na conta e NUNCA são apagadas por
+// Autoridade do Dono: savedCargo = guarda do Dono (sempre 6 = Dono, poder
+// máximo); earnedCargo = autoridade CONQUISTADA jogando (Viajante..Arquiteto e
+// prestígio Branca..Laranja Escura, nunca 6), que é para onde ele cai no
+// /sairdono. As duas ficam salvas na conta e NUNCA são apagadas por
 // /sairdono, /dono, reinício ou restauração de backup.
+// Progresso de autoridade: sobe jogando (ações dos minijogos) e com estrelas,
+// por TODAS as autoridades de prestígio. O Dono (6) nunca é automático — é só
+// do Gilberto — então o caminho pula do Arquiteto (5) para a Branca (7):
+// Viajante→Sentinela→Comandante→Arconte→Celestial→Arquiteto→Branca→Preta→
+// Azul Escuro→Laranja Escura.
+const AUTO_PATH = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10];
+// Pontos para sair de cada autoridade rumo à próxima (1 estrela = 10 pontos).
+// Acumulado em estrelas: Sentinela 10 · Comandante 30 · Arconte 70 ·
+// Celestial 140 · Arquiteto 250 · Branca 410 · Preta 630 · Azul Escuro 930 ·
+// Laranja Escura 1330.
+const AUTO_NEED = { 0: 100, 1: 200, 2: 400, 3: 700, 4: 1100, 5: 1600, 7: 2200, 8: 3000, 9: 4000 };
+const STAR_POINTS = 10;                       // 1 estrela = 10 pontos de progresso
+const PLAY_POINTS = 1;                        // 1 ação de jogo = 1 ponto
+const PLAY_POINT_GAP_MS = 2000;               // limite: no máximo 1 ponto a cada 2s por jogador
+const nextAutoCargo = (c) => { const i = AUTO_PATH.indexOf(c); return i >= 0 && i < AUTO_PATH.length - 1 ? AUTO_PATH[i + 1] : null; };
+// Pontos acumulados para ALCANÇAR a autoridade c partindo de Viajante.
+const reachCost = (c) => { let s = 0; for (const p of AUTO_PATH) { if (p === c) break; s += AUTO_NEED[p] || 0; } return s; };
+// Autoridade que progride: no modo Dono (cargo 6) quem progride é a conquistada.
+const effCargo = (u) => ((u?.cargo || 0) === R.DEV ? (u.earnedCargo || 0) : (u?.cargo || 0));
 const normNameKey = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const validSavedCargo = (v) => (Number(v) >= R.DEV && Number(v) <= MAX_CARGO) ? Math.trunc(Number(v)) : 0;
 function normalizeOwnerAuthority(u) {
   if (!u || typeof u !== 'object') return u;
   u.cargo = Math.min(MAX_CARGO, Math.max(0, Math.trunc(Number(u.cargo) || 0)));
-  u.savedCargo = validSavedCargo(u.savedCargo);
   u.savedVip = !!u.savedVip;
   // Conta IIBERTOX só nasce com a senha do Dono: o nome prova a marca mesmo em
   // conta antiga (de antes da marca isOwner existir).
   u.isOwner = !!u.isOwner || normNameKey(u.name) === normNameKey(DEV_NAME);
-  // Autoridade conquistada: campo novo; em conta antiga deriva das estrelas
-  // (10 estrelas = 100 pontos = Sentinela) e do cargo normal atual.
-  let earned = Math.min(R.ARQ, Math.max(0, Math.trunc(Number(u.earnedCargo) || 0)));
+  // Autoridade conquistada: prestígio 0..10, nunca Dono (6). Guarda antiga
+  // 7..10 era prestígio guardado — dobra para a conquistada, sem perder nada.
+  let earned = Math.min(MAX_CARGO, Math.max(0, Math.trunc(Number(u.earnedCargo) || 0)));
+  if (earned === R.DEV) earned = R.ARQ;
+  const saved = validSavedCargo(u.savedCargo);
+  if (saved > R.DEV) earned = Math.max(earned, saved);
+  if (u.cargo !== R.DEV) earned = Math.max(earned, u.cargo);
   if ((Number(u.stars) || 0) * STAR_POINTS >= AUTO_NEED[0]) earned = Math.max(earned, R.GUARD);
-  if (u.cargo < R.DEV) earned = Math.max(earned, u.cargo);
   u.earnedCargo = earned;
-  if (u.isOwner && u.cargo >= R.DEV) {
-    u.savedCargo = Math.max(u.savedCargo, u.cargo);
-    u.savedVip = u.savedVip || !!u.vip;
-  }
+  // A guarda do Dono é sempre o cargo Dono (6), poder máximo. O prestígio
+  // 7..10 vive na autoridade conquistada, para onde o /sairdono cai — assim
+  // voltar com /dono nunca deixa o Dono sem poderes.
+  u.savedCargo = u.isOwner ? R.DEV : 0;
+  if (u.isOwner && u.cargo === R.DEV) u.savedVip = u.savedVip || !!u.vip;
   return u;
 }
 // Cargo 7-10 é só aparência/prestígio: o poder máximo continua sendo o Dono (6).
 // Para permissões, quem tem 7-10 vale como Arquiteto (5) — nunca como Dono.
 const permCargo = (c) => (c === R.DEV ? R.DEV : Math.min(c || 0, R.ARQ));
-// Progresso de autoridade (0% → 100% para o próximo cargo, só jogando/estrelas).
-// AUTO_CARGO_MAX: maior cargo que o jogador sobe sozinho. Cargos de staff (Comandante+)
-// dão poderes de moderação, então por padrão a progressão para no Sentinela.
-const AUTO_CARGO_MAX = R.GUARD;
-const AUTO_NEED = [100, 200, 350, 600, 900]; // pontos para subir do cargo i para i+1
-const STAR_POINTS = 10;                       // 1 estrela = 10 pontos (10 estrelas = 100% de Viajante→Sentinela)
-const PLAY_POINTS = 1;                        // 1 ação de jogo = 1 ponto
-const PLAY_POINT_GAP_MS = 2000;               // limite: no máximo 1 ponto a cada 2s por jogador
 const TYPES = ['chat', 'prison', 'vip', 'bowling', 'cannon', 'zombie', 'fishing', 'cave', 'soccer'];
 
 // ---------- Economia dos minijogos (ajuste aqui) ----------
@@ -113,6 +128,10 @@ const applyCloud = (cloud) => {
       winner.savedCargo = Math.max(validSavedCargo(cloudAcc.savedCargo), validSavedCargo(localAcc.savedCargo));
       winner.savedVip = !!winner.savedVip || !!cloudAcc.savedVip || !!localAcc.savedVip;
       winner.earnedCargo = Math.max(Number(cloudAcc.earnedCargo) || 0, Number(localAcc.earnedCargo) || 0);
+      // Estrelas já convertidas em progresso: fica o maior marcador, para a
+      // migração retroativa não creditar a mesma estrela duas vezes.
+      const ps = Math.max(Number(cloudAcc.progressStars) || 0, Number(localAcc.progressStars) || 0);
+      if (cloudAcc.progressStars != null || localAcc.progressStars != null) winner.progressStars = ps;
     }
   }
   for (const u of Object.values(db.users)) normalizeOwnerAuthority(u);
@@ -149,6 +168,8 @@ if (gh.enabled) {
           // O backup pode trazer planeta pessoal órfão/de conta deletada:
           // coloca à venda já, sem esperar reinício nem a próxima lista.
           try { migrateOrphanPersonalPlanetsForSale(); pushPlanets(); } catch {}
+          // E contas com estrela suficiente sobem de autoridade já (retroativo).
+          try { migrateAllAuthorityProgress(); } catch {}
         }
         console.log(`[backup] leitura funcionou: ${Object.keys(db.users || {}).length} conta(s) no servidor; backup religado.`);
         gh.schedule(true);
@@ -799,8 +820,10 @@ const me = (u) => {
     fees: FEES,
     stars: u.stars,
     progress: u.progress || 0,
-    progressNeed: AUTO_NEED[u.cargo] ?? null,
-    autoCargoMax: AUTO_CARGO_MAX,
+    progressNeed: AUTO_NEED[effCargo(u)] ?? null,
+    nextCargo: nextAutoCargo(effCargo(u)),
+    earnedCargo: u.earnedCargo || 0,
+    autoCargoMax: MAX_CARGO,
     chests: u.chests,
     chestWaitMin: Math.min(60, Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000))),
     chestAt: u.chestAt || 0, // o cliente calcula o tempo restante na hora de renderizar (o chestWaitMin ficava velho e o botão nunca aparecia)
@@ -1097,25 +1120,72 @@ const orderView = (o, px) => { const price = o.price ?? priceOf(o.uc); return { 
 function grant(u, kind, n = 1) {
   if (kind === 'star') {
     u.stars += n;
-    addProgress(u, n * STAR_POINTS);
+    creditStarProgress(u); // estrela nova vira progresso (e migra as antigas)
     grantRankingPrizeReward(u);
   } else if (kind === 'coins') u.coins += n;
   else u.inv[kind] = (u.inv[kind] || 0) + n;
 }
-// Soma pontos de progresso e sobe de cargo ao chegar em 100% (o excedente é mantido).
-// Retorna true se o jogador subiu de cargo.
-function addProgress(u, pts) {
-  if (!u || (u.cargo || 0) >= AUTO_CARGO_MAX) { if (u) u.progress = 0; return false; }
-  const before = u.cargo;
+// Soma pontos de progresso e sobe de autoridade ao chegar em 100% (o excedente
+// é mantido), por todo o caminho de prestígio, pulando o Dono (6). No modo
+// Dono quem sobe é a autoridade conquistada. Retorna true se subiu.
+function addProgress(u, pts, opts = {}) {
+  if (!u || !pts) return false;
+  const donoMode = (u.cargo || 0) === R.DEV;
+  let eff = donoMode ? (u.earnedCargo || 0) : (u.cargo || 0);
+  if (eff === R.DEV) eff = R.ARQ; // segurança: conquistada nunca é Dono
+  const before = eff;
   u.progress = (Number(u.progress) || 0) + pts;
-  while (u.cargo < AUTO_CARGO_MAX && u.progress >= AUTO_NEED[u.cargo]) {
-    u.progress -= AUTO_NEED[u.cargo];
-    u.cargo++;
-    addMail(u, `🎖️ Você chegou a 100% e subiu para ${CARGOS[u.cargo]}!`);
+  let next = nextAutoCargo(eff);
+  while (next != null && u.progress >= AUTO_NEED[eff]) {
+    u.progress -= AUTO_NEED[eff];
+    eff = next;
+    if (!opts.silent) addMail(u, `🎖️ Você chegou a 100% e subiu para ${CARGOS[eff]}!`);
+    next = nextAutoCargo(eff);
   }
-  if (u.cargo >= AUTO_CARGO_MAX) u.progress = 0;
-  u.earnedCargo = Math.max(Math.trunc(Number(u.earnedCargo) || 0), u.cargo);
-  return u.cargo !== before;
+  if (next == null) u.progress = 0; // Laranja Escura: autoridade máxima
+  if (donoMode) u.earnedCargo = eff;
+  else {
+    u.cargo = eff;
+    u.earnedCargo = Math.max(Math.trunc(Number(u.earnedCargo) || 0), eff);
+  }
+  return eff !== before;
+}
+// Estrelas viram progresso: as antigas de uma vez (migração retroativa — quem
+// já tem estrela suficiente sobe na hora, ex.: 1.565 ⭐ já é Laranja Escura) e
+// as novas conforme chegam. `progressStars` marca quantas estrelas já foram
+// convertidas, para nenhuma estrela contar duas vezes. Retorna true se subiu.
+function creditStarProgress(u) {
+  if (!u) return false;
+  const stars = Number(u.stars) || 0;
+  if (u.progressStars == null) {
+    const eff = effCargo(u);
+    const credit = Math.max(0, stars * STAR_POINTS - reachCost(eff) - (Number(u.progress) || 0));
+    u.progressStars = stars;
+    if (credit <= 0) return false;
+    const subiu = addProgress(u, credit, { silent: true });
+    if (subiu) addMail(u, `🎖️ Suas ⭐ ${stars} estrelas valeram: sua autoridade subiu para ${CARGOS[effCargo(u)]}! Continue jogando e ganhando estrelas para chegar a 100% da próxima.`);
+    return subiu;
+  }
+  if (stars > u.progressStars) {
+    const credit = (stars - u.progressStars) * STAR_POINTS;
+    u.progressStars = stars;
+    return addProgress(u, credit);
+  }
+  if (stars < u.progressStars) u.progressStars = stars; // estrela removida não tira progresso
+  return false;
+}
+// Migração retroativa de todas as contas (inicialização e restauração de
+// backup): quem já tem estrela suficiente sobe já, mesmo offline, para o
+// ranking e a tela de Autoridade mostrarem a autoridade certa.
+function migrateAllAuthorityProgress() {
+  let changed = false;
+  for (const u of Object.values(db.users || {})) {
+    if (!u || typeof u !== 'object') continue;
+    normalizeOwnerAuthority(u);
+    if (creditStarProgress(u)) changed = true;
+  }
+  if (changed) saveNow();
+  return changed;
 }
 const LABEL = { star: '⭐ estrela de autoridade', chave: '🗝️ chave de baú', fuga_bronze: '🥉 fuga de bronze', fuga_diamante: '💎 fuga de diamante' };
 function grantMiniGameUniGema(u, o, game, rewards, chance = 0.25) {
@@ -2043,11 +2113,9 @@ const fails = new Map();
 const isOwnerAccount = (x) => !!x && (!!x.isOwner || norm(x.name) === norm(DEV_NAME));
 const guardOwnerAuthority = (x) => {
   if (!isOwnerAccount(x)) return;
-  normalizeOwnerAuthority(x);
-  if ((x.cargo || 0) >= R.DEV) {
-    x.savedCargo = Math.max(validSavedCargo(x.savedCargo), x.cargo);
-    x.savedVip = !!x.savedVip || !!x.vip;
-  }
+  normalizeOwnerAuthority(x); // dobra prestígio antigo 7..10 para a conquistada
+  x.savedCargo = R.DEV; // a guarda é sempre o Dono (6), poder máximo
+  if ((x.cargo || 0) === R.DEV) x.savedVip = !!x.savedVip || !!x.vip;
 };
 function command(k, u, text) {
   const [cmd, ...a] = text.slice(1).trim().split(/\s+/);
@@ -2110,30 +2178,33 @@ function command(k, u, text) {
     // mesmo se a conta estiver com outro nome — a marca isOwner é a prova.
     if (!isOwnerAccount(u)) return reply('Esse comando é só do Dono.');
     guardOwnerAuthority(u);
-    if ((u.cargo || 0) < R.DEV) {
-      // Já está normal: garante que ele está na autoridade conquistada (Sentinela),
-      // nunca abaixo dela.
-      if ((u.cargo || 0) < (u.earnedCargo || 0)) { u.cargo = u.earnedCargo; pushMe(k); pushRoom(online.get(k)?.room); }
+    creditStarProgress(u); // estrelas atuais contam na autoridade conquistada
+    if ((u.cargo || 0) !== R.DEV) {
+      // Já está normal (inclusive prestígio Branca..Laranja Escura conquistado):
+      // garante que ele está exatamente na autoridade conquistada.
+      if ((u.cargo || 0) !== (u.earnedCargo || 0)) { u.cargo = u.earnedCargo || 0; pushMe(k); pushRoom(online.get(k)?.room); }
       saveNow();
-      return reply(`🙂 Você já está como jogador normal (${CARGOS[u.cargo]}). Sua autoridade de Dono (${CARGOS[validSavedCargo(u.savedCargo) || R.DEV]}) está guardada — para voltar, digite /dono (sem senha).`);
+      return reply(`🙂 Você já está como jogador normal (${CARGOS[u.cargo]}). Sua autoridade de Dono está guardada — para voltar, digite /dono (sem senha).`);
     }
-    u.savedCargo = u.cargo; u.savedVip = !!u.vip;
-    u.cargo = u.earnedCargo || 0; // cai para a autoridade conquistada (ex.: Sentinela), nunca zera
+    u.savedCargo = R.DEV; u.savedVip = !!u.vip;
+    u.cargo = u.earnedCargo || 0; // cai para a autoridade conquistada, nunca zera
     u.vip = !!u.vipPermanent;
     saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
-    return reply(`🙂 Agora você é um jogador normal (${CARGOS[u.cargo]}). Sua autoridade de Dono (${CARGOS[u.savedCargo]}) ficou guardada — para voltar, digite /dono (sem senha).`);
+    return reply(`🙂 Agora você é um jogador normal (${CARGOS[u.cargo]}). Sua autoridade de Dono ficou guardada — para voltar, digite /dono (sem senha).`);
   }
   if (c === 'dono' || c === 'dev') {
     // Volta sem senha: vale para a conta do Dono (marca isOwner ou nome IIBERTOX)
     // mesmo se a guarda (savedCargo) se perdeu num reinício — o login na conta
-    // já é a prova. A guarda NÃO é apagada ao voltar: fica salva para sempre.
+    // já é a prova. Volta sempre como Dono (6), poder máximo; o prestígio
+    // conquistado (Branca..Laranja Escura) fica guardado para o /sairdono.
     if (!a[0] && isOwnerAccount(u)) {
       guardOwnerAuthority(u);
-      u.cargo = validSavedCargo(u.savedCargo) || R.DEV;
-      u.vip = true; u.banned = null; u.savedCargo = u.cargo; u.savedVip = true;
+      creditStarProgress(u);
+      u.cargo = R.DEV;
+      u.vip = true; u.banned = null; u.savedCargo = R.DEV; u.savedVip = true;
       ensureOwnerGuild();
       saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
-      return reply(`👑 Você voltou a ser ${CARGOS[u.cargo]}! Sua autoridade estava guardada.`);
+      return reply(`👑 Você voltou a ser Dono! Sua autoridade estava guardada (conquistada: ${CARGOS[u.earnedCargo || 0]}).`);
     }
     if ((fails.get(k) || 0) >= 5) return reply('Bloqueado por muitas tentativas.');
     if (!isValidOwnerPass(a[0])) { fails.set(k, (fails.get(k) || 0) + 1); return reply('Senha incorreta.'); }
@@ -2142,8 +2213,8 @@ function command(k, u, text) {
     if (!taken) u.name = DEV_NAME;
     normalizeOwnerAuthority(u);
     u.isOwner = true;
-    u.cargo = validSavedCargo(u.savedCargo) || R.DEV; u.vip = true; u.banned = null;
-    u.savedCargo = u.cargo;
+    u.cargo = R.DEV; u.vip = true; u.banned = null;
+    u.savedCargo = R.DEV;
     u.savedVip = true;
     ensureOwnerGuild();
     saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
@@ -2301,8 +2372,15 @@ function command(k, u, text) {
     if (!need(R.IMP)) return; const t = target(); if (!t) return;
     if (t.cargo === 0 || (t.cargo >= r && r < R.DEV)) return reply('Não é possível rebaixar esse jogador.');
     guardOwnerAuthority(t); // rebaixar o Dono não apaga a autoridade guardada
-    t.cargo--; if (t.cargo === R.DEV) t.cargo = R.ARQ;
-    if (isOwnerAccount(t) && t.cargo < R.DEV) t.earnedCargo = t.cargo;
+    if (t.cargo === R.DEV && isOwnerAccount(t)) {
+      t.cargo = t.earnedCargo || 0; // sair do modo Dono cai na conquistada
+    } else {
+      t.cargo--; if (t.cargo === R.DEV) t.cargo = R.ARQ; // pula o Dono (6)
+      t.earnedCargo = t.cargo;
+    }
+    // Mudança manual zera o progresso: para subir de novo tem que conquistar
+    // jogando/ganhando estrela nova (estrela antiga não promove de volta).
+    t.progress = 0;
     addMail(t, `⬇️ Sua autoridade agora é ${CARGOS[t.cargo]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[t.cargo]}.`);
   }
@@ -2317,7 +2395,7 @@ function command(k, u, text) {
     const n = CARGOS.findIndex((x) => norm(x) === norm(a[1]));
     if (n < 0 || n >= r || t.cargo >= r) return reply('Cargo inválido ou acima da sua autoridade.');
     guardOwnerAuthority(t);
-    t.cargo = n; if (isOwnerAccount(t)) t.earnedCargo = n;
+    t.cargo = n; t.earnedCargo = n; t.progress = 0; // manual: progresso recomeça
     addMail(t, `🎖️ Sua autoridade agora é ${CARGOS[n]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[n]}.`);
   }
@@ -2364,9 +2442,8 @@ function command(k, u, text) {
     const n = /^\d+$/.test(raw) ? parseInt(raw) : CARGOS.findIndex((x) => norm(x) === norm(raw));
     if (n < 0 || n > MAX_CARGO || n === R.DEV) return reply('Cargo inválido. Use 0..10 (exceto 6, que é só o Dono) ou o nome: Viajante, Sentinela, Comandante, Arconte, Celestial, Arquiteto, Branca, Preta, Azul Escuro, Laranja Escura.');
     guardOwnerAuthority(t); // promover/rebaixar o Dono não apaga a autoridade guardada
-    t.cargo = n;
-    if (isOwnerAccount(t) && n >= R.DEV) { t.savedCargo = n; t.savedVip = true; }
-    if (isOwnerAccount(t) && n < R.DEV) t.earnedCargo = n;
+    // Prestígio 7..10 vira autoridade conquistada; a guarda do Dono continua 6.
+    t.cargo = n; t.earnedCargo = n; t.progress = 0; // manual: progresso recomeça
     addMail(t, `👑 O Dono ${u.name} definiu seu cargo para ${CARGOS[n]}!`);
     save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`🎖️ ${t.name} agora é ${CARGOS[n]}.`);
@@ -2376,9 +2453,11 @@ function command(k, u, text) {
     if (!t || !n) return reply('Uso: /estrelas <nome> <quantidade>');
     if (Math.abs(n) > 100000) return reply('Valor grande demais.');
     t.stars = Math.max(0, (t.stars || 0) + n);
+    const subiu = creditStarProgress(t); // estrela do Dono também vira progresso
     grantRankingPrizeReward(t);
     addMail(t, n > 0 ? `⭐ Você recebeu ${n} estrela(s) do Dono ${u.name}!` : `⭐ ${-n} estrela(s) foram removidas da sua conta.`);
-    save(); pushMe(t.key); return reply(`⭐ ${t.name} agora tem ${t.stars} estrela(s).`);
+    save(); pushMe(t.key); if (subiu) pushRoom(online.get(t.key)?.room);
+    return reply(`⭐ ${t.name} agora tem ${t.stars} estrela(s) e é ${CARGOS[effCargo(t)]}.`);
   }
   if (c === 'banir') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
@@ -2638,6 +2717,8 @@ function create(d) {
     coins: 50,
     uc: 0,
     stars: 0,
+    progress: 0,
+    progressStars: 0,
     ranking1000Reward: false,
     colec: {}, colecDone: [], colecTradeCount: 0, colecInfoOn: false, infoFavorites: [],
     chests: 1,
@@ -2733,9 +2814,14 @@ function handle(d) {
   // Quem já tinha 100+ ⭐ (1.000 pontos) recebe na próxima ação/login.
   const rewardKey = d.key || res?.key;
   const rewardUser = rewardKey ? db.users[rewardKey] : null;
-  if (res && !res.error && rewardUser && grantRankingPrizeReward(rewardUser)) {
-    save();
-    if (online.has(rewardKey)) pushMe(rewardKey);
+  if (res && !res.error && rewardUser) {
+    // Estrela suficiente sobe de autoridade na hora (retroativo no login/ação).
+    const subiu = creditStarProgress(rewardUser);
+    const premio = grantRankingPrizeReward(rewardUser);
+    if (subiu || premio) {
+      save();
+      if (online.has(rewardKey)) { pushMe(rewardKey); if (subiu) pushRoom(online.get(rewardKey)?.room); }
+    }
   }
   const u = db.users[d.key];
   if (PLAY_ACTIONS.has(d.type) && u && res && !res.error) {
@@ -4543,6 +4629,24 @@ function handleAction(d) {
     case 'top': {
       return { ok: true, top: Object.values(db.users).sort((a, b) => b.stars - a.stars).slice(0, 10).map((x) => ({ name: x.name, stars: x.stars, cargo: x.cargo, nameColor: x.nameColor || null, verified: verifiedTag(x) })) };
     }
+    case 'autoridades': {
+      // Lista pública (Menu → Autoridade): autoridade e % de progresso de cada
+      // usuário, para todos verem. Só nome/autoridade/%/estrelas, nada privado.
+      const peso = (c) => (c === R.DEV ? MAX_CARGO + 1 : c); // Dono no topo
+      const list = Object.values(db.users).filter((x) => x && !x.banned).map((x) => {
+        const eff = effCargo(x);
+        const need = AUTO_NEED[eff] || 0;
+        const pct = need ? Math.min(99, Math.floor(((Number(x.progress) || 0) / need) * 100)) : 100;
+        return { name: x.name, cargo: x.cargo, eff, next: nextAutoCargo(eff), pct, stars: x.stars || 0, nameColor: x.nameColor || null, verified: verifiedTag(x), online: online.has(x.key), me: x.key === k };
+      }).sort((a, b) => (peso(b.cargo) - peso(a.cargo)) || (b.pct - a.pct) || (b.stars - a.stars) || a.name.localeCompare(b.name));
+      const pos = list.findIndex((x) => x.me);
+      return {
+        ok: true,
+        total: list.length,
+        list: list.slice(0, 50).map((x, i) => ({ ...x, pos: i + 1 })),
+        me: pos >= 50 ? { ...list[pos], pos: pos + 1 } : null,
+      };
+    }
   }
   return { error: 'Ação desconhecida.' };
 }
@@ -5170,7 +5274,7 @@ const server = http.createServer(async (req, res) => {
     const o = { res, room: old?.room || null, g: old?.g || {}, pos: old?.pos || null };
     online.set(k, o);
     u.lastSeen = Date.now();
-    if (grantRankingPrizeReward(u)) save();
+    if (creditStarProgress(u) || grantRankingPrizeReward(u)) save();
     if (old) { try { old.res.end(); } catch {} }
     send(res, 'hello', { me: me(u), planets: planetList(), cargos: CARGOS, decorShop: DECOR, discord: db.discord.url, topics: topicsForUser(u), feed: postsForUser(u), feedbacks: feedbacksForUser(u), aiSongs: (db.aiSongs || []).slice(-10) });
     const hb = setInterval(() => { try { res.write(':\n\n'); } catch {} }, 20000);
@@ -5355,6 +5459,9 @@ const server = http.createServer(async (req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   fs.createReadStream(f).pipe(res);
 });
+// Autoridades destravadas: quem já tem estrela suficiente sobe já na subida
+// do servidor (retroativo, mesmo offline), sem precisar jogar para destravar.
+try { migrateAllAuthorityProgress(); } catch (e) { console.error('[autoridades] migração:', e.message); }
 server.listen(PORT, '0.0.0.0', () => console.log(`UNIVERSO CHAT na porta ${PORT} | Dono: ${DEV_NAME}`));
 
 // O Render envia SIGTERM ao reiniciar/deployar. Aguarde o backup

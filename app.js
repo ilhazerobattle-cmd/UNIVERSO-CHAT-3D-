@@ -2523,15 +2523,15 @@ function menuBagHtml(u, section = bagSection()) {
   } else if (S.bagTab === 'autoridade') {
     const c = Math.min(10, Math.max(0, Number(u.cargo) || 0));
     const shown = u.showAuth !== false;
-    const autoMax = Number(u.autoCargoMax ?? 1);
     const need = Number(u.progressNeed) || 0;
+    const next = u.nextCargo == null ? null : Math.min(10, Math.max(0, Number(u.nextCargo) || 0));
     const pct = need ? Math.min(100, Math.floor(((Number(u.progress) || 0) / need) * 100)) : 0;
-    const nextCor = COR[Math.min(10, c + 1)];
-    const progress = c < autoMax && need
-      ? `<div class="mt"><b>Próxima autoridade: <span style="color:${nextCor}">${esc(CARGOS[c + 1])}</span> — ${pct}%</b></div>
+    const nextCor = next == null ? COR[c] : COR[next];
+    const progress = next != null && need
+      ? `<div class="mt"><b>${c === 6 ? `Autoridade conquistada: <span style="color:${COR[u.earnedCargo || 0]}">${esc(CARGOS[u.earnedCargo || 0])}</span> · ` : ''}Próxima autoridade: <span style="color:${nextCor}">${esc(CARGOS[next])}</span> — ${pct}%</b></div>
          <div style="height:10px;background:rgba(148,163,184,.25);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pct}%;background:${nextCor};transition:width .4s"></div></div>
-         <div class="muted mt" style="font-size:12px">Chegue a 100% jogando (boliche, zumbi, pesca, canhão, futebol, caverna, fugas) e com estrelas (1 estrela = 10%). ⭐ ${u.stars || 0} estrela(s).</div>`
-      : `<div class="muted mt">🔥 Sua aura de chamas animadas aparece atrás do personagem.${c >= autoMax && c < 10 ? ' As próximas autoridades são concedidas pelo Dono/staff.' : ''}</div>`;
+         <div class="muted mt" style="font-size:12px">Chegue a 100% jogando (boliche, zumbi, pesca, canhão, futebol, caverna, fugas) e com estrelas (1 estrela = 10 pontos). Dá para subir por todas as autoridades jogando, até Laranja Escura. ⭐ ${u.stars || 0} estrela(s).</div>`
+      : `<div class="muted mt">🏆 Autoridade máxima conquistada! 🔥 Sua aura de chamas animadas aparece atrás do personagem.</div>`;
     body = `<div class="bio-box">
       <div class="row between"><b>🔥 Aura de autoridade: <span style="color:${COR[c]}">${esc(CARGOS[c])}</span></b><span class="st-pill ${shown ? 'on' : 'off'}">${shown ? 'VISÍVEL' : 'OCULTO'}</span></div>
       <div class="muted mt">${esc(AUTH_DESC[c] || AUTH_DESC[0])}</div>
@@ -2844,7 +2844,7 @@ function menuSubHtml(u) {
   if (S.menuView === 'roupas') return `${back}<h2 class="mt">👕 Roupas</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'roupas')}</div></div>`;
   if (S.menuView === 'itens') return `${back}<h2 class="mt">📦 Itens</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'itens')}</div></div>`;
   if (S.menuView === 'colecoes') return `${back}<h2 class="mt">⭐ Coleções</h2><div id="menucolec" class="card">${colecaoHtml(u)}</div>`;
-  if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div>`;
+  if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div><div class="card"><b>🛡️ Autoridade dos usuários</b><div class="muted" style="margin:4px 0 8px">Autoridade e progresso de cada um para a próxima — todo mundo sobe jogando e ganhando estrelas.</div><div id="authlist">${authListHtml()}</div></div>`;
   if (S.menuView === 'perfil') return `${back}<h2 class="mt">✏️ Editar Perfil</h2><div class="card" id="menuprofile">${menuProfileHtml(u)}</div>`;
   if (S.menuView === 'configuracao' || S.menuView === 'codigo') return `${back}<h2 class="mt">⚙️ Configuração</h2><div id="menusave" class="card">${menuSaveHtml(u)}${u.vipPermanent ? '<div class="umodal-warn mt">👑 Seu VIP é <b>infinito</b> (permanente, sem prazo).</div>' : ''}</div><div class="card"><b>🎟️ Resgatar código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional, da Caverna do Guardião ou um código VIP infinito para resgatar.</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: VIP-XXXXXXXX" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div><div class="card"><b>Mais configurações</b><button class="sec w" data-a="menuview" data-v="recarga" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>💳 Sistema de recarga</span><span>›</span></button><button class="sec w" data-a="menuview" data-v="denuncia" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>⚠️ Denúncia</span><span>›</span></button></div>`;
   if (S.menuView === 'recarga') return `${back}<h2 class="mt">💳 Sistema de recarga</h2><div class="card"><b>💎 Recarregar UniGemas</b> <span class="muted">R$ 1,00 = 1 UniGema (recarga mínima: 0,30 por R$ 0,50)</span><div class="grid3 mt">${[[0.3, 0.5], [1, 1], [2, 2], [3, 3], [5, 5], [10, 10], [20, 20]].map(([v, p]) => `<button class="sec" data-a="pixbuy" data-v="${v}">💎 ${String(v).replace('.', ',')} ${v === 1 ? 'UniGema' : 'UniGemas'}<br><span class="muted">${brl(p)}</span></button>`).join('')}</div><div id="pixbox">${pixBox()}</div></div>`;
@@ -2908,6 +2908,27 @@ async function loadTop() {
   m.innerHTML = `<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
 }
 const eventsHtml = () => '<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>';
+// Lista pública de autoridades (Menu → Autoridade): nome, autoridade, % para a próxima.
+function authRowHtml(x) {
+  const cor = COR[x.cargo] || COR[0];
+  const bar = x.next == null
+    ? '<span class="muted">🏆 autoridade máxima</span>'
+    : `<span style="display:inline-block;vertical-align:middle;width:90px;height:8px;background:rgba(148,163,184,.25);border-radius:5px;overflow:hidden"><span style="display:block;height:100%;width:${x.pct}%;background:${COR[x.next] || cor}"></span></span> <b>${x.pct}%</b> <span class="muted">para ${esc(CARGOS[x.next])}</span>`;
+  return `<div class="sitem" style="${x.me ? 'background:rgba(250,204,21,.12);border-radius:8px;padding:6px' : ''}"><div><span class="muted">${x.pos}.</span> <button type="button" class="name-btn" data-a="viewuser" data-n="${esc(x.name)}" style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</button>${verBadgeHtml(x.verified)}${x.online ? ' <span title="online">🟢</span>' : ''} <span style="color:${cor};font-weight:700">${esc(CARGOS[x.cargo])}</span> <span class="muted">⭐ ${x.stars}</span></div><div style="font-size:13px;margin-top:2px">${bar}</div></div>`;
+}
+function authListHtml() {
+  const d = S.authList;
+  if (!d) return '<div class="muted">Carregando…</div>';
+  if (d.error) return `<div class="muted">${esc(d.error)}</div>`;
+  const rows = (d.list || []).map(authRowHtml).join('');
+  const mine = d.me ? `<div class="muted mt" style="margin:8px 0 4px">Sua posição:</div>${authRowHtml(d.me)}` : '';
+  return (rows || '<div class="muted">Nenhum usuário ainda.</div>') + mine;
+}
+async function loadAutoridades() {
+  const r = await api({ type: 'autoridades' });
+  S.authList = r.ok ? r : { error: r.error || 'Não foi possível carregar.' };
+  const b = $('#authlist'); if (b && S.menuView === 'autoridades') b.innerHTML = authListHtml();
+}
 
 const FB_CATS = {
   sugestao: { label: '💡 Sugestão', cls: 'sugestao' },
@@ -3505,7 +3526,7 @@ const A = {
   },
   menucfg: (d) => { S.showTopOptions = false; S.tab = 'menu'; S.menuView = d.v; render(); },
   menucodigo: () => { closeRoomMenu(); S.showTopOptions = false; S.tab = 'menu'; S.menuView = 'configuracao'; render(); },
-  menuview: (d) => { S.menuView = d.v || null; if (d.v === 'roupas' || d.v === 'itens' || d.v === 'autoridades') normalizeBagTab(d.v === 'autoridades' ? 'autoridade' : d.v); render(); },
+  menuview: (d) => { S.menuView = d.v || null; if (d.v === 'roupas' || d.v === 'itens' || d.v === 'autoridades') normalizeBagTab(d.v === 'autoridades' ? 'autoridade' : d.v); render(); if (d.v === 'autoridades') loadAutoridades(); },
   socialtab: (d) => {
     const isStaff = (S.me?.cargo || 0) >= 2;
     S.socialTab = d.t === 'guild' ? 'guild' : d.t === 'topics' ? 'topics' : d.t === 'feed' ? 'feed' : (d.t === 'staff' && isStaff) ? 'staff' : 'friends';
