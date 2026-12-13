@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js && node --check githubstore.js && node --check app.js && node --check avatar3d.js && node --check petmodel3d.js && node --check namedplanetscene.js && node --check audio3d.js && node --check music.js && node --check zombie3d.js && node --check bowling3d.js && node --check cannon3d.js && node --check fishing3d.js && node --check cave3d.js && node --check soccer3d.js && node --check sw.js",
-    "lint": "node --check server.js && node --check githubstore.js && node --check app.js && node --check avatar3d.js && node --check petmodel3d.js && node --check namedplanetscene.js && node --check audio3d.js && node --check music.js && node --check zombie3d.js && node --check bowling3d.js && node --check cannon3d.js && node --check fishing3d.js && node --check cave3d.js && node --check soccer3d.js && node --check sw.js"
+    "build": "node --check server.js && node --check githubstore.js && node --check app.js && node --check avatar3d.js && node --check petmodel3d.js && node --check namedplanetscene.js && node --check audio3d.js && node --check music.js && node --check zombie3d.js && node --check bowling3d.js && node --check cannon3d.js && node --check fishing3d.js && node --check cave3d.js && node --check soccer3d.js && node --check rato3d.js && node --check sw.js",
+    "lint": "node --check server.js && node --check githubstore.js && node --check app.js && node --check avatar3d.js && node --check petmodel3d.js && node --check namedplanetscene.js && node --check audio3d.js && node --check music.js && node --check zombie3d.js && node --check bowling3d.js && node --check cannon3d.js && node --check fishing3d.js && node --check cave3d.js && node --check soccer3d.js && node --check rato3d.js && node --check sw.js"
   },
   "engines": {
     "node": ">=18"

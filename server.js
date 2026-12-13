@@ -77,7 +77,7 @@ function normalizeOwnerAuthority(u) {
 // Cargo 7-10 é só aparência/prestígio: o poder máximo continua sendo o Dono (6).
 // Para permissões, quem tem 7-10 vale como Arquiteto (5) — nunca como Dono.
 const permCargo = (c) => (c === R.DEV ? R.DEV : Math.min(c || 0, R.ARQ));
-const TYPES = ['chat', 'prison', 'vip', 'bowling', 'cannon', 'zombie', 'fishing', 'cave', 'soccer'];
+const TYPES = ['chat', 'prison', 'vip', 'bowling', 'cannon', 'zombie', 'fishing', 'cave', 'soccer', 'rato'];
 
 // ---------- Economia dos minijogos (ajuste aqui) ----------
 // Multiplica as recompensas de TODOS os minijogos (boliche, zumbi, pesca, canhão, futebol, caverna).
@@ -96,6 +96,7 @@ let db = {
     { n: 'Pesca', t: 'fishing' },
     { n: 'Caverna do Guardião', t: 'cave' },
     { n: 'Futebol', t: 'soccer' },
+    { n: 'Acertar o Rato', t: 'rato', icon: '🐭' },
     { n: 'Prisão 1', t: 'prison' },
     { n: 'Salão VIP', t: 'vip' },
   ],
@@ -205,6 +206,7 @@ if (!db.planets.length) {
     { n: 'Pesca', t: 'fishing' },
     { n: 'Caverna do Guardião', t: 'cave' },
     { n: 'Futebol', t: 'soccer' },
+    { n: 'Acertar o Rato', t: 'rato', icon: '🐭' },
     { n: 'Prisão 1', t: 'prison' },
     { n: 'Salão VIP', t: 'vip' },
   ];
@@ -213,6 +215,7 @@ if (!db.planets.some((p) => p.t === 'zombie')) db.planets.push({ n: 'Zumbis', t:
 if (!db.planets.some((p) => p.t === 'fishing')) db.planets.push({ n: 'Pesca', t: 'fishing' });
 if (!db.planets.some((p) => p.t === 'cave')) db.planets.push({ n: 'Caverna do Guardião', t: 'cave' });
 if (!db.planets.some((p) => p.t === 'soccer')) db.planets.push({ n: 'Futebol', t: 'soccer' });
+if (!db.planets.some((p) => p.t === 'rato')) db.planets.push({ n: 'Acertar o Rato', t: 'rato', icon: '🐭' });
 // Planetas sociais oficiais adicionados nesta versão (preserva planetas já criados).
 for (const p of [
   { n: 'Lar Feliz', t: 'chat', icon: '🏡' },
@@ -299,7 +302,7 @@ function normalizeUser(u) {
   u.armas = Array.isArray(u.armas) && u.armas.length ? u.armas : ['pistola'];
   u.varas = Array.isArray(u.varas) && u.varas.length ? u.varas : ['vara_bambu'];
   u.unlockedChars = Array.isArray(u.unlockedChars) && u.unlockedChars.length ? u.unlockedChars : ['piloto', 'estrela'];
-  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
+  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
   u.best.fishing ||= 0;
   u.mail = Array.isArray(u.mail) ? u.mail : [];
   u.friends = Array.isArray(u.friends) ? u.friends : [];
@@ -790,7 +793,7 @@ function staffView(u) {
 }
 
 const me = (u) => {
-  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
+  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
   const g = guildOf(u);
   const friends = (u.friends || []).map((fk) => {
     const fu = db.users[fk];
@@ -1768,6 +1771,11 @@ const COSMETICS = {
     roupa_vip_calca_estelar: { name: 'Calça Estelar', color: '#1e3a8a', price: 350 },
     roupa_vip_botas_gravitacionais: { name: 'Botas Gravitacionais', color: '#0ea5e9', price: 350 },
     roupa_vip_armadura_divina: { name: 'Armadura Divina', color: '#f8fafc', price: 500 },
+    // Roupas exclusivas do minijogo Acertar o Rato (compra bloqueada).
+    roupa_rato_camisa_queijo: { name: 'Camisa de Queijo', color: '#facc15', price: 80 },
+    roupa_rato_moletom_buraco: { name: 'Moletom do Buraco', color: '#78716c', price: 90 },
+    roupa_rato_jaqueta_cacador: { name: 'Jaqueta Caçador de Ratos', color: '#166534', price: 180 },
+    roupa_rato_armadura_rei: { name: 'Armadura do Rei Rato', color: '#b45309', price: 400 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -1861,6 +1869,18 @@ const COSMETICS = {
     trono_eternidade_vip: { name: 'Trono da Eternidade', emoji: '👑', color: '#312e81', price: 500 },
     portal_multiversal_vip: { name: 'Portal Multiversal', emoji: '🌀', color: '#ec4899', price: 500 },
     coracao_galaxia_vip: { name: 'Coração da Galáxia', emoji: '💖', color: '#ec4899', price: 500 },
+    // Acessórios exclusivos do minijogo Acertar o Rato (compra bloqueada).
+    bone_rato_buraco: { name: 'Boné do Buraco', emoji: '🧢', color: '#65a30d', price: 80 },
+    mochila_rato_queijo: { name: 'Mochila de Queijo', emoji: '🎒', color: '#f59e0b', price: 90 },
+    oculos_rato_esperto: { name: 'Óculos do Rato Esperto', emoji: '🕶️', color: '#38bdf8', price: 85 },
+    mascara_rato_lunar: { name: 'Máscara Rato Lunar', emoji: '🐭', color: '#6366f1', price: 180 },
+    asas_rato_voador: { name: 'Asas de Rato Voador', emoji: '🦇', color: '#7c3aed', price: 200 },
+    cajado_rato_queijo_cristal: { name: 'Cajado Queijo Cristal', emoji: '🪄', color: '#facc15', price: 190 },
+    escudo_rato_tampa_queijo: { name: 'Escudo Tampa de Queijo', emoji: '🛡️', color: '#eab308', price: 185 },
+    coroa_rato_rei: { name: 'Coroa do Rei Rato', emoji: '👑', color: '#facc15', price: 400 },
+    asas_rato_dourado: { name: 'Asas do Rato Dourado', emoji: '🪽', color: '#f59e0b', price: 420 },
+    espada_rato_queijo_lendaria: { name: 'Espada Queijo Lendária', emoji: '⚔️', color: '#fde68a', price: 430 },
+    portal_rato_buraco_dourado: { name: 'Portal Buraco Dourado', emoji: '🌀', color: '#f59e0b', price: 450 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -1910,6 +1930,10 @@ const COSMETICS = {
     aura_vip_criador: { name: 'Aura do Criador', emoji: '🌟', color: '#ffffff', price: 500 },
     aura_vip_constelacao_viva: { name: 'Constelação Viva', emoji: '✨', color: '#818cf8', price: 500 },
     aura_vip_poder_universo: { name: 'Poder do Universo', emoji: '🌌', color: '#a855f7', price: 500 },
+    // Auras exclusivas do minijogo Acertar o Rato (compra bloqueada).
+    aura_rato_poeira_queijo: { name: 'Aura Poeira de Queijo', emoji: '🧀', color: '#facc15', price: 100 },
+    aura_rato_queijo_estelar: { name: 'Aura Queijo Estelar', emoji: '🌟', color: '#f59e0b', price: 220 },
+    aura_rato_rei_dourada: { name: 'Aura Rei Rato Dourada', emoji: '👑', color: '#facc15', price: 450 },
   },
   // Montarias/companheiros dos 80 itens VIP novos (só Baú VIP; não estão na
   // Loja de UniGemas — compra bloqueada no 'buycosmetic').
@@ -1925,6 +1949,45 @@ const COSMETICS = {
     pet_vip_dragao_infinito: { name: 'Dragão do Infinito', emoji: '🐉♾️', color: '#6d28d9', price: 500 },
   },
 };
+
+// ---------- Minijogo Acertar o Rato: itens exclusivos por nível ----------
+// Baixo = item comum (sem Cosmos/UniGemas); Médio = item raro + 1 Cosmos +
+// 1 UniGema; Alto = item lendário + 10 Cosmos + 10 UniGemas. Os itens não são
+// vendidos na Loja nem caem em baú: só vencendo o nível correspondente.
+const RAT_ITEMS = {
+  baixo: [
+    ['roupa', 'roupa_rato_camisa_queijo'], ['acessorio', 'bone_rato_buraco'],
+    ['acessorio', 'mochila_rato_queijo'], ['acessorio', 'oculos_rato_esperto'],
+    ['aura', 'aura_rato_poeira_queijo'], ['roupa', 'roupa_rato_moletom_buraco'],
+  ],
+  medio: [
+    ['roupa', 'roupa_rato_jaqueta_cacador'], ['acessorio', 'mascara_rato_lunar'],
+    ['acessorio', 'asas_rato_voador'], ['acessorio', 'cajado_rato_queijo_cristal'],
+    ['aura', 'aura_rato_queijo_estelar'], ['acessorio', 'escudo_rato_tampa_queijo'],
+  ],
+  alto: [
+    ['roupa', 'roupa_rato_armadura_rei'], ['acessorio', 'coroa_rato_rei'],
+    ['acessorio', 'asas_rato_dourado'], ['acessorio', 'espada_rato_queijo_lendaria'],
+    ['aura', 'aura_rato_rei_dourada'], ['acessorio', 'portal_rato_buraco_dourado'],
+  ],
+};
+const RAT_ITEM_IDS = Object.values(RAT_ITEMS).flat().map(([, id]) => id);
+const RAT_RARITY = { baixo: 'Comum do Acertar o Rato', medio: 'Raro do Acertar o Rato', alto: 'Lendário do Acertar o Rato' };
+function grantRatItem(u, level, rewards, details) {
+  const pool = (RAT_ITEMS[level] || []).filter(([, id]) => !ownsCosmeticId(u, id));
+  if (pool.length) {
+    const [kind, id] = pick(pool);
+    const got = grantCosmeticReward(u, kind, id, details, RAT_RARITY[level]);
+    if (got) rewards.push(`🐭 Item ${level === 'baixo' ? 'comum' : level === 'medio' ? 'raro' : 'lendário'}: ${got}`);
+    return got;
+  }
+  // Já tem todos da raridade: substituto sem moeda extra (principalmente no
+  // Baixo, que nunca dá Cosmos/UniGemas) — peça repetida da coleção.
+  const n = level === 'alto' ? 4 : 1;
+  grantRepeatedPieces(u, n, rewards);
+  rewardDetail(details, 'peca', '', `${n} peça(s) repetida(s) da coleção (já tem todos os itens deste nível)`, '🧩', '#a855f7', RAT_RARITY[level]);
+  return 'peca';
+}
 
 // Prêmio único de 1.000 pontos no ranking: como 1 estrela = 10 pontos
 // (STAR_POINTS), a meta é 100 ⭐. Conjunto dourado exclusivo, entregue uma
@@ -1954,7 +2017,7 @@ function grantRankingPrizeReward(u) {
 }
 
 function openChestRewardAura(u, details) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !ownsCosmeticId(u, id));
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !RAT_ITEM_IDS.includes(id) && !ownsCosmeticId(u, id));
   if (!keys.length) { grant(u, 'coins', 60); rewardDetail(details, 'cosmos', 'cosmos', '60 Cosmos (já tem todas as auras do baú)', '🪙', '#f59e0b', ''); return '🪙 +60 Cosmos (já tem todas as auras do baú)'; }
   const id = pick(keys);
   return grantCosmeticReward(u, 'aura', id, details, '');
@@ -2009,7 +2072,7 @@ const FISH_POOL = [
   { name: 'Baleia Dourada', emoji: '🐳', coins: 45, star: true, w: 7, tier: 4 },
   { name: 'Baú Submerso', emoji: '🎁', coins: 15, chest: true, w: 5, tier: 4 },
 ];
-const ensureZ = (u) => { u.armas ||= ['pistola']; u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 }; u.best.zumbi ||= 0; };
+const ensureZ = (u) => { u.armas ||= ['pistola']; u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } }; u.best.zumbi ||= 0; };
 const rnd = (n) => Math.floor(Math.random() * n);
 function spawnWave(z) {
   const n = Math.min(10, 2 + z.wave), used = new Set(), boss = z.wave % 5 === 0;
@@ -2027,14 +2090,60 @@ const zstate = (o, u) => { ensureZ(u); const z = (o.g.zumbi ||= newZ()); return 
 const newCave = () => ({ stage: 'intro', turns: 0, key: false, relic: false, gate: false, chase: 0, escapeSteps: 0, result: null });
 const caveState = (u) => (u.caveGame ||= newCave());
 const newSoccer = () => ({ kicks: 0, goals: 0 });
+// Acertar o Rato: 30 s por partida. O servidor gera a agenda de aparições e
+// conta os acertos validados um a um — o cliente nunca manda a pontuação.
+const RAT_LEVELS = {
+  baixo: { label: 'Baixo', durationMs: 30000, goal: 12, spawnEveryMs: 1100, upMs: 1500, coins: 0, unigemas: 0 },
+  medio: { label: 'Médio', durationMs: 30000, goal: 18, spawnEveryMs: 850, upMs: 1150, coins: 1, unigemas: 1 },
+  alto: { label: 'Alto', durationMs: 30000, goal: 24, spawnEveryMs: 650, upMs: 900, coins: 10, unigemas: 10 },
+};
+const RAT_REWARD_COOLDOWN_MS = 5 * 60 * 1000; // prêmio por nível a cada 5 min (igual à Caverna)
+const ratBest = (u) => {
+  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
+  if (!u.best.rato || typeof u.best.rato !== 'object') u.best.rato = { baixo: 0, medio: 0, alto: 0 };
+  for (const lv of Object.keys(RAT_LEVELS)) u.best.rato[lv] = Math.max(0, Math.trunc(Number(u.best.rato[lv]) || 0));
+  return u.best.rato;
+};
+const ratCooldowns = (u, now = Date.now()) => Object.fromEntries(Object.keys(RAT_LEVELS).map((lv) => [
+  lv, Math.max(0, Math.ceil(((u.ratRewardAt?.[lv] || 0) + RAT_REWARD_COOLDOWN_MS - now) / 1000)),
+]));
+const ratPublicState = (u) => ({
+  levels: Object.fromEntries(Object.entries(RAT_LEVELS).map(([lv, c]) => [lv, {
+    label: c.label, durationMs: c.durationMs, goal: c.goal, spawnEveryMs: c.spawnEveryMs, upMs: c.upMs,
+    coins: c.coins, unigemas: c.unigemas,
+  }])),
+  best: { ...ratBest(u) },
+  cooldowns: ratCooldowns(u),
+  rewardCooldownMs: RAT_REWARD_COOLDOWN_MS,
+});
+function newRatSession(level, now = Date.now()) {
+  const cfg = RAT_LEVELS[level];
+  const events = [];
+  const holeFreeAt = Array(9).fill(0);
+  let lastHole = -1;
+  for (let at = 700, id = 1; at + 250 <= cfg.durationMs; at += cfg.spawnEveryMs, id++) {
+    const free = holeFreeAt.map((freeAt, hole) => ({ freeAt, hole })).filter((x) => x.freeAt <= at && x.hole !== lastHole);
+    const choices = free.length ? free : holeFreeAt.map((freeAt, hole) => ({ freeAt, hole })).filter((x) => x.hole !== lastHole);
+    const hole = choices[Math.floor(Math.random() * choices.length)].hole;
+    const until = Math.min(cfg.durationMs, at + cfg.upMs);
+    events.push({ id, hole, at, until });
+    holeFreeAt[hole] = until;
+    lastHole = hole;
+  }
+  return {
+    id: crypto.randomUUID(), level, goal: cfg.goal, durationMs: cfg.durationMs,
+    startsAt: now, endsAt: now + cfg.durationMs, events, hits: new Set(), lastHitAt: 0, finished: false,
+  };
+}
 const gameState = (o, u, t) => {
-  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
+  u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
   if (t === 'zombie') return zstate(o, u);
   if (t === 'bowling') return { ...(o.g.bowl ||= newBowl()), balls: u.balls, best: u.best.bowling };
   if (t === 'cannon') return { ...(o.g.cannon ||= newTarget()), hits: u.best.cannon, explosiva: u.inv.bala_explosiva || 0 };
   if (t === 'fishing') return { caught: u.best.fishing || 0, last: o.g.lastFish || null };
   if (t === 'cave') return { ...caveState(u) };
   if (t === 'soccer') return { ...(o.g.soccer ||= newSoccer()), best: u.best.soccer || 0 };
+  if (t === 'rato') return ratPublicState(u);
   return null;
 };
 
@@ -2118,7 +2227,7 @@ const HELP_OWNER = [
   '/dar <nome> <UC> — Envia ou remove UniGemas (e fecha pedido Pix)',
   '/resetjogos <nome> — Zera recordes de minigames do jogador',
   '/planetasenha <planeta> <senha|off> — Coloca ou tira senha de um planeta',
-  '/criarplaneta <nome> [chat|prison|vip|bowling|cannon|zombie|fishing|cave|soccer]',
+  '/criarplaneta <nome> [chat|prison|vip|bowling|cannon|zombie|fishing|cave|soccer|rato]',
   '/apagarplaneta <nome> · /prisoes · /novatos',
   '/pedidos · /recusar <nº> · /pixchave <chave> · /pixnome <nome>',
   '/emailchave <chave Brevo> · /emailde <remetente> · /emailteste [e-mail]',
@@ -2506,7 +2615,7 @@ function command(k, u, text) {
   }
   if (c === 'resetjogos') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
-    t.best = { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
+    t.best = { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
     save(); pushMe(t.key);
     return reply(`🎮 Recordes de minigames de ${t.name} zerados.`);
   }
@@ -2757,7 +2866,7 @@ function create(d) {
     pet: null,
     bio: '',
     nameColor: null,
-    best: { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 },
+    best: { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } },
     friends: [],
     friendReqs: [],
     guildId: null,
@@ -2835,7 +2944,7 @@ function trimMail(u) {
 const lastChat = new Map();
 const lastFeedback = new Map();
 // Ações de jogo que dão progresso de autoridade (ao jogar, não só com estrelas).
-const PLAY_ACTIONS = new Set(['bowl', 'zshoot', 'fire', 'fishcatch', 'escape', 'soccerKick', 'caveAction']);
+const PLAY_ACTIONS = new Set(['bowl', 'zshoot', 'fire', 'fishcatch', 'escape', 'soccerKick', 'caveAction', 'ratoHit']);
 const lastPlayPoint = new Map();
 function handle(d) {
   const res = handleAction(d);
@@ -3677,6 +3786,7 @@ function handleAction(d) {
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RAT_ITEM_IDS.includes(id)) return { error: '🐭 Esse item é exclusivo do minijogo Acertar o Rato. Vença no planeta Acertar o Rato para ganhar!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
       if (UG_SHOP[kind]?.[id]) return { error: 'Esse item é exclusivo da Loja de UniGemas.' };
       if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
@@ -3764,9 +3874,106 @@ function handleAction(d) {
       if (u.coins < price) return { error: 'Cosmos insuficientes.' };
       u.coins -= price; if (BALLS[item]) u.balls.push(item); else grant(u, item); save(); pushMe(k); return { ok: true };
     }
+    case 'ratoStart': {
+      if (!gameRoomOk('rato')) return { error: 'Você precisa estar no planeta Acertar o Rato para jogar.' };
+      const level = String(d.level || '');
+      if (!RAT_LEVELS[level]) return { error: 'Escolha um nível: Baixo, Médio ou Alto.' };
+      const now = Date.now();
+      const current = o.g.rato;
+      if (current && !current.finished && now <= current.endsAt + 120000) {
+        // Retoma a mesma partida (ex.: fechou e reabriu o jogo): mesma agenda,
+        // mesmos acertos já validados, sem trocar de nível no meio.
+        return {
+          ok: true, resumed: true, score: current.hits.size,
+          session: {
+            id: current.id, level: current.level, goal: current.goal, durationMs: current.durationMs,
+            startsAt: current.startsAt, endsAt: current.endsAt, serverNow: now,
+            events: current.events.map((ev) => ({ ...ev })),
+          },
+          state: ratPublicState(u),
+        };
+      }
+      const session = newRatSession(level, now);
+      o.g.rato = session;
+      return {
+        ok: true,
+        session: {
+          id: session.id, level, goal: session.goal, durationMs: session.durationMs,
+          startsAt: session.startsAt, endsAt: session.endsAt, serverNow: now,
+          events: session.events.map((ev) => ({ ...ev })),
+        },
+        state: ratPublicState(u),
+      };
+    }
+    case 'ratoHit': {
+      if (!gameRoomOk('rato')) return { error: 'Você precisa estar no planeta Acertar o Rato para jogar.' };
+      const session = o.g.rato;
+      if (!session || session.finished || String(d.sessionId || '') !== session.id) return { error: 'Partida do rato inválida ou já encerrada.' };
+      const now = Date.now();
+      const elapsed = now - session.startsAt;
+      const ev = session.events.find((x) => x.id === Number(d.eventId));
+      if (!ev) return { error: 'Esse rato não existe nesta partida.' };
+      if (session.hits.has(ev.id)) return { ok: true, score: session.hits.size, goal: session.goal, duplicate: true };
+      // Janela validada no relógio do servidor (100 ms de reação mínima e
+      // 150 ms de tolerância de rede no fim). Pontuação enviada pelo cliente
+      // é ignorada: só conta o acerto confirmado aqui.
+      if (elapsed < ev.at + 100 || elapsed > ev.until + 150) return { error: 'Esse rato já escapou!' };
+      if (now - (session.lastHitAt || 0) < 260) return { error: 'Devagar! Um acerto de cada vez.' };
+      session.lastHitAt = now;
+      session.hits.add(ev.id);
+      return { ok: true, score: session.hits.size, goal: session.goal, remainingMs: Math.max(0, session.endsAt - now) };
+    }
+    case 'ratoFinish': {
+      if (!gameRoomOk('rato')) return { error: 'Você precisa estar no planeta Acertar o Rato para jogar.' };
+      const session = o.g.rato;
+      if (!session || String(d.sessionId || '') !== session.id) return { error: 'Partida do rato inválida ou já encerrada.' };
+      if (session.finished) return { error: 'Essa partida já foi encerrada e o prêmio já foi entregue.' };
+      const now = Date.now();
+      if (now < session.endsAt - 250) return { error: `A partida ainda não acabou. Faltam ${Math.ceil((session.endsAt - now) / 1000)}s.` };
+      if (now > session.endsAt + 120000) {
+        session.finished = true;
+        return { error: 'Essa partida expirou. Comece outra para valer o prêmio.' };
+      }
+      session.finished = true;
+      const cfg = RAT_LEVELS[session.level];
+      const score = session.hits.size; // d.score é ignorado de propósito
+      const won = score >= session.goal;
+      const best = ratBest(u);
+      if (score > best[session.level]) best[session.level] = score;
+      const rewards = [];
+      const rewardItems = [];
+      let cooldown = 0;
+      if (!won) {
+        rewards.push(`🐭 Você acertou ${score}/${session.goal} ratos no nível ${cfg.label}. Faltaram ${session.goal - score} para ganhar o prêmio. Tente de novo!`);
+      } else {
+        cooldown = ratCooldowns(u, now)[session.level] || 0;
+        if (cooldown > 0) {
+          rewards.push(`🏆 Você venceu o nível ${cfg.label} com ${score} acertos! O prêmio deste nível volta em ${Math.ceil(cooldown / 60)} min (prêmio a cada 5 minutos por nível).`);
+        } else {
+          u.ratRewardAt = { ...(u.ratRewardAt || {}), [session.level]: now };
+          if (cfg.coins > 0) {
+            grant(u, 'coins', cfg.coins);
+            rewards.push(`🪙 +${cfg.coins} Cosmos`);
+            rewardDetail(rewardItems, 'cosmos', 'cosmos', `${cfg.coins} Cosmos`, '🪙', '#f59e0b', `Nível ${cfg.label}`);
+          }
+          if (cfg.unigemas > 0) {
+            u.uc = Math.round(((u.uc || 0) + cfg.unigemas) * 100) / 100;
+            rewards.push(`💎 +${cfg.unigemas} UniGema(s)`);
+            rewardDetail(rewardItems, 'unigema', 'unigema', `${cfg.unigemas} UniGema(s)`, '💎', '#67e8f9', `Nível ${cfg.label}`);
+          }
+          grantRatItem(u, session.level, rewards, rewardItems);
+          rewards.unshift(`🏆 Você venceu o nível ${cfg.label} com ${score} acertos!`);
+        }
+      }
+      save(); pushMe(k);
+      return {
+        ok: true, won, score, goal: session.goal, level: session.level,
+        rewards, rewardItems, cooldown, best: { ...best }, state: ratPublicState(u),
+      };
+    }
     case 'soccerKick': {
       if (!gameRoomOk('soccer')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
-      u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
+      u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
       const g = (o.g.soccer ||= newSoccer());
       if (Date.now() - (o.soccerAt || 0) < 500) return { error: 'Devagar!' };
       o.soccerAt = Date.now();
@@ -3960,7 +4167,7 @@ function handleAction(d) {
       if (caughtFish.chest) { u.chests++; rewards.push('🎁 +1 baú!'); }
       // Prêmio por colocação conforme o peixe: Lunar = 1º, Carpa = 2º, Tubarão = 3º, Baleia/Baú = 4º
       grantTierPrize(u, caughtFish.tier || 1, rewards);
-      u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
+      u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } };
       u.best.fishing = (u.best.fishing || 0) + 1;
       o.g.lastFish = { name: caughtFish.name, emoji: caughtFish.emoji };
       save(); pushMe(k);
@@ -4110,7 +4317,7 @@ function handleAction(d) {
           online: !!xo && !hiddenFrom(x, u),
           room: !hiddenFrom(x, u) ? xo?.room || null : null,
           prison: x.prison || null,
-          best: x.best || { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 },
+          best: x.best || { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } },
           verifyStatus: x.verify?.status || 'none',
           photo: { avatar: !!x.photo, gallery: (x.gallery || []).length, v: x.photoV || 0 },
           guild: xg ? {
@@ -4767,7 +4974,7 @@ function collectZipFiles() {
   const out = [];
   const candidates = [
     'package.json', 'server.js', 'README.md', 'render.yaml', '.env.example', '.gitignore',
-    'index.html', 'app.js', 'avatar3d.js', 'petmodel3d.js', 'audio3d.js', 'novatoscene.js', 'aurorascene.js', 'offline.js', 'music.js', 'zombie3d.js', 'bowling3d.js', 'cannon3d.js', 'fishing3d.js', 'cave3d.js', 'soccer3d.js', 
+    'index.html', 'app.js', 'avatar3d.js', 'petmodel3d.js', 'audio3d.js', 'novatoscene.js', 'aurorascene.js', 'offline.js', 'music.js', 'zombie3d.js', 'bowling3d.js', 'cannon3d.js', 'fishing3d.js', 'cave3d.js', 'soccer3d.js', 'rato3d.js', 
     'style.css', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'traje-coelho-estelar.png',
   ];
   for (const f of candidates) {
@@ -5017,7 +5224,7 @@ function rateOk(id, max, windowMs) {
 // Os arquivos editados ficam em "codeedits/" ao lado do DATA_FILE e têm prioridade sobre os originais.
 // Cada salvamento faz backup automático. Só funciona se a variável DEV_PASS estiver definida no servidor.
 const CODE_DIR = path.join(path.dirname(FILE), 'codeedits');
-const CODE_EDITABLE = ['index.html', 'app.js', 'avatar3d.js', 'petmodel3d.js', 'audio3d.js', 'novatoscene.js', 'aurorascene.js', 'offline.js', 'music.js', 'zombie3d.js', 'bowling3d.js', 'cannon3d.js', 'fishing3d.js', 'cave3d.js', 'soccer3d.js', 'style.css', 'sw.js', 'manifest.webmanifest'];
+const CODE_EDITABLE = ['index.html', 'app.js', 'avatar3d.js', 'petmodel3d.js', 'audio3d.js', 'novatoscene.js', 'aurorascene.js', 'offline.js', 'music.js', 'zombie3d.js', 'bowling3d.js', 'cannon3d.js', 'fishing3d.js', 'cave3d.js', 'soccer3d.js', 'rato3d.js', 'style.css', 'sw.js', 'manifest.webmanifest'];
 const CODE_READONLY = ['server.js', 'package.json', 'README.md'];
 const CODE_MAX_BYTES = 600000;
 const CODE_UNLOCK_MS = 30 * 60 * 1000;
@@ -5308,7 +5515,7 @@ api({act:'status'}).then(function(r){if(r.error&&!r.enabled)return login();if(!r
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
 const ALLOWED_ROOT_FILES = new Set([
-  '/index.html', '/app.js', '/avatar3d.js', '/petmodel3d.js', '/audio3d.js', '/novatoscene.js', '/aurorascene.js', '/offline.js', '/music.js', '/zombie3d.js', '/bowling3d.js', '/cannon3d.js', '/fishing3d.js', '/cave3d.js', '/soccer3d.js', '/chest3d.js', '/namedplanetscene.js',   '/style.css', '/sw.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/batata-cosmica.png', '/bau-raro.png', '/bau-lendario.png', '/bau-mistico.png', '/traje-coelho-estelar.png', '/pet-lobo-fogo.jpg', '/pet-lobo-gelo.jpg', '/pet-dragao-fogo.jpg', '/pet-dragao-gelo.jpg', '/pet-cavalo-fogo.jpg', '/pet-fenix.jpg',
+  '/index.html', '/app.js', '/avatar3d.js', '/petmodel3d.js', '/audio3d.js', '/novatoscene.js', '/aurorascene.js', '/offline.js', '/music.js', '/zombie3d.js', '/bowling3d.js', '/cannon3d.js', '/fishing3d.js', '/cave3d.js', '/soccer3d.js', '/rato3d.js', '/chest3d.js', '/namedplanetscene.js',   '/style.css', '/sw.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/batata-cosmica.png', '/bau-raro.png', '/bau-lendario.png', '/bau-mistico.png', '/traje-coelho-estelar.png', '/pet-lobo-fogo.jpg', '/pet-lobo-gelo.jpg', '/pet-dragao-fogo.jpg', '/pet-dragao-gelo.jpg', '/pet-cavalo-fogo.jpg', '/pet-fenix.jpg',
 ]);
 
 // Versão do site: muda sempre que algum arquivo da pasta muda (publicou = nova versão).

@@ -9,7 +9,7 @@ import { BUILTIN_SONGS, musicPlayer, renderSongToWav } from '/music.js';
 // Sem top-level await (navegadores/WebViews antigos dão "Unexpected reserved word").
 // Áudio 3D depende de "three": carregado de forma segura (se falhar, usa um substituto mudo).
 let spatialAudio = { isMuted: () => true, toggleMute: () => true, playUi: () => {} };
-let avatarMod = null, zombieMod = null, bowlingMod = null, cannonMod = null, fishingMod = null, caveMod = null, soccerMod = null;
+let avatarMod = null, zombieMod = null, bowlingMod = null, cannonMod = null, fishingMod = null, caveMod = null, soccerMod = null, ratoMod = null;
 const no3D = () => { throw new Error('Módulo 3D indisponível'); };
 const mountStage = (...a) => (avatarMod && avatarMod.mountStage || no3D)(...a);
 const mountPreview = (...a) => (avatarMod && avatarMod.mountPreview || no3D)(...a);
@@ -19,10 +19,11 @@ const mountCannon3D = (...a) => (cannonMod && cannonMod.mountCannon3D || no3D)(.
 const mountFishing3D = (...a) => (fishingMod && fishingMod.mountFishing3D || no3D)(...a);
 const mountCave3D = (...a) => (caveMod && caveMod.mountCave3D || no3D)(...a);
 const mountSoccer3D = (...a) => (soccerMod && soccerMod.mountSoccer3D || no3D)(...a);
+const mountRat3D = (...a) => (ratoMod && ratoMod.mountRat3D || no3D)(...a);
 const load3DAll = () => Promise.all([
   load3D('/audio3d.js').then((m) => { if (m && m.spatialAudio) spatialAudio = m.spatialAudio; }),
-  load3D('/avatar3d.js'), load3D('/zombie3d.js'), load3D('/bowling3d.js'), load3D('/cannon3d.js'), load3D('/fishing3d.js'), load3D('/cave3d.js'), load3D('/soccer3d.js'), load3D('/chest3d.js'),
-]).then(([, a, z, b, c, f, cv, sc]) => { soccerMod = sc; avatarMod = a; zombieMod = z; bowlingMod = b; cannonMod = c; fishingMod = f; caveMod = cv; });
+  load3D('/avatar3d.js'), load3D('/zombie3d.js'), load3D('/bowling3d.js'), load3D('/cannon3d.js'), load3D('/fishing3d.js'), load3D('/cave3d.js'), load3D('/soccer3d.js'), load3D('/rato3d.js'), load3D('/chest3d.js'),
+]).then(([, a, z, b, c, f, cv, sc, rt]) => { soccerMod = sc; ratoMod = rt; avatarMod = a; zombieMod = z; bowlingMod = b; cannonMod = c; fishingMod = f; caveMod = cv; });
 
 const $ = (s) => document.querySelector(s);
 const COR = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c'];
@@ -31,7 +32,7 @@ const BOLAS = { verde: ['🟢', 0], vermelha: ['🔴', 0], eletrica: ['⚡', 30]
 // Bola preta removida; prata → branca, gold → amarela, fire → fogo; 🌌 Cósmica é exclusiva do 4º lugar (não vendida).
 const ARMAS = { pistola: ['🔫', 1, 0], espingarda: ['🧨', 2, 40], metralhadora: ['⚡', 3, 100] };
 const VARAS = { vara_bambu: ['🎋', 'Bambu', 0, 0], vara_titanio: ['🪝', 'Titânio', 16, 60], vara_estelar: ['🌟', 'Estelar', 32, 140] };
-const ICON = { chat: '🪐', prison: '🔒', vip: '👑', bowling: '🎳', cannon: '💥', zombie: '🧟', fishing: '🎣', cave: '🕯️', soccer: '⚽' };
+const ICON = { chat: '🪐', prison: '🔒', vip: '👑', bowling: '🎳', cannon: '💥', zombie: '🧟', fishing: '🎣', cave: '🕯️', soccer: '⚽', rato: '🐭' };
 const LS = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: (k) => { try { localStorage.removeItem(k); } catch {} } };
 const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]));
 // ---------- Patch notes (visível e animado) ----------
@@ -120,6 +121,7 @@ const S = {
   game: null, showGame: false, rulesOpen: false, authMode: 'create', step: 1, g: 'm', char: 'piloto',
   bagTab: 'chars', genderFilter: 'all', activeEmote: 'idle', showActions: false,
   ball: 'verde', ammo: 'fogo', arma: 'pistola', vara: 'vara_bambu', fishStage: 'idle', fishTimer: null, fishMissTimer: null,
+  ratLevel: 'baixo', ratSession: null, ratScore: 0, ratTimer: null, ratBusy: false, ratResult: '',
   traj: true, ang: 45, pow: 25, busy: false, tries: 0, unreadRoom: 0, mailSeen: Number(LS.get('uc_mail_seen')) || 0,
 };
 S.giftSel = { menu: [], profile: [], pv: [] };
@@ -235,6 +237,11 @@ const CATALOG = {
     roupa_vestido_aurora: { id: 'roupa_vestido_aurora', name: 'Vestido Aurora Boreal', g: 'u', color: '#2dd4bf', price: 180, exclusive: true, desc: 'Exclusivo do baú do evento' },
     roupa_casaco_outono: { id: 'roupa_casaco_outono', name: 'Casaco Outono', g: 'u', color: '#b45309', price: 110, exclusive: true, desc: 'Exclusivo do baú do evento' },
     roupa_jaqueta_couro: { id: 'roupa_jaqueta_couro', name: 'Jaqueta de Couro Marrom', g: 'u', color: '#78350f', price: 120, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    // Roupas exclusivas do minijogo Acertar o Rato (não vendidas na Loja).
+    roupa_rato_camisa_queijo: { id: 'roupa_rato_camisa_queijo', name: 'Camisa de Queijo', g: 'u', color: '#facc15', price: 80, exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
+    roupa_rato_moletom_buraco: { id: 'roupa_rato_moletom_buraco', name: 'Moletom do Buraco', g: 'u', color: '#78716c', price: 90, exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
+    roupa_rato_jaqueta_cacador: { id: 'roupa_rato_jaqueta_cacador', name: 'Jaqueta Caçador de Ratos', g: 'u', color: '#166534', price: 180, exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
+    roupa_rato_armadura_rei: { id: 'roupa_rato_armadura_rei', name: 'Armadura do Rei Rato', g: 'u', color: '#b45309', price: 400, exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
   },
   trajes: {
     coelho_estelar: { id: 'coelho_estelar', name: 'Traje Coelho Estelar', price: 180, img: '/traje-coelho-estelar.png', featured: true, desc: 'Kigurumi bicolor preto e branco com patinhas rosa, estrela dourada, máscara preta, pantufas de coelho e coelhinho no ombro!' },
@@ -326,6 +333,18 @@ const CATALOG = {
     trono_eternidade_vip: { id: 'trono_eternidade_vip', name: 'Trono da Eternidade', price: 500, emoji: '👑', desc: 'Exclusivo do Baú VIP: Trono da Eternidade (VIP Supremo)', exclusive: true },
     portal_multiversal_vip: { id: 'portal_multiversal_vip', name: 'Portal Multiversal', price: 500, emoji: '🌀', desc: 'Exclusivo do Baú VIP: Portal Multiversal (VIP Supremo)', exclusive: true },
     coracao_galaxia_vip: { id: 'coracao_galaxia_vip', name: 'Coração da Galáxia', price: 500, emoji: '💖', desc: 'Exclusivo do Baú VIP: Coração da Galáxia (VIP Supremo)', exclusive: true },
+    // Acessórios exclusivos do minijogo Acertar o Rato (não vendidos na Loja).
+    bone_rato_buraco: { id: 'bone_rato_buraco', name: 'Boné do Buraco', price: 80, emoji: '🧢', exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
+    mochila_rato_queijo: { id: 'mochila_rato_queijo', name: 'Mochila de Queijo', price: 90, emoji: '🎒', exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
+    oculos_rato_esperto: { id: 'oculos_rato_esperto', name: 'Óculos do Rato Esperto', price: 85, emoji: '🕶️', exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
+    mascara_rato_lunar: { id: 'mascara_rato_lunar', name: 'Máscara Rato Lunar', price: 180, emoji: '🐭', exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
+    asas_rato_voador: { id: 'asas_rato_voador', name: 'Asas de Rato Voador', price: 200, emoji: '🦇', exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
+    cajado_rato_queijo_cristal: { id: 'cajado_rato_queijo_cristal', name: 'Cajado Queijo Cristal', price: 190, emoji: '🪄', exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
+    escudo_rato_tampa_queijo: { id: 'escudo_rato_tampa_queijo', name: 'Escudo Tampa de Queijo', price: 185, emoji: '🛡️', exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
+    coroa_rato_rei: { id: 'coroa_rato_rei', name: 'Coroa do Rei Rato', price: 400, emoji: '👑', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
+    asas_rato_dourado: { id: 'asas_rato_dourado', name: 'Asas do Rato Dourado', price: 420, emoji: '🪽', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
+    espada_rato_queijo_lendaria: { id: 'espada_rato_queijo_lendaria', name: 'Espada Queijo Lendária', price: 430, emoji: '⚔️', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
+    portal_rato_buraco_dourado: { id: 'portal_rato_buraco_dourado', name: 'Portal Buraco Dourado', price: 450, emoji: '🌀', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -371,6 +390,10 @@ const CATALOG = {
     aura_vip_criador: { id: 'aura_vip_criador', name: 'Aura do Criador', emoji: '🌟', color: '#ffffff', price: 500, desc: 'Exclusivo do Baú VIP: Aura do Criador (VIP Supremo)', exclusive: true },
     aura_vip_constelacao_viva: { id: 'aura_vip_constelacao_viva', name: 'Constelação Viva', emoji: '✨', color: '#818cf8', price: 500, desc: 'Exclusivo do Baú VIP: Constelação Viva (VIP Supremo)', exclusive: true },
     aura_vip_poder_universo: { id: 'aura_vip_poder_universo', name: 'Poder do Universo', emoji: '🌌', color: '#a855f7', price: 500, desc: 'Exclusivo do Baú VIP: Poder do Universo (VIP Supremo)', exclusive: true },
+    // Auras exclusivas do minijogo Acertar o Rato (não vendidas na Loja).
+    aura_rato_poeira_queijo: { id: 'aura_rato_poeira_queijo', name: 'Aura Poeira de Queijo', emoji: '🧀', color: '#facc15', price: 100, exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
+    aura_rato_queijo_estelar: { id: 'aura_rato_queijo_estelar', name: 'Aura Queijo Estelar', emoji: '🌟', color: '#f59e0b', price: 220, exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
+    aura_rato_rei_dourada: { id: 'aura_rato_rei_dourada', name: 'Aura Rei Rato Dourada', emoji: '👑', color: '#facc15', price: 450, exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
   },
 };
 let toastT;
@@ -380,7 +403,7 @@ let modal3d = null, modalElRef = null;
 let zombie3d = null, zombieElRef = null;
 let bowling3d = null, bowlingElRef = null;
 let cannon3d = null, cannonElRef = null;
-let fishing3d = null, fishingElRef = null, cave3d = null, caveElRef = null, soccer3d = null, soccerElRef = null;
+let fishing3d = null, fishingElRef = null, cave3d = null, caveElRef = null, soccer3d = null, soccerElRef = null, rato3d = null, ratoElRef = null;
 let lastTypingSent = 0, typingStopTimer = null, typingActive = false;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -443,7 +466,7 @@ const SCENERY_OPTIONS = [
   ['caurion', 'Caurion'], ['larfeliz', 'Lar Feliz'], ['universe', 'Universo'], ['solsticio', 'Solstício'],
   ['batepapo', 'Bate-papo'], ['voidx', 'Voidx'], ['raiodesol', 'Raio de Sol'], ['vip', 'Salão VIP'],
 ];
-const TYPE_LABEL = { chat: 'Planeta de chat', bowling: 'Boliche', cannon: 'Canhão', zombie: 'Zumbis', fishing: 'Pesca', cave: 'Caverna do Guardião', soccer: 'Futebol', prison: 'Prisão', vip: 'Salão VIP' };
+const TYPE_LABEL = { chat: 'Planeta de chat', bowling: 'Boliche', cannon: 'Canhão', zombie: 'Zumbis', fishing: 'Pesca', cave: 'Caverna do Guardião', soccer: 'Futebol', rato: 'Acertar o Rato', prison: 'Prisão', vip: 'Salão VIP' };
 const sceneKeyFor = (name) => LS.get('uc_scene:' + name) || 'auto';
 const favList = () => S.me?.favPlanets || [];
 const isFav = (name) => favList().includes(name);
@@ -866,8 +889,15 @@ function disposeFishing3D() {
   S.fishStage = 'idle';
   if (fishing3d) { fishing3d.dispose(); fishing3d = null; fishingElRef = null; }
 }
+function clearRatTimer() {
+  if (S.ratTimer) { clearInterval(S.ratTimer); S.ratTimer = null; }
+}
+function disposeRat3D() {
+  clearRatTimer();
+  if (rato3d) { rato3d.dispose(); rato3d = null; ratoElRef = null; }
+}
 function disposeGames3D() {
-  disposeZombie3D(); disposeBowling3D(); disposeCannon3D(); disposeFishing3D(); disposeCave3D(); disposeSoccer3D();
+  disposeZombie3D(); disposeBowling3D(); disposeCannon3D(); disposeFishing3D(); disposeCave3D(); disposeSoccer3D(); disposeRat3D();
 }
 function sync3D() {
   const st = $('#stage');
@@ -1013,6 +1043,7 @@ function render() {
     if (S.tab !== 'room' || !S.showGame || S.planet?.t !== 'fishing') disposeFishing3D();
     if (S.tab !== 'room' || !S.showGame || S.planet?.t !== 'cave') disposeCave3D();
     if (S.tab !== 'room' || !S.showGame || S.planet?.t !== 'soccer') disposeSoccer3D();
+    if (S.tab !== 'room' || !S.showGame || S.planet?.t !== 'rato') disposeRat3D();
     if (S.tab !== 'room' || S.showGame) setMyTyping(false);
     $('#nav').hidden = false;
     if (S.tab === 'ownercode' && (S.me?.cargo || 0) !== 6) S.tab = 'menu';
@@ -1214,7 +1245,7 @@ function syncEmoteBar() {
 /* ---------- menu ⋮ da sala: reúne todas as opções (ações, desbugar, jogo, tópicos, minijogo) ---------- */
 function roomMenuHtml() {
   const mState = musicPlayer.state();
-  const t = S.planet?.t, game = t === 'bowling' || t === 'cannon' || t === 'zombie' || t === 'fishing' || t === 'cave' || t === 'soccer';
+  const t = S.planet?.t, game = t === 'bowling' || t === 'cannon' || t === 'zombie' || t === 'fishing' || t === 'cave' || t === 'soccer' || t === 'rato';
   const cur = S.activeEmote || 'idle', tp = primaryTopic();
   const emotes = ROOM_ACTIONS.map((a) => `<button type="button" class="sec ${cur === a.id ? 'on' : ''}" data-a="rm" data-go="emote" data-e="${a.id}"><span style="font-size:22px">${a.icon}</span>${a.label}</button>`).join('');
   const stop = cur !== 'idle' ? `<button type="button" class="danger w mt" data-a="rm" data-go="emote" data-e="idle">🛑 Parar ação</button>` : '';
@@ -1285,8 +1316,8 @@ function ownerPlanetHtml() {
 }
 function roomHtml() {
   if (!S.room) return `<h2>Chat</h2><div class="card muted">Entre em um planeta na aba Principal.</div>`;
-  const t = S.planet?.t, game = t === 'bowling' || t === 'cannon' || t === 'zombie' || t === 'fishing' || t === 'cave' || t === 'soccer';
-  return `<div class="row between"><h2>${ICON[t] || '🪐'} ${esc(S.room)}</h2></div>
+  const t = S.planet?.t, game = t === 'bowling' || t === 'cannon' || t === 'zombie' || t === 'fishing' || t === 'cave' || t === 'soccer' || t === 'rato';
+  return `<div class="row between"><h2>${ICON[t] || '🪐'} ${esc(S.room)}</h2>${game ? `<button type="button" class="sec" data-a="togglegame">${S.showGame ? '💬 Voltar ao chat' : '🎮 Jogar'}</button>` : ''}</div>
   ${(S.me?.ghostUntil || 0) > Date.now() ? `<div class="muted" style="margin-bottom:6px">🕶️ Você está invisível até ${new Date(S.me.ghostUntil).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>` : ''}
   ${S.showGame ? `<div id="game" class="card"></div>` : `${roomTopicBarHtml()}${stageToolsHtml()}<div class="stage ${t}" id="stage"></div><div id="modbox">${modBox()}</div><div id="log">${S.logs.map(chatLine).join('')}</div><div id="typingbar" class="typingbar"></div><div id="mentionsug" class="mention-sug" hidden></div><div id="emojipanel" style="display:none;flex-wrap:wrap;gap:2px;padding:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;margin-bottom:6px;max-height:132px;overflow-y:auto">${CHAT_EMOJIS.map((e) => `<button type="button" data-a="emoji" data-e="${e}" style="font-size:22px;line-height:1.2;padding:4px 6px;background:transparent;border:none;cursor:pointer">${e}</button>`).join('')}</div><div class="row"><input type="text" id="msg" maxlength="200" placeholder="Mensagem, /ajuda, /sentar ou /dono" style="flex:1"><button type="button" class="sec" data-a="emojipanel" aria-label="Emojis" title="Emojis">😀</button><button data-a="send">Enviar</button><button type="button" class="sec" data-a="actions" aria-label="Ações" title="Ações do personagem">🕺</button><button type="button" class="sec kebab" data-a="roommenu" aria-label="Opções" title="Opções">⋮</button></div>`}`;
 }
@@ -2083,6 +2114,16 @@ function rewardArtSvg(it) {
       ? `<path d="M64 78 Q24 30 12 48 Q30 62 22 82 Q46 76 52 96 Z M96 78 Q136 30 148 48 Q130 62 138 82 Q114 76 108 96 Z" fill="${color}" opacity=".65" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>` : '';
     const chifrePet = /unicornio|unicórnio/i.test(id + name) ? `<path d="M104 34 L116 12 L120 40 Z" fill="${gold}" stroke="${gold2}" stroke-width="3"/>` : '';
     body = `${asasPet}<ellipse cx="76" cy="98" rx="42" ry="27" fill="${color}" stroke="${dark}" stroke-width="4"/><circle cx="112" cy="72" r="24" fill="${color}" stroke="${dark}" stroke-width="4"/><path d="M96 56 L90 34 L108 48 M122 54 L128 34 L134 56" fill="${color}" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>${chifrePet}<circle cx="118" cy="70" r="4" fill="${dark}"/><path d="M38 92 Q16 84 20 62" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round"/><path d="M54 120 L50 142 M72 122 L70 142 M94 120 L98 142" stroke="${dark}" stroke-width="9" stroke-linecap="round"/><text x="72" y="108" text-anchor="middle" font-size="30">${em}</text>${star(40, 38, 9, gold)}${star(128, 34, 8, white)}`;
+  } else if (kind === 'rato') {
+    body = `<ellipse cx="80" cy="128" rx="58" ry="15" fill="#120b08"/><ellipse cx="80" cy="124" rx="58" ry="15" fill="none" stroke="#92400e" stroke-width="7"/>
+      <circle cx="52" cy="48" r="20" fill="#94a3b8" stroke="${dark}" stroke-width="4"/><circle cx="108" cy="48" r="20" fill="#94a3b8" stroke="${dark}" stroke-width="4"/>
+      <circle cx="52" cy="48" r="10" fill="#f9a8d4"/><circle cx="108" cy="48" r="10" fill="#f9a8d4"/>
+      <ellipse cx="80" cy="88" rx="42" ry="44" fill="#a8b2c4" stroke="${dark}" stroke-width="4"/>
+      <circle cx="64" cy="80" r="5" fill="${dark}"/><circle cx="96" cy="80" r="5" fill="${dark}"/>
+      <path d="M62 102 Q80 118 98 102 L88 124 L72 124 Z" fill="#fff7ed" stroke="${dark}" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="80" cy="104" r="7" fill="#ec4899"/><rect x="74" y="116" width="12" height="15" rx="2" fill="#ffffff" stroke="${dark}" stroke-width="2"/>
+      <path d="M34 104 L58 108 M36 118 L58 114 M126 104 L102 108 M124 118 L102 114" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M112 118 L142 104 L138 134 Z" fill="#facc15" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/><circle cx="128" cy="118" r="5" fill="#b45309"/>`;
   } else if (kind === 'bau') {
     body = `<path d="M34 72 Q38 38 80 38 Q122 38 126 72 L126 82 L34 82 Z" fill="${id === 'bau_vip' ? '#7c2d12' : color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="82" width="92" height="52" rx="8" fill="${id === 'bau_vip' ? '#92400e' : color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="82" width="92" height="10" fill="${gold}"/><rect x="70" y="76" width="20" height="28" rx="5" fill="${gold}" stroke="${gold2}" stroke-width="3"/><circle cx="80" cy="90" r="5" fill="${dark}"/>${id === 'bau_vip' ? crown(80, 48, 44, gold) : `<text x="80" y="66" text-anchor="middle" font-size="30">${em}</text>`}`;
   } else if (kind === 'cosmos') {
@@ -2096,7 +2137,10 @@ function rewardArtSvg(it) {
   } else {
     body = `<rect x="42" y="66" width="76" height="66" rx="8" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="34" y="48" width="92" height="24" rx="8" fill="${gold}" stroke="${gold2}" stroke-width="3"/><rect x="74" y="48" width="12" height="84" fill="${gold}"/><text x="80" y="116" text-anchor="middle" font-size="38">${em}</text>`;
   }
-  return `<svg viewBox="0 0 160 160" role="img" aria-label="${esc(name || 'Item ganho')}" style="display:block;width:100%;height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))">${body}</svg>`;
+  const ratBadge = id.includes('_rato_')
+    ? `<g aria-hidden="true"><circle cx="128" cy="126" r="21" fill="#171126" stroke="#facc15" stroke-width="3"/><circle cx="119" cy="114" r="7" fill="#94a3b8"/><circle cx="137" cy="114" r="7" fill="#94a3b8"/><circle cx="119" cy="114" r="3.5" fill="#f9a8d4"/><circle cx="137" cy="114" r="3.5" fill="#f9a8d4"/><ellipse cx="128" cy="128" rx="13" ry="12" fill="#a8b2c4"/><circle cx="123" cy="126" r="2" fill="#111827"/><circle cx="133" cy="126" r="2" fill="#111827"/><circle cx="128" cy="133" r="3" fill="#ec4899"/><path d="M104 140 L122 132 L120 148 Z" fill="#facc15" stroke="#b45309" stroke-width="2"/></g>`
+    : '';
+  return `<svg viewBox="0 0 160 160" role="img" aria-label="${esc(name || 'Item ganho')}" style="display:block;width:100%;height:auto;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))">${body}${ratBadge}</svg>`;
 }
 function ensureChestRevealStyle() {
   if (document.getElementById('chestreveal-style')) return;
@@ -2113,6 +2157,7 @@ function ensureChestRevealStyle() {
     .crv-ov{position:fixed;inset:0;z-index:10000;background:rgba(4,3,18,.88);display:flex;align-items:center;justify-content:center;padding:14px;animation:crvFade .22s ease-out}
     .crv-panel{position:relative;width:min(560px,100%);max-height:94vh;overflow:auto;border-radius:26px;padding:20px 16px 16px;text-align:center;background:linear-gradient(165deg,#2e1065,#17112e 58%,#3b2503);border:2px solid rgba(250,204,21,.75);box-shadow:0 24px 70px rgba(0,0,0,.65);animation:crvPanel .38s cubic-bezier(.2,1.35,.35,1)}
     .crv-panel.vip{background:linear-gradient(165deg,#451a03,#1c1005 45%,#713f12);border-color:#facc15}
+    .crv-panel.rato{background:linear-gradient(165deg,#365314,#171126 55%,#713f12);border-color:#facc15}
     .crv-rays{position:absolute;left:50%;top:86px;width:430px;height:430px;margin:-215px 0 0 -215px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(250,204,21,.20) 0 9deg,transparent 9deg 22deg);animation:crvRays 18s linear infinite;pointer-events:none}
     .crv-chest{position:relative;width:118px;margin:0 auto;animation:crvChest .62s cubic-bezier(.2,1.5,.35,1)}
     .crv-title{position:relative;margin:6px 0 2px;font-size:25px;line-height:1.15;color:#fff}
@@ -2146,11 +2191,11 @@ function showChestReveal(title, r, theme = 'normal') {
   ov.id = 'chestreveal';
   ov.className = 'crv-ov';
   const sparks = [[8, 12], [88, 16], [16, 82], [92, 76], [70, 8], [28, 20]].map(([x, y], i) => `<span class="crv-spark" style="left:${x}%;top:${y}%;animation-delay:${i * 0.17}s">✦</span>`).join('');
-  ov.innerHTML = `<div class="crv-panel ${theme === 'vip' ? 'vip' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+  ov.innerHTML = `<div class="crv-panel ${theme === 'vip' ? 'vip' : theme === 'rato' ? 'rato' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
     <div class="crv-rays" aria-hidden="true"></div>${sparks}
-    <div class="crv-chest">${rewardArtSvg({ kind: 'bau', id: theme === 'vip' ? 'bau_vip' : 'bau_comum', name: title, emoji: theme === 'vip' ? '👑' : '🎁', color: '#a855f7' })}</div>
+    <div class="crv-chest">${rewardArtSvg(theme === 'rato' ? { kind: 'rato', id: 'rato', name: title, emoji: '🐭', color: '#facc15' } : { kind: 'bau', id: theme === 'vip' ? 'bau_vip' : 'bau_comum', name: title, emoji: theme === 'vip' ? '👑' : '🎁', color: '#a855f7' })}</div>
     <h2 class="crv-title">${esc(title)}</h2>
-    <div class="crv-sub">${theme === 'vip' ? '👑 Recompensas exclusivas do Baú VIP!' : 'Olha o que veio no baú!'}</div>
+    <div class="crv-sub">${theme === 'vip' ? '👑 Recompensas exclusivas do Baú VIP!' : theme === 'rato' ? '🐭 Você acertou os ratos e ganhou:' : 'Olha o que veio no baú!'}</div>
     <div class="crv-grid">${items.map((it, i) => `<div class="crv-item" style="animation-delay:${Math.min(0.32 + i * 0.12, 1.4).toFixed(2)}s,${Math.min(0.95 + i * 0.12, 2).toFixed(2)}s">
       <div class="crv-art">${rewardArtSvg(it)}</div>
       <b class="crv-name">${esc(it.name || 'Item')}</b>
@@ -3100,6 +3145,70 @@ function drawGame(shotMeta) {
     if (g) g.innerHTML = `<div class="muted" style="padding:18px;text-align:center">⚠️ O jogo falhou ao carregar.<br><small style="opacity:.7;word-break:break-word">${esc(String(err?.message || err).slice(0, 140))}</small><br><button class="sec mt" data-a="reload">🔄 Recarregar</button></div>`;
   }
 }
+const RAT_LEVEL_UI = {
+  baixo: { label: 'Baixo', icon: '🐭', goal: 12, durationMs: 30000, prize: '1 item comum exclusivo (sem Cosmos e sem UniGemas)' },
+  medio: { label: 'Médio', icon: '🐀', goal: 18, durationMs: 30000, prize: '1 Cosmos + 1 UniGema + 1 item raro exclusivo' },
+  alto: { label: 'Alto', icon: '👑', goal: 24, durationMs: 30000, prize: '10 Cosmos + 10 UniGemas + 1 item lendário exclusivo' },
+};
+function ratCfg(G, level = S.ratLevel) {
+  return { ...RAT_LEVEL_UI[level], ...(G?.levels?.[level] || {}) };
+}
+function ratSecondsLeft() {
+  if (!S.ratSession) return 0;
+  return Math.max(0, Math.ceil((S.ratSession.clientEndsAt - Date.now()) / 1000));
+}
+function ratPanelHtml(G) {
+  const playing = !!S.ratSession;
+  const level = playing ? S.ratSession.level : S.ratLevel;
+  const cfg = ratCfg(G, level);
+  const best = G?.best?.[level] || 0;
+  const cooldown = G?.cooldowns?.[level] || 0;
+  const buttons = Object.entries(RAT_LEVEL_UI).map(([id, info]) => {
+    const c = ratCfg(G, id);
+    const cd = G?.cooldowns?.[id] || 0;
+    return `<button type="button" class="sec ${level === id ? 'sel' : ''}" data-a="ratlevel" data-l="${id}" ${playing ? 'disabled' : ''}>${info.icon} ${info.label}<br><small>meta ${c.goal} em ${Math.round(c.durationMs / 1000)}s${cd ? ` · prêmio em ${Math.ceil(cd / 60)} min` : ''}</small></button>`;
+  }).join('');
+  return `<div class="rat-levels">${buttons}</div>
+    <div class="card mt" style="padding:10px 12px">
+      <b>🎁 Prêmio do nível ${cfg.label}:</b> ${esc(cfg.prize)}.<br>
+      <span class="muted">Recorde neste nível: ${best} acertos · prêmio de cada nível a cada 5 minutos${cooldown && !playing ? ` · próximo prêmio em ${Math.ceil(cooldown / 60)} min (dá para treinar)` : ''}.</span>
+    </div>
+    ${playing
+      ? `<div id="ratstatus" class="muted mt" style="font-size:17px;text-align:center">🐭 Acertos: <b>${S.ratScore}/${S.ratSession.goal}</b> · ⏱️ ${ratSecondsLeft()}s</div>`
+      : `<button type="button" data-a="ratstart" class="w mt" ${S.ratBusy ? 'disabled' : ''}>▶️ Começar nível ${cfg.label}</button>`}
+    ${S.ratResult ? `<div class="card mt"><b>${esc(S.ratResult)}</b></div>` : ''}
+    <p class="muted mt">Os ratos saem dos 9 buracos e somem rápido. Toque ou clique direto no rato para acertar. No Baixo ele aparece devagar, no Médio mais rápido e no Alto bem rápido. Atingiu a meta em 30 segundos, ganha o prêmio do nível!</p>`;
+}
+function ratHeadText(G) {
+  if (S.ratSession) return `acertos ${S.ratScore}/${S.ratSession.goal} • ⏱️ ${ratSecondsLeft()}s`;
+  const cfg = ratCfg(G);
+  return `meta ${cfg.goal} acertos em ${Math.round(cfg.durationMs / 1000)}s • recorde ${G?.best?.[S.ratLevel] || 0}`;
+}
+function updateRatHud() {
+  const head = $('#rathead');
+  if (head && S.game) head.textContent = ratHeadText(S.game);
+  const status = $('#ratstatus');
+  if (status && S.ratSession) status.innerHTML = `🐭 Acertos: <b>${S.ratScore}/${S.ratSession.goal}</b> · ⏱️ ${ratSecondsLeft()}s`;
+}
+function ensureRatTimer() {
+  clearRatTimer();
+  if (!S.ratSession) return;
+  S.ratTimer = setInterval(() => {
+    updateRatHud();
+    if (S.ratSession && Date.now() >= S.ratSession.clientEndsAt) A.ratfinish();
+  }, 100);
+}
+async function ratHit(eventId) {
+  const session = S.ratSession;
+  if (!session) throw new Error('Sem partida');
+  const r = await api({ type: 'ratoHit', sessionId: session.id, eventId });
+  if (r.error) throw new Error(r.error);
+  if (S.ratSession?.id === session.id) {
+    S.ratScore = Math.max(S.ratScore, r.score || 0);
+    updateRatHud();
+  }
+  return r;
+}
 function drawGameInner(shotMeta) {
   const g = $('#game'); if (!g || !S.game) return;
   const G = S.game;
@@ -3269,6 +3378,37 @@ function drawGameInner(shotMeta) {
     return;
   }
   disposeSoccer3D();
+  if (S.planet.t === 'rato') {
+    let rv = $('#rato3d');
+    if (!rv) {
+      disposeRat3D();
+      g.innerHTML = `<div class="row between"><b>🐭 Acertar o Rato 3D</b><span id="rathead" class="muted">${ratHeadText(G)}</span></div>
+      <div id="rato3d" class="game3d"></div>
+      <div id="ratpanel">${ratPanelHtml(G)}</div>`;
+      rv = $('#rato3d');
+    } else {
+      const rh = $('#rathead'); if (rh) rh.textContent = ratHeadText(G);
+      const rp = $('#ratpanel'); if (rp) rp.innerHTML = ratPanelHtml(G);
+    }
+    if (!rato3d || ratoElRef !== rv) {
+      disposeRat3D();
+      ratoElRef = rv;
+      try {
+        rato3d = mountRat3D(rv, { onHit: (eventId) => ratHit(eventId) });
+        if (S.ratSession) {
+          rato3d.setSchedule(S.ratSession.events, S.ratSession.clientStartsAt, S.ratSession.durationMs);
+          ensureRatTimer();
+          if (Date.now() >= S.ratSession.clientEndsAt) setTimeout(() => A.ratfinish(), 50);
+        }
+      } catch (err) {
+        console.error('rato3d:', err);
+        rato3d = null; ratoElRef = null;
+        rv.innerHTML = '<div class="muted" style="padding:18px;text-align:center">Buracos 3D indisponíveis no momento. Feche e reabra o jogo para tentar de novo.</div>';
+      }
+    }
+    return;
+  }
+  disposeRat3D();
   if (S.planet.t === 'fishing') {
     const ownVaras = S.me.varas || ['vara_bambu'];
     if (!ownVaras.includes(S.vara)) S.vara = 'vara_bambu';
@@ -3763,6 +3903,73 @@ const A = {
       const txt = { goal: '⚽ GOOOL!', saved: '🧤 O goleiro defendeu!', post: '💥 Na trave!', out: '😬 Pra fora!' }[r.outcome] || '';
       toast([txt, r.over ? `Fim da rodada: ${r.goals}/5 gols` : '', ...(r.rewards || [])].filter(Boolean).join('\n'));
     } finally { S.busy = false; }
+  },
+  ratlevel: (d) => {
+    if (S.ratSession || !RAT_LEVEL_UI[d.l]) return;
+    S.ratLevel = d.l;
+    S.ratResult = '';
+    drawGame();
+  },
+  ratstart: async () => {
+    if (S.ratBusy || S.ratSession) return;
+    S.ratBusy = true; S.ratResult = '';
+    try {
+      const r = await api({ type: 'ratoStart', level: S.ratLevel });
+      if (r.error) return toast(r.error);
+      const session = r.session;
+      const offset = Math.max(0, Math.min(800, Date.now() - (session.serverNow || Date.now())));
+      const clientStartsAt = Date.now() - offset;
+      S.ratLevel = session.level;
+      S.ratScore = r.score || 0;
+      S.ratSession = {
+        ...session,
+        clientStartsAt,
+        clientEndsAt: clientStartsAt + session.durationMs,
+      };
+      if (r.state) S.game = r.state;
+      drawGame();
+      if (rato3d) rato3d.setSchedule(session.events, clientStartsAt, session.durationMs);
+      ensureRatTimer();
+      toast(r.resumed ? '🐭 Partida retomada! Toque nos ratos!' : `🐭 Nível ${ratCfg(S.game, session.level).label}: acerte ${session.goal} ratos em ${Math.round(session.durationMs / 1000)}s!`);
+    } finally {
+      S.ratBusy = false;
+      if (!S.ratSession) drawGame();
+    }
+  },
+  ratfinish: async () => {
+    const session = S.ratSession;
+    if (!session || S.ratBusy) return;
+    S.ratBusy = true;
+    clearRatTimer();
+    try {
+      let r = await api({ type: 'ratoFinish', sessionId: session.id });
+      if (r.error && /ainda não acabou/i.test(r.error)) {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        r = await api({ type: 'ratoFinish', sessionId: session.id });
+      }
+      if (r.error) {
+        S.ratSession = null;
+        S.ratResult = r.error;
+        if (rato3d) rato3d.clearSchedule();
+        drawGame();
+        return toast(r.error);
+      }
+      S.ratSession = null;
+      S.ratScore = r.score || 0;
+      S.ratLevel = r.level || S.ratLevel;
+      if (r.state) S.game = r.state;
+      S.ratResult = (r.rewards || []).join(' ');
+      if (rato3d) rato3d.clearSchedule();
+      drawGame();
+      if (r.won && r.rewardItems?.length) {
+        showChestReveal(`🐭 Acertar o Rato — nível ${ratCfg(S.game, r.level).label}`, r, 'rato');
+      } else {
+        toast((r.rewards || []).join('\n'));
+      }
+    } finally {
+      S.ratBusy = false;
+      if (S.ratSession) ensureRatTimer();
+    }
   },
   cavestart: async () => {
     if (S.busy) return; S.busy = true;
@@ -5034,6 +5241,7 @@ function profileModalHtml() {
         <div class="umodal-rec"><span>💥 Canhão</span><b>${p.best?.cannon || 0}</b></div>
         <div class="umodal-rec"><span>🧟 Zumbi</span><b>${p.best?.zumbi || 0}</b></div>
         <div class="umodal-rec"><span>🎣 Pesca</span><b>${p.best?.fishing || 0}</b></div>
+        <div class="umodal-rec"><span>🐭 Acertar o Rato</span><b>${Math.max(p.best?.rato?.baixo || 0, p.best?.rato?.medio || 0, p.best?.rato?.alto || 0)}</b></div>
       </div>
     </div>
     ${pm.showGift && !p.isSelf && S.me ? `<div class="umodal-section" id="giftbox-profile">${giftHtml(S.me, p.name)}</div>` : ''}

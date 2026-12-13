@@ -153,6 +153,11 @@ const OUTFIT_COLORS = {
   roupa_vip_calca_estelar: 0x1e3a8a,
   roupa_vip_botas_gravitacionais: 0x0ea5e9,
   roupa_vip_armadura_divina: 0xf8fafc,
+  // Roupas exclusivas do Acertar o Rato
+  roupa_rato_camisa_queijo: 0xfacc15,
+  roupa_rato_moletom_buraco: 0x78716c,
+  roupa_rato_jaqueta_cacador: 0x166534,
+  roupa_rato_armadura_rei: 0xb45309,
 };
 
 const CHAR_THEMES = {
@@ -240,6 +245,10 @@ const AURA_SPECS = {
   aura_branca: { primary: 0xe2e8f0, secondary: 0xffffff, count: 9, shape: 'star', speed: 1.6 },
   aura_preta: { primary: 0x334155, secondary: 0x38bdf8, count: 7, shape: 'orb', speed: 1.2 },
   aura_azul: { primary: 0x1e3a8a, secondary: 0x3b82f6, count: 8, shape: 'bolt', speed: 2.4 },
+  // Auras exclusivas do Acertar o Rato
+  aura_rato_poeira_queijo: { primary: 0xfacc15, secondary: 0xfef3c7, count: 8, shape: 'orb', speed: 1.5 },
+  aura_rato_queijo_estelar: { primary: 0xf59e0b, secondary: 0xffffff, count: 11, shape: 'star', speed: 1.9 },
+  aura_rato_rei_dourada: { primary: 0xfacc15, secondary: 0xffffff, count: 15, shape: 'star', speed: 2.3 },
 };
 
 // ---------- Acessórios dos 80 itens VIP novos ----------
@@ -297,7 +306,19 @@ const VIP_ACC_SPECS = {
   asas_supremo_vip: ['wings', 0xfef08a, 1.25],
   trono_eternidade_vip: ['throne', 0x312e81, 1.25],
   portal_multiversal_vip: ['portal', 0xec4899, 1.25],
-  coracao_galaxia_vip: ['heart', 0xec4899, 1.25]
+  coracao_galaxia_vip: ['heart', 0xec4899, 1.25],
+  // Acessórios exclusivos do Acertar o Rato (mesmo construtor de formas)
+  bone_rato_buraco: ['cap', 0x65a30d, 1],
+  mochila_rato_queijo: ['backpack', 0xf59e0b, 1],
+  oculos_rato_esperto: ['glasses', 0x38bdf8, 1],
+  mascara_rato_lunar: ['mask', 0x6366f1, 1],
+  asas_rato_voador: ['batwings', 0x7c3aed, 1],
+  cajado_rato_queijo_cristal: ['staff', 0xfacc15, 1],
+  escudo_rato_tampa_queijo: ['shield', 0xeab308, 1],
+  coroa_rato_rei: ['crown', 0xfacc15, 1.12],
+  asas_rato_dourado: ['wings', 0xf59e0b, 1.15],
+  espada_rato_queijo_lendaria: ['sword', 0xfde68a, 1.12],
+  portal_rato_buraco_dourado: ['portal', 0xf59e0b, 1.12]
 };
 function buildVipAccessory(acc, ctx) {
   const spec = VIP_ACC_SPECS[acc];
@@ -316,6 +337,13 @@ function buildVipAccessory(acc, ctx) {
       g.add(M(new THREE.ConeGeometry(0.04, 0.15 * big, 4), mat, Math.cos(a) * 0.155, 0.57, Math.sin(a) * 0.155));
       g.add(star(Math.cos(a) * 0.185, 0.46, Math.sin(a) * 0.185, 0.028)); }
     g.add(star(0, 0.62 * big, 0.1, 0.06));
+    headGroup.add(g);
+  } else if (shape === 'cap') {
+    g.add(M(new THREE.SphereGeometry(0.235, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), mat, 0, 0.3, 0));
+    const brim = M(new THREE.CylinderGeometry(0.19, 0.19, 0.025, 20), mat, 0, 0.34, 0.2);
+    brim.scale.set(1, 1, 0.72);
+    g.add(brim);
+    g.add(star(0, 0.5, 0.08, 0.045));
     headGroup.add(g);
   } else if (shape === 'helmet') {
     g.add(M(new THREE.SphereGeometry(0.245, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), mat, 0, 0.27, 0));
@@ -509,7 +537,7 @@ function buildAuraGroup(auraId) {
   group.add(ring2);
   rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo' || auraId === 'aura_vip_coroa_solar' || auraId.startsWith('aura_vip_')) {
+  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo' || auraId === 'aura_vip_coroa_solar' || auraId.startsWith('aura_vip_') || auraId.startsWith('aura_rato_')) {
     const ring3 = new THREE.Mesh(
       new THREE.TorusGeometry(0.42, 0.011, 6, 24),
       new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),
@@ -1523,7 +1551,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       ball(0.03, 0, 0.18, 0.215, new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.6 }));
     }
     // O gorro do traje sai de cena se o jogador equipar outro item no topo da cabeça
-    const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking'].includes(m.acc);
+    const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking', 'bone_rato_buraco', 'coroa_rato_rei'].includes(m.acc);
     if (!outroChapeu) {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.232, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), red);
       dome.position.y = 0.25;
@@ -2216,7 +2244,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
   }
 
   // VIP Crown (escondida quando um chapéu ou coroa já ocupa o topo da cabeça)
-  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking', 'coroa_imperial_dourada_vip', 'coroa_universo_vip', 'coroa_deuses_vip', 'capacete_nebulosa_vip'].includes(acc);
+  const topoOcupado = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'colecao_patch_laco_presente', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking', 'coroa_imperial_dourada_vip', 'coroa_universo_vip', 'coroa_deuses_vip', 'capacete_nebulosa_vip', 'bone_rato_buraco', 'coroa_rato_rei'].includes(acc);
   if (m.vip && !topoOcupado && traje !== 'papai_noel' && traje !== 'mamae_noel') {
     const crown = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.12, 5), goldMat);
     crown.position.set(0, 0.49, 0);
@@ -2273,6 +2301,7 @@ const PLANET_THEMES = {
   cannon: { bg: 0x1b0b0b, floor: 0x3f1d1d, rim: 0xef4444, glow: 0xf87171 },
   zombie: { bg: 0x08170e, floor: 0x143320, rim: 0x22c55e, glow: 0x4ade80 },
   fishing: { bg: 0x061529, floor: 0x0c3454, rim: 0x0ea5e9, glow: 0x38bdf8 },
+  rato: { bg: 0x171126, floor: 0x365314, rim: 0xfacc15, glow: 0xfde68a },
   novato: { bg: 0x04061c, floor: 0x4a5670, rim: 0x22d3ee, glow: 0x38bdf8, rough: 0.32, metal: 0.55 },
   aurora: { bg: 0x02040f, floor: 0x0c3b47, rim: 0x2dd4bf, glow: 0x5eead4, rough: 0.2, metal: 0.4 },
 };
