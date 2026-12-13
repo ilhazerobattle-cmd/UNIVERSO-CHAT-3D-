@@ -1252,6 +1252,10 @@ function roomMenuHtml() {
   return `<div class="umodal" role="dialog" aria-modal="true" aria-label="Opções da sala">
     <div class="umodal-handle"></div>
     <div class="umodal-head"><span class="umodal-kicker">Opções · ${esc(S.room || '')}</span><button type="button" class="umodal-close" data-a="rmclose" aria-label="Fechar">✕</button></div>
+    ${game ? `<div class="rm-sec" style="margin-top:0">Minijogo</div>
+    <div class="rm-list">
+      <button type="button" data-a="rm" data-go="togglegame" style="font-size:16px;font-weight:700">${S.showGame ? '💬 Voltar ao chat' : '🎮 Jogar'}</button>
+    </div>` : ''}
     <div class="rm-sec">Música e som</div>
     <div class="rm-list">
       <button type="button" class="sec" data-a="togglemusic">${mState.playing ? '⏸️ Pausar música' : '🎵 Música do jogo'}</button>
@@ -1259,7 +1263,6 @@ function roomMenuHtml() {
     </div>
     <div class="rm-sec">Sala</div>
     <div class="rm-list">
-      ${game ? `<button type="button" class="sec" data-a="rm" data-go="togglegame">${S.showGame ? '💬 Voltar ao chat' : '🎮 Jogar'}</button>` : ''}
       ${S.me?.prison ? '<button type="button" class="sec" data-a="rm" data-go="escape">🏃 Fugir</button>' : ''}
       <button type="button" class="sec" data-a="rm" data-go="opentopics" data-id="${tp.id}">💬 Tópicos & Comentários</button>
       <button type="button" class="sec" data-a="rm" data-go="toggleroomtopic">${S.hideRoomTopic ? '📌 Mostrar aviso da sala' : '📌 Ocultar aviso da sala'}</button>
