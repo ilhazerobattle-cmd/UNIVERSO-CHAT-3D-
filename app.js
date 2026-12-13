@@ -220,6 +220,21 @@ const CATALOG = {
     roupa_vip_calca_estelar: { id: 'roupa_vip_calca_estelar', name: 'Calça Estelar', g: 'u', color: '#1e3a8a', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP: Calça Estelar (VIP)' },
     roupa_vip_botas_gravitacionais: { id: 'roupa_vip_botas_gravitacionais', name: 'Botas Gravitacionais', g: 'u', color: '#0ea5e9', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP: Botas Gravitacionais (VIP)' },
     roupa_vip_armadura_divina: { id: 'roupa_vip_armadura_divina', name: 'Armadura Divina', g: 'u', color: '#f8fafc', price: 500, exclusive: true, desc: 'Exclusivo do Baú VIP: Armadura Divina (VIP Supremo)' },
+    // Roupas de inverno e dos baús do evento (só caem no baú — fora da Loja, mas com nome na Info/mochila).
+    roupa_hoodie_festivo: { id: 'roupa_hoodie_festivo', name: 'Hoodie Festivo', g: 'u', color: '#0d9488', price: 110, exclusive: true, desc: 'Traje de inverno: só cai no baú' },
+    roupa_botas_inverno: { id: 'roupa_botas_inverno', name: 'Botas de Inverno', g: 'u', color: '#0e7490', price: 130, exclusive: true, desc: 'Traje de inverno: só cai no baú' },
+    roupa_luvas_tricot: { id: 'roupa_luvas_tricot', name: 'Luvas de Tricô', g: 'u', color: '#f5f5f4', price: 70, exclusive: true, desc: 'Traje de inverno: só cai no baú' },
+    roupa_capa_acolchoada: { id: 'roupa_capa_acolchoada', name: 'Capa Acolchoada', g: 'u', color: '#b91c1c', price: 150, exclusive: true, desc: 'Traje de inverno: só cai no baú' },
+    roupa_sueter_la: { id: 'roupa_sueter_la', name: 'Suéter de Lã', g: 'u', color: '#e7e5e4', price: 120, exclusive: true, desc: 'Traje de inverno: só cai no baú' },
+    roupa_cachecol_festivo: { id: 'roupa_cachecol_festivo', name: 'Cachecol Festivo', g: 'u', color: '#166534', price: 80, exclusive: true, desc: 'Traje de inverno: só cai no baú' },
+    roupa_xadrez_vermelha: { id: 'roupa_xadrez_vermelha', name: 'Camisa Xadrez Vermelha', g: 'u', color: '#dc2626', price: 120, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_jaqueta_jeans: { id: 'roupa_jaqueta_jeans', name: 'Jaqueta Jeans Azul', g: 'u', color: '#2563eb', price: 130, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_vestido_lilas: { id: 'roupa_vestido_lilas', name: 'Vestido Lilás Místico', g: 'u', color: '#a78bfa', price: 140, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_terno_prata: { id: 'roupa_terno_prata', name: 'Terno Prata Lunar', g: 'u', color: '#cbd5e1', price: 150, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_armadura_dourada: { id: 'roupa_armadura_dourada', name: 'Armadura Dourada Lendária', g: 'u', color: '#f59e0b', price: 200, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_vestido_aurora: { id: 'roupa_vestido_aurora', name: 'Vestido Aurora Boreal', g: 'u', color: '#2dd4bf', price: 180, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_casaco_outono: { id: 'roupa_casaco_outono', name: 'Casaco Outono', g: 'u', color: '#b45309', price: 110, exclusive: true, desc: 'Exclusivo do baú do evento' },
+    roupa_jaqueta_couro: { id: 'roupa_jaqueta_couro', name: 'Jaqueta de Couro Marrom', g: 'u', color: '#78350f', price: 120, exclusive: true, desc: 'Exclusivo do baú do evento' },
   },
   trajes: {
     coelho_estelar: { id: 'coelho_estelar', name: 'Traje Coelho Estelar', price: 180, img: '/traje-coelho-estelar.png', featured: true, desc: 'Kigurumi bicolor preto e branco com patinhas rosa, estrela dourada, máscara preta, pantufas de coelho e coelhinho no ombro!' },
@@ -228,6 +243,7 @@ const CATALOG = {
     dragao_rubi: { id: 'dragao_rubi', name: 'Traje Cavaleiro Dragão', price: 240, desc: 'Elmo com chifres dourados, ombreiras reais e cauda dracônica.' },
     guardiao_celestial: { id: 'guardiao_celestial', name: 'Traje Guardião Celestial', price: 220, desc: 'Armadura branca e dourada com núcleo estelar e manto celestial.' },
     fantasma_cosmico: { id: 'fantasma_cosmico', name: 'Traje Espectro Cósmico', price: 200, desc: 'Manto espectral translúcido com capuz sombrio e olhos ciano.' },
+    fantasma_noel: { id: 'fantasma_noel', name: 'Fantasma Noel', price: 300, exclusive: true, desc: 'Traje especial de Natal: máscara e capuz (Loja de UniGemas)' },
   },
   accessories: {
     oculos_cyber: { id: 'oculos_cyber', name: 'Óculos Visor Cyber', price: 55, emoji: '🕶️', desc: 'Visor luminoso ciano futurista' },
@@ -249,6 +265,15 @@ const CATALOG = {
     coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking', exclusive: true },
     cetro_vip_estrela_real: { id: 'cetro_vip_estrela_real', name: 'Cetro VIP Estrela Real', price: 300, emoji: '🪄', desc: 'Exclusivo do Baú VIP: cetro dourado com estrela real brilhante', exclusive: true },
     asas_vip_fenix_dourada: { id: 'asas_vip_fenix_dourada', name: 'Asas VIP Fênix Dourada', price: 300, emoji: '🪽', desc: 'Exclusivo do Baú VIP: asas de fênix em penas douradas e rubi', exclusive: true },
+    // Acessórios dos baús do evento (só caem no baú — fora da Loja, mas com nome na Info/mochila).
+    bone_estelar: { id: 'bone_estelar', name: 'Boné Estelar', price: 90, emoji: '🧢', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    pingente_lua: { id: 'pingente_lua', name: 'Pingente de Lua', price: 95, emoji: '🌙', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    mascara_raposa: { id: 'mascara_raposa', name: 'Máscara de Raposa', price: 120, emoji: '🦊', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    asas_morcego: { id: 'asas_morcego', name: 'Asas de Morcego', price: 150, emoji: '🦇', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    coroa_cristal: { id: 'coroa_cristal', name: 'Coroa de Cristal', price: 170, emoji: '💠', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    espada_costas: { id: 'espada_costas', name: 'Espada nas Costas', price: 160, emoji: '⚔️', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    chapeu_palha: { id: 'chapeu_palha', name: 'Chapéu de Palha', price: 85, emoji: '👒', exclusive: true, desc: 'Exclusivo do baú do evento' },
+    cesta_flores: { id: 'cesta_flores', name: 'Cesta de Flores', price: 100, emoji: '💐', exclusive: true, desc: 'Exclusivo do baú do evento' },
     // Acessórios dos 80 itens VIP novos (só Baú VIP).
     coroa_imperial_dourada_vip: { id: 'coroa_imperial_dourada_vip', name: 'Coroa Imperial Dourada', price: 350, emoji: '👑', desc: 'Exclusivo do Baú VIP: Coroa Imperial Dourada (VIP)', exclusive: true },
     mascara_galactica_vip: { id: 'mascara_galactica_vip', name: 'Máscara Galáctica', price: 350, emoji: '🎭', desc: 'Exclusivo do Baú VIP: Máscara Galáctica (VIP)', exclusive: true },
@@ -321,6 +346,11 @@ const CATALOG = {
     aura_petalas_sakura: { id: 'aura_petalas_sakura', name: 'Aura Pétalas de Sakura', emoji: '🌸', color: '#ff8fb3', price: 180, desc: 'Pétalas cor-de-rosa caindo e girando devagar com brilho suave' },
     aura_neon_cyber: { id: 'aura_neon_cyber', name: 'Aura Neon Cyber', emoji: '👾', color: '#ec4899', price: 200, desc: 'Anéis neon ciano e magenta girando, estilo cyberpunk bem visível' },
     aura_veneno: { id: 'aura_veneno', name: 'Aura Veneno Ácido', emoji: '🧪', color: '#84cc16', price: 210, desc: 'Bolhas verde-limão subindo com fumaça tóxica verde ao redor' },
+    // Auras dos baús do evento (só caem no baú — fora da Loja, mas com nome na Info/mochila).
+    aura_aurora_boreal: { id: 'aura_aurora_boreal', name: 'Aura Aurora Boreal', emoji: '🌌', color: '#34d399', price: 200, exclusive: true, desc: 'Exclusivo do baú do evento: luzes verdes e violetas dançando' },
+    aura_eclipse: { id: 'aura_eclipse', name: 'Aura Eclipse', emoji: '🌘', color: '#fbbf24', price: 210, exclusive: true, desc: 'Exclusivo do baú do evento: sombra do eclipse com coroa dourada' },
+    aura_luz_divina: { id: 'aura_luz_divina', name: 'Aura Luz Divina', emoji: '🕊️', color: '#fef9c3', price: 220, exclusive: true, desc: 'Exclusivo do baú do evento: luz branca e dourada descendo' },
+    aura_ciclone: { id: 'aura_ciclone', name: 'Aura Ciclone', emoji: '🌪️', color: '#22d3ee', price: 190, exclusive: true, desc: 'Exclusivo do baú do evento: vento girando ao redor' },
     aura_mestre_ranking: { id: 'aura_mestre_ranking', name: 'Aura Mestre do Ranking', emoji: '🏆', color: '#facc15', price: 300, desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking: estrelas douradas bem visíveis', exclusive: true },
     aura_lendaria_crepusculo: { id: 'aura_lendaria_crepusculo', name: 'Aura Lendária do Crepúsculo', emoji: '🌇', color: '#c026d3', price: 300, desc: 'Item lendário exclusivo da troca da coleção completa Relíquias do Crepúsculo', exclusive: true },
     aura_vip_coroa_solar: { id: 'aura_vip_coroa_solar', name: 'Aura VIP Coroa Solar', emoji: '👑', color: '#fbbf24', price: 300, desc: 'Exclusiva do Baú VIP: coroa solar dourada com raios e estrelas ao redor', exclusive: true },
@@ -354,9 +384,10 @@ let fishing3d = null, fishingElRef = null, cave3d = null, caveElRef = null, socc
 let lastTypingSent = 0, typingStopTimer = null, typingActive = false;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const safeColor = (c, fb = '#e2e8f0') => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c : fb);
 const nameStyleAttr = (color, cargo = 0) => {
-  const c = color || COR[cargo || 0];
-  return color ? `color:${esc(c)};text-shadow:0 0 8px ${esc(c)}55` : `color:${c}`;
+  const c = safeColor(color, COR[cargo || 0]);
+  return color ? `color:${c};text-shadow:0 0 8px ${c}55` : `color:${c}`;
 };
 const verBadgeHtml = (v, full = false) => v === 'real'
   ? `<span class="ver-badge real" title="Pessoa Real Verificada (UNIVERSO no papel)">${full ? '✅ Real' : '✅'}</span>`
@@ -615,7 +646,7 @@ function connect() {
     if (!S.me?.guild || S.me.guild.id !== prevGuild) S.confirmDisband = false;
     topbar();
     if (S.tab === 'mail') { markMailSeen(); if ($('#maillist')) mailRefresh(); else render(); }
-    else if (S.tab === 'menu') { updateMenuParts(); }
+    else if (S.tab === 'menu' || S.tab === 'loja') { updateMenuParts(); }
     else if (S.tab === 'social') { updateSocialParts(); }
     else if (S.tab === 'room') {
       if (stage3d) stage3d.setMembers(S.members, S.me?.name, S.me?.cargo);
@@ -883,7 +914,7 @@ function sync3D() {
   disposeStage3D();
 
   const pv = $('#preview3d');
-  if (pv && (!S.key || (S.tab === 'menu' && S.me))) {
+  if (pv && (!S.key || ((S.tab === 'menu' || S.tab === 'loja') && S.me))) {
     const member = !S.key ? { name: 'Você', g: S.g, char: S.char || (S.g === 'f' ? 'estrela' : 'piloto'), cargo: 0, vip: false } : S.me;
     if (!preview3d || previewElRef !== pv) {
       disposePreview3D();
@@ -1257,7 +1288,7 @@ function roomHtml() {
   const t = S.planet?.t, game = t === 'bowling' || t === 'cannon' || t === 'zombie' || t === 'fishing' || t === 'cave' || t === 'soccer';
   return `<div class="row between"><h2>${ICON[t] || '🪐'} ${esc(S.room)}</h2></div>
   ${(S.me?.ghostUntil || 0) > Date.now() ? `<div class="muted" style="margin-bottom:6px">🕶️ Você está invisível até ${new Date(S.me.ghostUntil).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>` : ''}
-  ${S.showGame ? `<div id="game" class="card"></div>` : `${roomTopicBarHtml()}${stageToolsHtml()}<div class="stage ${t}" id="stage"></div><div id="modbox">${modBox()}</div><div id="log">${S.logs.map(chatLine).join('')}</div><div id="typingbar" class="typingbar"></div><div id="mentionsug" class="mention-sug" hidden></div><div id="emojipanel" style="display:none;flex-wrap:wrap;gap:2px;padding:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;margin-bottom:6px;max-height:132px;overflow-y:auto">${CHAT_EMOJIS.map((e) => `<button type="button" data-a="emoji" data-e="${e}" style="font-size:22px;line-height:1.2;padding:4px 6px;background:transparent;border:none;cursor:pointer">${e}</button>`).join('')}</div><div class="row"><input type="text" id="msg" maxlength="200" placeholder="Mensagem, /ajuda, /sentar ou /dono" style="flex:1"><button data-a="send">Enviar</button><button type="button" class="sec" data-a="actions" aria-label="Ações" title="Ações do personagem">🕺</button><button type="button" class="sec kebab" data-a="roommenu" aria-label="Opções" title="Opções">⋮</button></div>`}`;
+  ${S.showGame ? `<div id="game" class="card"></div>` : `${roomTopicBarHtml()}${stageToolsHtml()}<div class="stage ${t}" id="stage"></div><div id="modbox">${modBox()}</div><div id="log">${S.logs.map(chatLine).join('')}</div><div id="typingbar" class="typingbar"></div><div id="mentionsug" class="mention-sug" hidden></div><div id="emojipanel" style="display:none;flex-wrap:wrap;gap:2px;padding:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;margin-bottom:6px;max-height:132px;overflow-y:auto">${CHAT_EMOJIS.map((e) => `<button type="button" data-a="emoji" data-e="${e}" style="font-size:22px;line-height:1.2;padding:4px 6px;background:transparent;border:none;cursor:pointer">${e}</button>`).join('')}</div><div class="row"><input type="text" id="msg" maxlength="200" placeholder="Mensagem, /ajuda, /sentar ou /dono" style="flex:1"><button type="button" class="sec" data-a="emojipanel" aria-label="Emojis" title="Emojis">😀</button><button data-a="send">Enviar</button><button type="button" class="sec" data-a="actions" aria-label="Ações" title="Ações do personagem">🕺</button><button type="button" class="sec kebab" data-a="roommenu" aria-label="Opções" title="Opções">⋮</button></div>`}`;
 }
 const mentionHtml = (t) => esc(t).replace(/@([\p{L}\p{N}_.-]{2,16})/gu, '<span class="mention">@$1</span>');
 const chatLine = (c) => {
@@ -1270,7 +1301,7 @@ function addChat(c) {
   S.logs.push(c); if (S.logs.length > 80) S.logs.shift();
   if (!c.sys && c.from?.name && stage3d) stage3d.triggerChat(c.from.name, c.text);
   if (S.tab !== 'room' || S.showGame) { S.unreadRoom++; updateBadges(); }
-  const l = $('#log'); if (!l) return; l.insertAdjacentHTML('beforeend', chatLine(c)); l.scrollTop = l.scrollHeight;
+  const l = $('#log'); if (!l) return; l.insertAdjacentHTML('beforeend', chatLine(c)); while (l.children.length > 80) l.firstElementChild.remove(); l.scrollTop = l.scrollHeight;
 }
 const guildChatLine = (m) => m.sys ? `<div class="sys">${esc(m.text)}</div>` : `<div><button type="button" class="name-btn" data-a="viewuser" data-n="${esc(m.from || '')}" style="${nameStyleAttr(m.nameColor, m.cargo)}">${m.role === 'leader' ? '👑 ' : m.role === 'officer' ? '⚔️ ' : ''}${esc(m.from || '')}</button>${verBadgeHtml(m.verified)}: ${esc(m.text)}</div>`;
 function guildListHtml() {
@@ -1752,7 +1783,7 @@ const mailList = () => {
       const audio = x.voice
         ? `<div class="pv-audio"><audio controls preload="none" src="/voice/${esc(x.voice.id)}?key=${encodeURIComponent(S.key)}"></audio> <span class="muted">${x.voice.dur}s</span></div>`
         : x.audioDur ? `<div class="pv-audio muted">🎤 Áudio enviado (${x.audioDur}s)</div>` : '';
-      const photo = x.photo ? `<img class="pv-photo" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px">` : '';
+      const photo = x.photo ? `<img class="pv-photo" data-a="pvphotoview" data-id="${esc(x.photo.id)}" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" title="Toque para ver grande" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px;cursor:pointer">` : '';
       const hora = new Date(x.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       const opcoes = c.sys ? `<span class="pv-t">${hora}</span>` : `<button type="button" class="pv-t" data-a="pvmsgmenu" data-idx="${idx}" title="Opções da mensagem" aria-label="Opções da mensagem das ${hora}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0 2px 8px">${hora} ⋮</button>`;
       out += `<div class="pv-b ${x.mine ? 'me' : 'them'}">${x.txt ? `<div>${esc(x.txt)}</div>` : ''}${photo}${audio}${x.famReq ? mailFamButtons(x.famReq) : ''}${opcoes}${c.sys ? '' : pvMsgOptionsHtml(x, idx)}</div>`;
@@ -2017,9 +2048,9 @@ function rewardArtSvg(it) {
     }
   } else if (kind === 'acessorio') {
     if (/coroa|crown/i.test(id + name)) body = `${crown(80, 78, 96, gold)}<circle cx="52" cy="88" r="7" fill="#38bdf8"/><circle cx="80" cy="94" r="8" fill="#be123c"/><circle cx="108" cy="88" r="7" fill="#a855f7"/>${star(80, 48, 13, white)}`;
+    else if (/mascara|mask/i.test(id + name)) body = `<path d="M34 58 Q80 34 126 58 L118 104 Q80 126 42 104 Z" fill="${color}" stroke="${dark}" stroke-width="4"/><ellipse cx="60" cy="76" rx="13" ry="8" fill="${dark}"/><ellipse cx="100" cy="76" rx="13" ry="8" fill="${dark}"/><path d="M52 52 L42 26 L68 42 M108 52 L118 26 L92 42" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/>`;
     else if (/asa|wing/i.test(id + name)) body = `<path d="M76 82 Q30 28 14 42 Q30 62 20 78 Q42 78 38 98 Q58 92 76 112 Z M84 82 Q130 28 146 42 Q130 62 140 78 Q118 78 122 98 Q102 92 84 112 Z" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="80" cy="92" rx="10" ry="26" fill="${dark}"/>`;
     else if (/espada|sword/i.test(id + name)) body = `<path d="M48 128 L112 42 L124 30 L118 54 L62 132 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="4" stroke-linejoin="round"/><path d="M42 112 L64 134" stroke="${gold}" stroke-width="10" stroke-linecap="round"/><path d="M38 138 L54 122" stroke="#451a03" stroke-width="11" stroke-linecap="round"/>`;
-    else if (/mascara|mask/i.test(id + name)) body = `<path d="M34 58 Q80 34 126 58 L118 104 Q80 126 42 104 Z" fill="${color}" stroke="${dark}" stroke-width="4"/><ellipse cx="60" cy="76" rx="13" ry="8" fill="${dark}"/><ellipse cx="100" cy="76" rx="13" ry="8" fill="${dark}"/><path d="M52 52 L42 26 L68 42 M108 52 L118 26 L92 42" fill="${color}" stroke="${dark}" stroke-width="4" stroke-linejoin="round"/>`;
     else if (/bone|chapeu|cartola|hat|cap/i.test(id + name)) body = `<path d="M42 92 Q46 42 80 40 Q114 42 118 92 Z" fill="${color}" stroke="${dark}" stroke-width="4"/><ellipse cx="80" cy="98" rx="58" ry="13" fill="${color}" stroke="${dark}" stroke-width="4"/><rect x="42" y="82" width="76" height="12" fill="${gold}"/>${star(80, 64, 13, white)}`;
     else if (/pingente|lua|moon/i.test(id + name)) body = `<path d="M52 24 Q80 62 108 24" fill="none" stroke="${gold}" stroke-width="5"/><path d="M96 62 Q62 78 72 112 Q80 136 110 128 Q82 118 84 92 Q86 70 96 62 Z" fill="${gold}" stroke="${gold2}" stroke-width="4" stroke-linejoin="round"/>${star(112, 92, 11, white)}`;
     else if (/cesta|basket/i.test(id + name)) body = `<path d="M42 76 L118 76 L108 132 L52 132 Z" fill="#92400e" stroke="#451a03" stroke-width="4" stroke-linejoin="round"/><path d="M52 76 Q80 28 108 76" fill="none" stroke="#92400e" stroke-width="8"/><circle cx="58" cy="68" r="13" fill="#f472b6"/><circle cx="80" cy="60" r="14" fill="${gold}"/><circle cx="102" cy="68" r="13" fill="#a78bfa"/>`;
@@ -2093,7 +2124,7 @@ function ensureChestRevealStyle() {
     .crv-rarity{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:rgba(250,204,21,.2);border:1px solid rgba(250,204,21,.65);color:#fde68a;font-size:11px;font-weight:800}
     .crv-spark{position:absolute;color:#fef08a;animation:crvSpark 1.15s ease-in-out infinite;pointer-events:none}
     .crv-collect{position:relative;width:100%;margin-top:16px;padding:15px 10px;border:0;border-radius:16px;background:linear-gradient(90deg,#f59e0b,#facc15);color:#451a03;font-size:18px;font-weight:900;cursor:pointer}
-    @media (prefers-reduced-motion:reduce){.crv-ov,.crv-panel,.crv-rays,.crv-chest,.crv-item,.crv-spark{animation-duration:.01s!important;animation-iteration-count:1!important}}
+    @media (prefers-reduced-motion:reduce){.crv-ov,.crv-panel,.crv-rays,.crv-chest,.crv-item,.crv-spark{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
   `;
   document.head.appendChild(st);
 }
@@ -2120,7 +2151,7 @@ function showChestReveal(title, r, theme = 'normal') {
     <div class="crv-chest">${rewardArtSvg({ kind: 'bau', id: theme === 'vip' ? 'bau_vip' : 'bau_comum', name: title, emoji: theme === 'vip' ? '👑' : '🎁', color: '#a855f7' })}</div>
     <h2 class="crv-title">${esc(title)}</h2>
     <div class="crv-sub">${theme === 'vip' ? '👑 Recompensas exclusivas do Baú VIP!' : 'Olha o que veio no baú!'}</div>
-    <div class="crv-grid">${items.map((it, i) => `<div class="crv-item" style="animation-delay:${(0.32 + i * 0.3).toFixed(2)}s,${(0.95 + i * 0.3).toFixed(2)}s">
+    <div class="crv-grid">${items.map((it, i) => `<div class="crv-item" style="animation-delay:${Math.min(0.32 + i * 0.12, 1.4).toFixed(2)}s,${Math.min(0.95 + i * 0.12, 2).toFixed(2)}s">
       <div class="crv-art">${rewardArtSvg(it)}</div>
       <b class="crv-name">${esc(it.name || 'Item')}</b>
       ${it.rarity ? `<span class="crv-rarity">${esc(it.rarity)}</span>` : ''}
@@ -2133,7 +2164,7 @@ function showChestReveal(title, r, theme = 'normal') {
 function vipChestHtml(u, place = 'menu') {
   const isVip = !!(u.vip || u.vipPermanent);
   const waitMs = !u.vipChestAt || u.vipChestAt - Date.now() > 6 * 3600000 ? 0 : Math.max(0, u.vipChestAt + 6 * 3600000 - Date.now());
-  const h = Math.floor(waitMs / 3600000), m = Math.ceil((waitMs % 3600000) / 60000);
+  const totalMin = Math.ceil(waitMs / 60000), h = Math.floor(totalMin / 60), m = totalMin % 60;
   const waitTxt = h ? `${h}h ${m} min` : `${m} min`;
   return `<div id="vipchestbox-${place}" style="margin-top:14px;border:2px solid rgba(250,204,21,.8);border-radius:20px;padding:14px;background:linear-gradient(150deg,rgba(113,63,18,.72),rgba(30,20,5,.92) 58%,rgba(69,26,3,.82));box-shadow:0 0 22px rgba(245,158,11,.28)">
     <div style="display:flex;gap:12px;align-items:center">
@@ -2157,7 +2188,7 @@ function vipChestHtml(u, place = 'menu') {
 function colecaoHtml(u) {
   const { col, bag, have, total, missing, complete } = colecInfo(u);
   const inv = u.inv || {};
-  const chestCards = BAUS_UI.map(([k, img, nm]) => { const n = inv[k] || 0; return `<div class="bau-card k-${k} ${n ? '' : 'locked'}"><canvas data-chest3d="${k}" width="160" height="160" aria-label="${nm}"></canvas><b>${nm}</b><small>${n ? `× ${n}` : 'Nenhum'}</small><small class="muted">✨ Pode vir: ${esc(BAUS_ITENS_UI[k] || '')}</small>${n ? `<button class="sec" data-a="openbau" data-kind="${k}">Abrir</button>` : ''}</div>`; }).join('');
+  const chestCards = BAUS_UI.map(([k, img, nm]) => { const n = inv[k] || 0; return `<div class="bau-card k-${k} ${n ? '' : 'locked'}"><img src="${img}" alt="${nm}" loading="lazy" style="width:100%;max-width:160px;aspect-ratio:1;object-fit:contain"><b>${nm}</b><small>${n ? `× ${n}` : 'Nenhum'}</small><small class="muted">✨ Pode vir: ${esc(BAUS_ITENS_UI[k] || '')}</small>${n ? `<button class="sec" data-a="openbau" data-kind="${k}">Abrir</button>` : ''}</div>`; }).join('');
   const furacaoBtn = inv.bau_furacao > 0 ? `<div class="row mt"><button class="sec" data-a="openfuracao">🌪️ Baú Furacão (${inv.bau_furacao})</button></div>` : '';
   const dots = [0, 1, 2, 3, 4].map((i) => `<span style="width:9px;height:9px;border-radius:50%;background:${i === 0 ? '#fff' : 'rgba(148,163,184,.45)'};display:inline-block"></span>`).join('');
   return `<div class="row between" style="align-items:center"><b style="font-size:18px">Ativar na Info</b>${colecSwitchHtml(!!u.colecInfoOn)}</div>
@@ -2772,11 +2803,12 @@ function updateMenuParts() {
   if (sv) sv.innerHTML = menuSaveHtml(u);
   if (pb) pb.innerHTML = pixBox();
   if (em && !['emailinput', 'emailcode'].includes(document.activeElement?.id)) em.innerHTML = menuEmailHtml(u);
+  const ms = $('#menushop'); if (ms && S.tab === 'loja') ms.innerHTML = menuShopHtml(u);
   if (preview3d) preview3d.update(u);
 }
 function lojaHtml() {
   if (!S.me) return '<div class="card muted">Entre na sua conta para ver a loja.</div>';
-  return `<h2>🛍️ Loja Cósmica</h2><div class="card"><div id="menushop">${menuShopHtml(S.me)}</div></div>`;
+  return `<h2>🛍️ Loja Cósmica</h2><div id="preview3d" class="preview3d"></div><div class="card"><div id="menushop">${menuShopHtml(S.me)}</div></div>`;
 }
 let trashCache = [];
 // Busca na lixeira: digita a 1ª letra e mostra as contas que começam com ela;
@@ -2841,10 +2873,10 @@ function menuViewsHtml(u) {
 function menuSubHtml(u) {
   const backTo = ['recarga', 'denuncia'].includes(S.menuView) ? 'configuracao' : '';
   const back = `<button class="sec" data-a="menuview" data-v="${backTo}">← Voltar</button>`;
-  if (S.menuView === 'roupas') return `${back}<h2 class="mt">👕 Roupas</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'roupas')}</div></div>`;
-  if (S.menuView === 'itens') return `${back}<h2 class="mt">📦 Itens</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'itens')}</div></div>`;
+  if (S.menuView === 'roupas') return `${back}<h2 class="mt">👕 Roupas</h2><div id="preview3d" class="preview3d"></div><div class="card"><div id="menubag">${menuBagHtml(u, 'roupas')}</div></div>`;
+  if (S.menuView === 'itens') return `${back}<h2 class="mt">📦 Itens</h2><div id="preview3d" class="preview3d"></div><div class="card"><div id="menubag">${menuBagHtml(u, 'itens')}</div></div>`;
   if (S.menuView === 'colecoes') return `${back}<h2 class="mt">⭐ Coleções</h2><div id="menucolec" class="card">${colecaoHtml(u)}</div>`;
-  if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div><div class="card"><b>🛡️ Autoridade dos usuários</b><div class="muted" style="margin:4px 0 8px">Autoridade e progresso de cada um para a próxima — todo mundo sobe jogando e ganhando estrelas.</div><div id="authlist">${authListHtml()}</div></div>`;
+  if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div id="preview3d" class="preview3d"></div><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div><div class="card"><b>🛡️ Autoridade dos usuários</b><div class="muted" style="margin:4px 0 8px">Autoridade e progresso de cada um para a próxima — todo mundo sobe jogando e ganhando estrelas.</div><div id="authlist">${authListHtml()}</div></div>`;
   if (S.menuView === 'perfil') return `${back}<h2 class="mt">✏️ Editar Perfil</h2><div class="card" id="menuprofile">${menuProfileHtml(u)}</div>`;
   if (S.menuView === 'configuracao' || S.menuView === 'codigo') return `${back}<h2 class="mt">⚙️ Configuração</h2><div id="menusave" class="card">${menuSaveHtml(u)}${u.vipPermanent ? '<div class="umodal-warn mt">👑 Seu VIP é <b>infinito</b> (permanente, sem prazo).</div>' : ''}</div><div class="card"><b>🎟️ Resgatar código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional, da Caverna do Guardião ou um código VIP infinito para resgatar.</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: VIP-XXXXXXXX" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div><div class="card"><b>Mais configurações</b><button class="sec w" data-a="menuview" data-v="recarga" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>💳 Sistema de recarga</span><span>›</span></button><button class="sec w" data-a="menuview" data-v="denuncia" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>⚠️ Denúncia</span><span>›</span></button></div>`;
   if (S.menuView === 'recarga') return `${back}<h2 class="mt">💳 Sistema de recarga</h2><div class="card"><b>💎 Recarregar UniGemas</b> <span class="muted">R$ 1,00 = 1 UniGema (recarga mínima: 0,30 por R$ 0,50)</span><div class="grid3 mt">${[[0.3, 0.5], [1, 1], [2, 2], [3, 3], [5, 5], [10, 10], [20, 20]].map(([v, p]) => `<button class="sec" data-a="pixbuy" data-v="${v}">💎 ${String(v).replace('.', ',')} ${v === 1 ? 'UniGema' : 'UniGemas'}<br><span class="muted">${brl(p)}</span></button>`).join('')}</div><div id="pixbox">${pixBox()}</div></div>`;
@@ -3754,7 +3786,7 @@ const A = {
     const r = await api({ type: 'zshoot', id: targetId, arma: armaNow });
     S.busy = false; if (r.error) return toast(r.error);
     S.game = r.state;
-    drawGame(r.stale ? null : { id: targetId, dmg: ARMAS[armaNow]?.[0] || 1, lost: r.lost || 0 });
+    drawGame(r.stale ? null : { id: targetId, dmg: ARMAS[armaNow]?.[1] || 1, lost: r.lost || 0 });
     const m = [];
     if (r.lost) m.push(`🧟 ${r.lost} zumbi(s) chegou(aram) na base! -${r.lost} ❤️`);
     if (r.clear) m.push(`🌊 Onda ${r.clear} vencida! +${r.bonus} 🪙`);
@@ -3896,8 +3928,8 @@ const A = {
       toast(r.error || '🎄 Você sacudiu a árvore e ganhou:\n' + r.rewards.join('\n'));
     } finally { S.busy = false; }
   },
-  chest: async () => { const r = await api({ type: 'openchest' }); if (r.error) return toast(r.error); showChestReveal('🎁 Baú da hora', r); },
-  openbau: async (d) => { const r = await api({ type: 'openbau', kind: d.kind }); if (r.error) return toast(r.error); const nm = (BAUS_UI.find(([k]) => k === d.kind) || [])[2] || 'Baú do evento'; showChestReveal(`🎁 ${nm}`, r); },
+  chest: async () => { if (S.busy) return; S.busy = true; try { const r = await api({ type: 'openchest' }); if (r.error) return toast(r.error); showChestReveal('🎁 Baú da hora', r); } finally { S.busy = false; } },
+  openbau: async (d) => { if (S.busy) return; S.busy = true; try { const r = await api({ type: 'openbau', kind: d.kind }); if (r.error) return toast(r.error); const nm = (BAUS_UI.find(([k]) => k === d.kind) || [])[2] || 'Baú do evento'; showChestReveal(`🎁 ${nm}`, r); } finally { S.busy = false; } },
   openvipchest: async () => { if (S.busy) return; S.busy = true; try { const r = await api({ type: 'openvipchest' }); if (r.error) return toast(r.error); showChestReveal('👑 Baú VIP', r, 'vip'); } finally { S.busy = false; } },
   chestrevealclose: () => closeChestReveal(),
   tradeoffer: async () => {
@@ -4020,13 +4052,13 @@ const A = {
   tradeaccept: async (d) => { const r = await api({ type: 'tradeaccept', id: d.id }); toast(r.error || '🔁 Troca concluída!'); },
   tradedecline: async (d) => { const r = await api({ type: 'tradedecline', id: d.id }); toast(r.error || 'Troca recusada.'); },
   tradecancel: async (d) => { const r = await api({ type: 'tradecancel', id: d.id }); toast(r.error || 'Oferta cancelada.'); },
-  openfuracao: async () => { const r = await api({ type: 'openfuracao' }); if (r.error) return toast(r.error); showChestReveal('🌪️ Baú Furacão', r); },
-  colectrocar: async (d) => { const r = await api({ type: 'colectrocar', id: d.id, choice: d.choice || 'rubi' }); if (!r.error) S.colecRedeemOpen = false; toast(r.error || r.msg || '💎 Coleção trocada!'); },
+  openfuracao: async () => { if (S.busy) return; S.busy = true; try { const r = await api({ type: 'openfuracao' }); if (r.error) return toast(r.error); showChestReveal('🌪️ Baú Furacão', r); } finally { S.busy = false; } },
+  colectrocar: async (d) => { if (S.busy) return; S.busy = true; try { const r = await api({ type: 'colectrocar', id: d.id, choice: d.choice || 'rubi' }); if (!r.error) S.colecRedeemOpen = false; toast(r.error || r.msg || '💎 Coleção trocada!'); } finally { S.busy = false; } },
   colecioninfo: async () => { const r = await api({ type: 'colecioninfo' }); if (r.error) return toast(r.error); toast(r.colecInfoOn ? '🖼️ Coleção ativada na sua info!' : '🖼️ Coleção desativada da sua info.'); },
   colecredeem: () => { S.colecRedeemOpen = !S.colecRedeemOpen; const mc = $('#menucolec'); if (mc && S.me) mc.innerHTML = colecaoHtml(S.me); },
   colecminhainfo: () => { if (S.me) openUserProfile(S.me.name); },
   colecpieces: () => { document.getElementById('colecgrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
-  equip: async (d) => { const r = await api({ type: 'equip', id: d.id }); if (r.error) toast(r.error); },
+  equip: async (d) => { if (S.equipBusy) return; S.equipBusy = true; try { const r = await api({ type: 'equip', id: d.id }); if (r.error) toast(r.error); } finally { S.equipBusy = false; } },
   buycosmetic: async (d) => {
     const r = await api({ type: 'buycosmetic', kind: d.kind, id: d.id });
     toast(r.error || `✨ ${r.name} desbloqueado e equipado!`);
@@ -4077,6 +4109,12 @@ const A = {
     document.getElementById('photolb')?.remove();
     const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
     ov.innerHTML = `<img src="${photoSrc(d.n, d.i, 0)}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
+    ov.onclick = () => ov.remove(); document.body.appendChild(ov);
+  },
+  pvphotoview: (d) => {
+    document.getElementById('photolb')?.remove();
+    const ov = document.createElement('div'); ov.id = 'photolb'; ov.className = 'photo-ov';
+    ov.innerHTML = `<img src="/photo/${encodeURIComponent(d.id)}?key=${encodeURIComponent(S.key || '')}" style="max-width:100%;max-height:90vh;border-radius:12px">`;
     ov.onclick = () => ov.remove(); document.body.appendChild(ov);
   },
   profilephotosdel: async (d) => {
@@ -5119,7 +5157,7 @@ document.addEventListener('click', (e) => {
     } else if (act !== 'toggleaudio') {
       spatialAudio.playUi('click');
     }
-    A[act]?.(b.dataset);
+    Promise.resolve().then(() => A[act]?.(b.dataset)).catch((err) => { console.error(act, err); toast('Algo deu errado. Tente de novo.'); });
   }
 });
 document.addEventListener('keydown', (e) => {

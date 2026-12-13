@@ -127,6 +127,13 @@ const OUTFIT_COLORS = {
   roupa_carmesim: 0xbe123c,
   roupa_neon: 0x06b6d4,
   roupa_imperial: 0x7c3aed,
+  // Trajes de inverno (só caem no baú)
+  roupa_hoodie_festivo: 0x0d9488,
+  roupa_botas_inverno: 0x0e7490,
+  roupa_luvas_tricot: 0xf5f5f4,
+  roupa_capa_acolchoada: 0xb91c1c,
+  roupa_sueter_la: 0xe7e5e4,
+  roupa_cachecol_festivo: 0x166534,
   // Roupas dos baús do evento
   roupa_xadrez_vermelha: 0xdc2626,
   roupa_jaqueta_jeans: 0x2563eb,
@@ -942,7 +949,7 @@ function animateCharacter(anim, dt, elapsed, moving = false, phaseOffset = 0, em
   if (anim.aura) {
     const pulse = 1 + Math.sin(elapsed * 3.1) * 0.09;
     if (anim.aura.halo) {
-      anim.aura.halo.scale.set(0.58 * pulse, 1.65 * pulse, 0.58 * pulse);
+      anim.aura.halo.scale.set(pulse, 1.65 * pulse, pulse);
       anim.aura.halo.material.opacity = 0.075 + (Math.sin(elapsed * 3.1) + 1) * 0.025;
     }
     for (const r of anim.aura.rings) { r.mesh.rotation[r.axis] += dt * r.spd; r.mesh.scale.setScalar(pulse); }
@@ -1001,6 +1008,9 @@ export function buildCharacterMesh(member = {}, forGame = false) {
 
   let primaryColor = suitHex;
   let secondaryColor = 0x1e293b;
+  // Calça/Botas VIP vestem pernas/pés, não o tronco.
+  if (!traje && m.outfit === 'roupa_vip_calca_estelar') { primaryColor = theme.baseSuit; secondaryColor = suitHex; }
+  if (!traje && m.outfit === 'roupa_vip_botas_gravitacionais') { primaryColor = theme.baseSuit; }
   if (traje === 'coelho_estelar') { primaryColor = 0xf8fafc; secondaryColor = 0x18181b; }
   else if (traje === 'astronauta') { primaryColor = 0xe2e8f0; secondaryColor = 0x38bdf8; }
   else if (traje === 'cyber_ninja') { primaryColor = 0x0f172a; secondaryColor = 0x22d3ee; }
@@ -1054,7 +1064,10 @@ export function buildCharacterMesh(member = {}, forGame = false) {
 
     const shoe = new THREE.Mesh(
       new THREE.BoxGeometry(isFem ? 0.11 : 0.125, 0.085, 0.185),
-      traje === 'coelho_estelar' ? suitMat : secMat,
+      traje === 'coelho_estelar' ? suitMat
+        : (!traje && m.outfit === 'roupa_vip_botas_gravitacionais')
+          ? new THREE.MeshStandardMaterial({ color: suitHex, roughness: 0.35, metalness: 0.3, emissive: suitHex, emissiveIntensity: 0.25 })
+          : secMat,
     );
     shoe.position.set(0, -0.195, 0.032);
     shoe.castShadow = true;
@@ -2783,13 +2796,14 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const supOnly = !!m.sup && !(m.cargo || 0);
     const rankColor = supOnly ? '#facc15' : (CARGO_COLORS[m.cargo || 0] || '#94a3b8');
     const rankName = supOnly ? '⭐ Supervisor' : (CARGO_NAMES[m.cargo || 0] || 'Explorador');
-    const nmColor = m.nameColor || rankColor;
+    const nmColor = /^#[0-9a-fA-F]{3,8}$/.test(m.nameColor || '') ? m.nameColor : rankColor;
+    const nmSafe = String(m.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const isTyp = typingSet.has(m.name);
 
     ent.lbl.innerHTML =
       (isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
       `<span class="av3d-rank" style="color:${rankColor}">${rankName}</span>` +
-      `<span class="av3d-nm" style="color:${nmColor}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${m.name}</span>`;
+      `<span class="av3d-nm" style="color:${nmColor}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${nmSafe}</span>`;
   }
 
   function safeMesh(m) {
@@ -2910,7 +2924,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     ev.stopPropagation();
     joyPid = ev.pointerId;
     joy.classList.add('on');
-    joy.setPointerCapture?.(ev.pointerId);
+    try { joy.setPointerCapture?.(ev.pointerId); } catch {}
     updateJoyFromPointer(ev);
   };
   const onJoyMove = (ev) => {
@@ -3058,11 +3072,16 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     // empurrar para cima anda para a frente (em direção à câmera), e esquerda/direita também ficam certas.
     ix = -ix;
     iz = -iz;
+    // Relativo à câmera: girar a câmera gira junto a direção do analógico.
+    try {
+      const az = controls.getAzimuthalAngle();
+      if (az) { const c = Math.cos(az), sn = Math.sin(az); const rx = ix * c + iz * sn; iz = -ix * sn + iz * c; ix = rx; }
+    } catch {}
     if (Math.hypot(ix, iz) > 0.12) {
       const meEnt = myEnt || avatars.get(curMyName);
       if (meEnt) {
         const len = Math.hypot(ix, iz);
-        const speed = 2.6;
+        const speed = 2.6 * Math.min(1, len);
         let nx = meEnt.x + (ix / len) * speed * dt;
         let nz = meEnt.z + (iz / len) * speed * dt;
         const r = Math.hypot(nx, nz);

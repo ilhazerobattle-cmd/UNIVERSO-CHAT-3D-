@@ -1,7 +1,7 @@
 // Service worker simples: guarda o "esqueleto" do app e o 3D para abrir mesmo sem internet.
 // Nunca guarda API, eventos em tempo real nem áudios.
-const CACHE = 'universo-v69-bau-hora';
-const SHELL = ['/', '/style.css', '/app.js', '/avatar3d.js', '/petmodel3d.js', '/audio3d.js', '/novatoscene.js', '/aurorascene.js', '/offline.js', '/music.js', '/zombie3d.js', '/chest3d.js', '/bowling3d.js', '/cannon3d.js', '/fishing3d.js', '/cave3d.js', '/soccer3d.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'universo-v70-auditoria-bugs';
+const SHELL = ['/', '/style.css', '/app.js', '/avatar3d.js', '/petmodel3d.js', '/audio3d.js', '/novatoscene.js', '/aurorascene.js', '/namedplanetscene.js', '/offline.js', '/music.js', '/zombie3d.js', '/chest3d.js', '/bowling3d.js', '/cannon3d.js', '/fishing3d.js', '/cave3d.js', '/soccer3d.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 // Biblioteca 3D (three.js): guardada num cache próprio que NÃO é apagado nas atualizações,
 // para o 3D abrir mesmo sem internet depois da primeira visita online.
@@ -34,7 +34,7 @@ async function cacheVendorFile(path) {
 
 self.addEventListener('install', (e) => {
   e.waitUntil(Promise.all(VENDOR_FILES.map(cacheVendorFile)));
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((p) => c.add(p).catch(() => {})))));
   self.skipWaiting();
 });
 self.addEventListener('activate', (e) => {
@@ -43,7 +43,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return;
-  if (['/api', '/events', '/health', '/versao.json', '/universo-chat.zip'].includes(u.pathname) || u.pathname.startsWith('/voice/') || u.pathname === '/userphoto') return;
+  if (['/api', '/events', '/health', '/versao.json', '/universo-chat.zip'].includes(u.pathname) || u.pathname.startsWith('/voice/') || u.pathname.startsWith('/photo/') || u.pathname === '/userphoto' || u.pathname === '/postphoto' || u.pathname === '/verifyphoto') return;
   if (u.pathname.startsWith('/vendor/three/')) { e.respondWith(vendorFetch(r).catch(() => new Response('', { status: 504 }))); return; }
   // rede primeiro (sempre a versão nova); se falhar, usa o que está guardado
   e.respondWith(

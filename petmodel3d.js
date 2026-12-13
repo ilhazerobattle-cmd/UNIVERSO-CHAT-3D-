@@ -111,7 +111,7 @@ function quadruped(o) {
   root.userData.update = (t, dt = 0, walk = 0) => {
     root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
     const ph = root.userData.stride;
-    for (const L of legsArr) L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk;
+    for (const L of legsArr) L.rotation.z = Math.sin(ph + L.userData.phase) * 0.45 * walk;
     root.position.y = Math.abs(Math.sin(ph)) * 0.02 * walk; // quique de cada passada
     tail.rotation.y = Math.sin(t * 3.2 + ph * 0.5) * (0.35 + 0.25 * walk);
     torso.scale.y = 0.82 + Math.sin(t * 2.2) * 0.02;
@@ -245,7 +245,7 @@ function alien() {
     const L = leg(0.2, 0.03, skinMat, 0, 0.25, s * 0.07); L.userData.phase = s > 0 ? Math.PI : 0; root.add(L); legsA.push(L);
     const arm = leg(0.18, 0.025, skinMat, 0, 0.46, s * 0.15); arm.rotation.x = s * 0.2; root.add(arm);
   }
-  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsA.forEach((L) => { L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); head.rotation.z = Math.sin(t * 1.3) * 0.05; };
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsA.forEach((L) => { L.rotation.z = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); head.rotation.z = Math.sin(t * 1.3) * 0.05; };
   return root;
 }
 
@@ -270,7 +270,7 @@ function rex() {
   }
   const tail = new THREE.Group(); tail.position.set(-0.12, 0.36, 0); root.add(tail);
   tail.add(part(new THREE.CapsuleGeometry(0.05, 0.3, 6, 10), mat, -0.16, -0.02, 0).rotateZ(1.3));
-  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsR.forEach((L) => { L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); tail.rotation.y = Math.sin(t * 2.4) * 0.12; head.rotation.z = Math.sin(t * 1.1) * 0.03; };
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsR.forEach((L) => { L.rotation.z = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); tail.rotation.y = Math.sin(t * 2.4) * 0.12; head.rotation.z = Math.sin(t * 1.1) * 0.03; };
   return root;
 }
 
@@ -298,7 +298,7 @@ function plush() {
     root.add(ball(0.06, fur, 0.02, 0.12, s * 0.14 + 0, 1, 1, 0.9));
   }
   root.add(body);
-  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsP.forEach((L) => { L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); head.rotation.z = Math.sin(t * 1.6) * 0.06; body.scale.y = 1.05 + Math.sin(t * 2.4) * 0.02; };
+  root.userData.update = (t, dt = 0, walk = 0) => { root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk; const ph = root.userData.stride; legsP.forEach((L) => { L.rotation.z = Math.sin(ph + L.userData.phase) * 0.45 * walk; }); head.rotation.z = Math.sin(t * 1.6) * 0.06; body.scale.y = 1.05 + Math.sin(t * 2.4) * 0.02; };
   return root;
 }
 
@@ -409,7 +409,7 @@ function beast(o) {
   root.userData.update = (t, dt = 0, walk = 0) => {
     root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
     const ph = root.userData.stride;
-    for (const L of legs) L.rotation.x = Math.sin(ph + L.userData.phase) * 0.45 * walk;
+    for (const L of legs) L.rotation.z = Math.sin(ph + L.userData.phase) * 0.45 * walk;
     root.position.y = Math.abs(Math.sin(ph)) * 0.02 * walk;
     tail.rotation.y = Math.sin(t * 3.2 + ph * 0.5) * (0.3 + 0.2 * walk);
     head.rotation.z = Math.sin(t * 1.2) * 0.04;

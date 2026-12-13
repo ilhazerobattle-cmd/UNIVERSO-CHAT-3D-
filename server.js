@@ -134,12 +134,23 @@ const applyCloud = (cloud) => {
       if (cloudAcc.progressStars != null || localAcc.progressStars != null) winner.progressStars = ps;
     }
   }
-  for (const u of Object.values(db.users)) normalizeOwnerAuthority(u);
+  for (const u of Object.values(db.users)) { try { normalizeUser(u); } catch { normalizeOwnerAuthority(u); } }
   db.deletedUsers = { ...(cloud.deletedUsers || {}) };
   for (const [key, localRec] of Object.entries(localDeleted)) {
     const cloudRec = db.deletedUsers[key];
     if (!cloudRec || (Number(localRec?.deletedAt) || 0) > (Number(cloudRec?.deletedAt) || 0)) db.deletedUsers[key] = localRec;
   }
+  // Conta ativa não fica também na lixeira (restaurada não ressuscita apagada).
+  for (const key of Object.keys(db.deletedUsers)) if (db.users[key]) delete db.deletedUsers[key];
+  // Coleções que o backup antigo pode não ter.
+  db.orders = Array.isArray(db.orders) ? db.orders : [];
+  db.guilds = (db.guilds && typeof db.guilds === 'object') ? db.guilds : {};
+  db.giftCodes = (db.giftCodes && typeof db.giftCodes === 'object') ? db.giftCodes : {};
+  db.caveRedeemCodes = (db.caveRedeemCodes && typeof db.caveRedeemCodes === 'object') ? db.caveRedeemCodes : {};
+  db.vipCodes = (db.vipCodes && typeof db.vipCodes === 'object') ? db.vipCodes : {};
+  db.reports = Array.isArray(db.reports) ? db.reports : [];
+  db.topics = Array.isArray(db.topics) ? db.topics : [];
+  db.planets = Array.isArray(db.planets) ? db.planets : [];
 };
 let ghRestoreTimer = null;
 let ghStartup = null; // resultado da leitura inicial, aplicado logo depois que o banco termina de montar
@@ -232,7 +243,7 @@ const DELETED_KEEP_MS = 30 * 86400000; // 30 dias
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function genLoginCode() {
-  const used = new Set(Object.values(db.users || {}).map((x) => x?.code).filter(Boolean));
+  const used = new Set([...Object.values(db.users || {}), ...Object.values(db.deletedUsers || {})].map((x) => x?.code || x?.snap?.code).filter(Boolean));
   for (;;) {
     const b = crypto.randomBytes(8); let c = '';
     for (let i = 0; i < 8; i++) c += CODE_CHARS[b[i] % CODE_CHARS.length];
@@ -242,8 +253,8 @@ function genLoginCode() {
 const fmtCode = (c) => (c ? `${c.slice(0, 4)}-${c.slice(4)}` : '');
 const userByCode = (c) => { const n = normCode(c); return n.length === 8 ? Object.values(db.users).find((x) => x.code === n) : null; };
 
-for (const u of Object.values(db.users || {})) {
-  if (!u || typeof u !== 'object') continue;
+function normalizeUser(u) {
+  if (!u || typeof u !== 'object') return;
   if (!u.code || !/^[A-Z2-9]{8}$/.test(u.code)) u.code = genLoginCode();
   if (!Array.isArray(u.gallery)) u.gallery = [];
   u.favPlanets = Array.isArray(u.favPlanets) ? u.favPlanets.filter((x) => typeof x === 'string').slice(0, 30) : [];
@@ -303,6 +314,7 @@ for (const u of Object.values(db.users || {})) {
   u.createdAt ||= Date.now();
   u.savedAt ||= Date.now();
 }
+for (const u of Object.values(db.users || {})) normalizeUser(u);
 
 // ---------- divulgação do Discord ----------
 const DISCORD_RE = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]{2,32}$/i;
@@ -434,6 +446,7 @@ const deletedListView = () => Object.entries(db.deletedUsers || {}).map(([key, r
 })).sort((a, b) => b.deletedAt - a.deletedAt);
 function cleanupDeletedReferences(key) {
   // Desconecta (igual ao banir) e limpa referências para nada ficar apontando para uma conta que não existe.
+  releaseDriving(key);
   const to = online.get(key);
   if (to) { const oldRoom = to.room; try { to.res.end(); } catch {} online.delete(key); if (oldRoom) pushRoom(oldRoom); pushPlanets(); }
   for (const p of db.planets) {
@@ -454,6 +467,12 @@ function cleanupDeletedReferences(key) {
     if (!other || other.key === key) continue;
     other.friends = (other.friends || []).filter((x) => x !== key);
     other.friendReqs = (other.friendReqs || []).filter((x) => x !== key);
+    if (other.family) {
+      if (other.family.spouse === key) other.family.spouse = null;
+      other.family.parents = (other.family.parents || []).filter((x) => x !== key);
+      other.family.children = (other.family.children || []).filter((x) => x !== key);
+    }
+    other.famReqs = (other.famReqs || []).filter((x) => (x?.from || x) !== key);
   }
   for (const [id, t] of Object.entries(tradesStore())) if (t?.from === key || t?.to === key) delete tradesStore()[id];
   for (const [code, gc] of Object.entries(db.giftCodes || {})) if (gc?.key === key) delete db.giftCodes[code];
@@ -485,6 +504,7 @@ function restoreDeletedAccount(key) {
   const user = JSON.parse(JSON.stringify(rec));
   delete user.deletedAt; delete user.deletedBy; delete user.reason; delete user.expiresAt;
   user.name = name; user.savedAt = Date.now();
+  try { normalizeUser(user); } catch {}
   if (user.guildId && (!db.guilds[user.guildId] || !(db.guilds[user.guildId].members || []).includes(key))) user.guildId = null;
   db.users[key] = user;
   delete db.deletedUsers[key];
@@ -658,7 +678,7 @@ const GHOST_PLANS = { 1: { hours: 1, price: 0.9 }, 24: { hours: 24, price: 9 } }
 const GHOST_MAX_MS = 48 * 3600 * 1000;
 const ghostOn = (x) => (x?.ghostUntil || 0) > Date.now();
 // Fica escondido de quem tem cargo igual ou menor; autoridade maior ainda enxerga.
-const hiddenFrom = (x, viewer) => ghostOn(x) && !!viewer && x.key !== viewer.key && (viewer.cargo || 0) <= (x.cargo || 0);
+const hiddenFrom = (x, viewer) => ghostOn(x) && !!viewer && x.key !== viewer.key && permCargo(viewer.cargo) < R.DEV && permCargo(viewer.cargo) <= permCargo(x.cargo);
 // ---------- Guilda oficial "Moderadores" (líder: o Dono) ----------
 // Idempotente: cria a guilda se não existir e garante que o Dono (DEV_NAME) seja o líder.
 // Roda ao o Dono ativar /dev e a cada minuto (cobre o caso de o backup do GitHub chegar depois do boot).
@@ -992,7 +1012,7 @@ function moveDriven(k, o) {
 }
 const pushMe = (k) => { const u = db.users[k]; if (u) sendTo(k, 'me', me(u)); };
 const PLANET_CAP = 50;
-const roomCount = (n) => [...online.values()].filter((o) => o.room === n).length;
+const roomCount = (n) => [...online].filter(([k, o]) => o.room === n && !ghostOn(db.users[k])).length;
 // Donos fictícios das prisões e dos planetas Novato: só aparecem na lista (não têm poderes). Para trocar o avatar, coloque o arquivo na pasta do projeto.
 const PRISON_OWNERS = {
   'Prisão 1': { name: 'Batata Cósmica', avatar: '/batata-cosmica.png' },
@@ -1033,19 +1053,18 @@ const say = (room, from, text, sys, extra = {}) => {
   }
   for (const o of online.values()) if (o.room === room) send(o.res, 'chat', msg);
 };
-const typingUsers = (room) => {
+const typingUsers = (room, viewer) => {
   const now = Date.now(), out = [];
-  for (const [k, o] of online) if (o.room === room && (o.typingUntil || 0) > now && db.users[k]) out.push(db.users[k].name);
+  for (const [k, o] of online) if (o.room === room && (o.typingUntil || 0) > now && db.users[k] && !hiddenFrom(db.users[k], viewer)) out.push(db.users[k].name);
   return out;
 };
 const pushTyping = (room) => {
   if (!room) return;
-  const users = typingUsers(room);
-  for (const o of online.values()) if (o.room === room) send(o.res, 'typing', { room, users });
+  for (const [k, o] of online) if (o.room === room) send(o.res, 'typing', { room, users: typingUsers(room, db.users[k]) });
 };
-const pushMove = (room, name, pos) => {
+const pushMove = (room, name, pos, mover) => {
   if (!room) return;
-  for (const o of online.values()) if (o.room === room) send(o.res, 'move', { room, name, x: pos.x, z: pos.z, ry: pos.ry });
+  for (const [k, o] of online) if (o.room === room && !(mover && hiddenFrom(mover, db.users[k]))) send(o.res, 'move', { room, name, x: pos.x, z: pos.z, ry: pos.ry });
 };
 const addMail = (u, txt, extra = {}) => { u.mail.push({ txt, ts: Date.now(), ...extra }); trimMail(u); };
 
@@ -1935,7 +1954,8 @@ function grantRankingPrizeReward(u) {
 }
 
 function openChestRewardAura(u, details) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id));
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !ownsCosmeticId(u, id));
+  if (!keys.length) { grant(u, 'coins', 60); rewardDetail(details, 'cosmos', 'cosmos', '60 Cosmos (já tem todas as auras do baú)', '🪙', '#f59e0b', ''); return '🪙 +60 Cosmos (já tem todas as auras do baú)'; }
   const id = pick(keys);
   return grantCosmeticReward(u, 'aura', id, details, '');
 }
@@ -2206,8 +2226,9 @@ function command(k, u, text) {
       saveNow(); pushMe(k); pushRoom(online.get(k)?.room);
       return reply(`👑 Você voltou a ser Dono! Sua autoridade estava guardada (conquistada: ${CARGOS[u.earnedCargo || 0]}).`);
     }
-    if ((fails.get(k) || 0) >= 5) return reply('Bloqueado por muitas tentativas.');
-    if (!isValidOwnerPass(a[0])) { fails.set(k, (fails.get(k) || 0) + 1); return reply('Senha incorreta.'); }
+    const f = fails.get(k);
+    if (f && f.n >= 5 && f.until > Date.now()) return reply('Bloqueado por muitas tentativas. Tente de novo em alguns minutos.');
+    if (!isValidOwnerPass(a[0])) { const n = (f && f.until > Date.now() ? f.n : 0) + 1; fails.set(k, { n, until: Date.now() + 15 * 60000 }); return reply('Senha incorreta.'); }
     fails.delete(k);
     const taken = Object.values(db.users).find((x) => norm(x.name) === norm(DEV_NAME) && x !== u);
     if (!taken) u.name = DEV_NAME;
@@ -2225,7 +2246,7 @@ function command(k, u, text) {
   if (c === 'online') {
     const byRoom = new Map(); let total = 0;
     for (const [key, o] of online) {
-      const x = db.users[key]; if (!x) continue;
+      const x = db.users[key]; if (!x || hiddenFrom(x, u)) continue;
       total++;
       const room = o.room || 'sem planeta';
       if (!byRoom.has(room)) byRoom.set(room, []);
@@ -2392,7 +2413,7 @@ function command(k, u, text) {
   }
   if (c === 'autoridade') {
     if (!need(R.SOB)) return; const t = target(); if (!t) return;
-    const n = CARGOS.findIndex((x) => norm(x) === norm(a[1]));
+    const n = CARGOS.findIndex((x) => norm(x) === norm(a.slice(1).join(' ')));
     if (n < 0 || n >= r || t.cargo >= r) return reply('Cargo inválido ou acima da sua autoridade.');
     guardOwnerAuthority(t);
     t.cargo = n; t.earnedCargo = n; t.progress = 0; // manual: progresso recomeça
@@ -2438,7 +2459,7 @@ function command(k, u, text) {
   }
   if (c === 'promover') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
-    const raw = a[1] || '';
+    const raw = a.slice(1).join(' ') || '';
     const n = /^\d+$/.test(raw) ? parseInt(raw) : CARGOS.findIndex((x) => norm(x) === norm(raw));
     if (n < 0 || n > MAX_CARGO || n === R.DEV) return reply('Cargo inválido. Use 0..10 (exceto 6, que é só o Dono) ou o nome: Viajante, Sentinela, Comandante, Arconte, Celestial, Arquiteto, Branca, Preta, Azul Escuro, Laranja Escura.');
     guardOwnerAuthority(t); // promover/rebaixar o Dono não apaga a autoridade guardada
@@ -2461,9 +2482,10 @@ function command(k, u, text) {
   }
   if (c === 'banir') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
-    if (t === u || t.cargo === R.DEV) return reply('Não é possível banir o Dono.');
+    if (t === u || isOwnerAccount(t)) return reply('Não é possível banir o Dono.');
     const reason = a.slice(1).join(' ').trim().slice(0, 140) || 'Violação das regras';
     t.banned = { reason, by: u.name, at: Date.now() };
+    releaseDriving(t.key);
     const to = online.get(t.key);
     if (to?.room) say(to.room, null, `⛔ ${t.name} foi banido por ${u.name}: ${reason}`, true);
     sendTo(t.key, 'staffalert', { msg: `⛔ Sua conta foi banida: ${reason}` });
@@ -2551,7 +2573,7 @@ function command(k, u, text) {
     if (!need(R.DEV)) return;
     if (!a[0]) return reply('Uso: /codigo <nome da conta> [#pedido | nome de quem vai receber]');
     const t = target(); if (!t) return;
-    if (!t.code) t.code = genLoginCode();
+    if (!t.code) { t.code = genLoginCode(); saveNow(); }
     const shown = fmtCode(t.code);
     let dest = null, rq = null;
     if (a[1]) {
@@ -2588,7 +2610,7 @@ function command(k, u, text) {
   }
   if (c === 'apagarconta') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
-    if (t === u || t.cargo === R.DEV) return reply('Não é possível apagar a conta do Dono.');
+    if (t === u || isOwnerAccount(t)) return reply('Não é possível apagar a conta do Dono.');
     moveAccountToTrash(t, 'owner', a.slice(1).join(' ').trim().slice(0, 140) || 'apagada pelo Dono');
     saveNow();
     return reply(`🗑️ Conta ${t.name} apagada (lixeira, 30 dias). Para restaurar: /restaurar ${t.name}`);
@@ -2603,7 +2625,7 @@ function command(k, u, text) {
   }
   if (c === 'gerarcodigo') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
-    const coins = Math.max(0, parseInt(a[1]) || 0), uc = Math.max(0, parseInt(a[2]) || 0), chests = Math.max(0, parseInt(a[3]) || 0);
+    const coins = Math.min(100000, Math.max(0, parseInt(a[1]) || 0)), uc = Math.min(1000, Math.max(0, parseInt(a[2]) || 0)), chests = Math.min(100, Math.max(0, parseInt(a[3]) || 0));
     if (!coins && !uc && !chests) return reply('Uso: /gerarcodigo nome [cosmos] [ug] [baus]');
     let code; do { code = 'GIFT-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.giftCodes[code] || db.caveRedeemCodes?.[code]);
     db.giftCodes[code] = { key: t.key, coins, uc, chests, used: false, createdAt: Date.now() };
@@ -2622,8 +2644,8 @@ function command(k, u, text) {
     return reply(`👑 Código VIP infinito enviado para o correio de ${t.name}. Ele resgata em Menu → Configuração.`);
   }
   if (c === 'darmoedas') {
-    if (!need(R.DEV)) return; const t = target(); const n = parseInt(a[1]); if (!t || !n) return reply('Uso: /darmoedas nome valor');
-    t.coins += n; save(); pushMe(t.key); return reply(`${n} Cosmos para ${t.name}.`);
+    if (!need(R.DEV)) return; const t = target(); const n = Math.max(-100000, Math.min(100000, parseInt(a[1]) || 0)); if (!t || !n) return reply('Uso: /darmoedas nome valor');
+    t.coins = Math.max(0, (t.coins || 0) + n); save(); pushMe(t.key); return reply(`${n} Cosmos para ${t.name} (saldo: ${t.coins}).`);
   }
   if (c === 'pixchave') {
     if (!need(R.DEV)) return; const k2 = (a[0] || '').trim();
@@ -2797,9 +2819,15 @@ const MAX_VOICE_MAIL = 5;
 const lastMail = new Map();
 const rmVoice = (v) => { if (v?.file) fs.unlink(path.join(VDIR, v.file), () => {}); };
 function trimMail(u) {
-  const cut = u.mail.length > 150 ? u.mail.slice(0, u.mail.length - 150) : [];
-  for (const m of cut) rmVoice(m.voice);
-  u.mail = u.mail.slice(-150);
+  if (u.mail.length > 150) {
+    const protegida = (m) => !m.from && !m.mine && /código|VIP-|presente|vendeu|equipe|Dono/i.test(m.txt || '');
+    let excesso = u.mail.length - 150;
+    u.mail = u.mail.filter((m) => {
+      if (excesso > 0 && !protegida(m)) { excesso--; rmVoice(m.voice); return false; }
+      return true;
+    });
+    if (u.mail.length > 200) { const cut = u.mail.slice(0, u.mail.length - 200); for (const m of cut) rmVoice(m.voice); u.mail = u.mail.slice(-200); }
+  }
   const vs = u.mail.filter((m) => m.voice);
   for (const m of vs.slice(0, Math.max(0, vs.length - MAX_VOICE_MAIL))) { rmVoice(m.voice); m.voice = null; m.txt = (m.txt ? m.txt + ' ' : '') + '(áudio expirado)'; }
 }
@@ -2807,7 +2835,7 @@ function trimMail(u) {
 const lastChat = new Map();
 const lastFeedback = new Map();
 // Ações de jogo que dão progresso de autoridade (ao jogar, não só com estrelas).
-const PLAY_ACTIONS = new Set(['bowl', 'zshoot', 'fire', 'fishcast', 'fishcatch', 'escape', 'soccerKick', 'caveStart', 'caveAction']);
+const PLAY_ACTIONS = new Set(['bowl', 'zshoot', 'fire', 'fishcatch', 'escape', 'soccerKick', 'caveAction']);
 const lastPlayPoint = new Map();
 function handle(d) {
   const res = handleAction(d);
@@ -2843,6 +2871,8 @@ function handleAction(d) {
   if (u.banned) return { error: 'Conta banida.', reset: true };
   if (d.type === 'ping') return { ok: true };
   const o = online.get(k); if (!o) return { error: 'Sem conexão. Reconectando…' };
+  const gameRoomOk = (t) => { const p = db.planets.find((x) => x.n === o.room); return !u.prison && p?.t === t; };
+  const muted = () => (u.mutedUntil || 0) > Date.now();
   u.lastSeen = Date.now();
 
   switch (d.type) {
@@ -2885,7 +2915,7 @@ function handleAction(d) {
     case 'deleteaccount': {
       // Apagar a própria conta: exige confirmação + código da conta (ou senha antiga).
       // A conta do Dono não pode ser apagada por aqui.
-      if ((u.cargo || 0) >= R.DEV) return { error: 'A conta do Dono não pode ser apagada por aqui.' };
+      if (isOwnerAccount(u)) return { error: 'A conta do Dono não pode ser apagada por aqui.' };
       if (d.confirm !== true && d.confirm !== 'true') return { error: 'Confirme a exclusão.' };
       if (!rateOk('delacc:' + k, 3, 3600000)) return { error: 'Muitas tentativas. Tente de novo mais tarde.' };
       const codeOk = d.code && u.code && normCode(d.code) === u.code;
@@ -2927,7 +2957,7 @@ function handleAction(d) {
       if (permCargo(u.cargo) < R.DEV) return { error: 'Somente o Dono pode apagar contas.' };
       const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.name || ''));
       if (!t) return { error: 'Conta não encontrada (veja a lixeira se ela já foi apagada).' };
-      if (t === u || (t.cargo || 0) >= R.DEV) return { error: 'Não é possível apagar a conta do Dono.' };
+      if (t === u || isOwnerAccount(t)) return { error: 'Não é possível apagar a conta do Dono.' };
       moveAccountToTrash(t, 'owner', 'apagada pelo Dono');
       saveNow();
       console.log(`[conta] Dono apagou a conta ${t.name} (lixeira, 30 dias)`);
@@ -2942,7 +2972,7 @@ function handleAction(d) {
         if (found) return { error: `Essa conta está apagada. Restaure primeiro na lixeira (Central do Dono ou /restaurar ${found.rec.name}).` };
         return { error: 'Conta não encontrada.' };
       }
-      if (!t.code) t.code = genLoginCode();
+      if (!t.code) { t.code = genLoginCode(); saveNow(); }
       return { ok: true, name: t.name, code: fmtCode(t.code) };
     }
     case 'ghoston': {
@@ -2950,6 +2980,8 @@ function handleAction(d) {
       const plan = GHOST_PLANS[Number(d.hours)];
       if (!plan) return { error: 'Plano inválido.' };
       const free = permCargo(u.cargo) >= R.DEV;
+      const teto = Date.now() + GHOST_MAX_MS;
+      if (Math.max(Date.now(), u.ghostUntil || 0) >= teto) return { error: 'Você já está no tempo máximo de invisível (48h).' };
       if (!free) {
         if (Math.round((u.uc || 0) * 100) < Math.round(plan.price * 100)) return { error: `UniGemas insuficientes (R$ ${plan.price.toFixed(2).replace('.', ',')}). Recarregue em Menu → Configuração → Sistema de recarga.` };
         u.uc = Math.round(((u.uc || 0) - plan.price) * 100) / 100;
@@ -2980,7 +3012,7 @@ function handleAction(d) {
     case 'photodel': {
       let t = u;
       if (d.name && norm(d.name) !== norm(u.name)) {
-        if (u.cargo < R.MOD) return { error: 'Sem permissão.' };
+        if (permCargo(u.cargo) < R.MOD) return { error: 'Sem permissão.' };
         t = Object.values(db.users).find((x) => norm(x.name) === norm(d.name));
         if (!t || t.cargo >= u.cargo) return { error: 'Sem permissão.' };
       }
@@ -3058,12 +3090,20 @@ function handleAction(d) {
       if (planet.owner === targetKey) return { error: 'Não dá para aplicar isso no dono do planeta.' };
       const tIsSup = (planet.supervisors || []).includes(targetKey);
       if (action === 'star') {
+        const hoje = new Date().toISOString().slice(0, 10);
+        planet.starDay ||= {};
+        if (planet.starDay[targetKey] === hoje) return { error: 'Você já deu uma estrela para esse jogador hoje neste planeta. Amanhã pode de novo.' };
+        planet.starDay[targetKey] = hoje;
         target.stars = Math.min(999999, (Number(target.stars) || 0) + 1);
+        creditStarProgress(target);
         grantRankingPrizeReward(target);
         save(); pushMe(targetKey); pushRoom(planet.n);
         return { ok: true, msg: `⭐ Uma estrela foi adicionada para ${target.name}.` };
       }
       if (action === 'unstar') {
+        const hoje = new Date().toISOString().slice(0, 10);
+        if (planet.starDay?.[targetKey] !== hoje) return { error: 'Só dá para retirar a estrela que você deu hoje neste planeta.' };
+        delete planet.starDay[targetKey];
         target.stars = Math.max(0, (Number(target.stars) || 0) - 1);
         save(); pushMe(targetKey); pushRoom(planet.n);
         return { ok: true, msg: `⭐ Uma estrela foi retirada de ${target.name}.` };
@@ -3093,7 +3133,7 @@ function handleAction(d) {
         if (!dest) return { error: 'Não há outro planeta para enviar.' };
         planet.kicks ||= {}; const km = d.minutes === undefined ? 5 : Math.round(Number(d.minutes)); planet.kicks[targetKey] = Date.now() + Math.max(1, Math.min(MAX_PUNISH_MIN, Number.isFinite(km) ? km : 5)) * 60000;
         say(planet.n, null, `🚪 ${target.name} foi expulso do planeta por ${u.name}.`, true);
-        addMail(target, `🚪 Você foi expulso do planeta ${planet.n} por ${u.name}. Não dá para voltar por 5 minutos.`);
+        addMail(target, `🚪 Você foi expulso do planeta ${planet.n} por ${u.name}. Não dá para voltar por ${Math.max(1, Math.min(MAX_PUNISH_MIN, Number.isFinite(km) ? km : 5))} minuto(s).`);
         save(); pushMe(targetKey); moveTo(targetKey, dest.n);
         return { ok: true, msg: `${target.name} foi expulso do planeta.` };
       }
@@ -3101,13 +3141,15 @@ function handleAction(d) {
         const pm = d.minutes === undefined ? 30 : Math.round(Number(d.minutes));
         const mins = Number.isFinite(pm) ? Math.max(0, Math.min(MAX_PUNISH_MIN, pm)) : 30;
         target.prisonReturnRoom = targetOnline.room;
-        target.prison = { by: u.name, byCargo: u.cargo || 0, reason: `${isOwner ? 'Dono' : 'Supervisor'} do planeta ${planet.n}`, ts: Date.now(), planet: planet.n, until: mins > 0 ? Date.now() + mins * 60000 : null };
+        target.prison = { by: u.name, byCargo: permCargo(u.cargo), reason: `${isOwner ? 'Dono' : 'Supervisor'} do planeta ${planet.n}`, ts: Date.now(), planet: planet.n, until: mins > 0 ? Date.now() + mins * 60000 : null };
         const oldRoom = targetOnline.room;
-        targetOnline.room = 'Prisão 1'; targetOnline.pos = null;
+        const prisao = db.planets.find((p) => p.t === 'prison');
+        targetOnline.room = prisao ? prisao.n : oldRoom; targetOnline.pos = null;
+        if (prisao) send(targetOnline.res, 'moved', { room: prisao.n });
         const how = mins > 0 ? `por ${fmtDur(mins)}` : 'até ser solto';
         say(oldRoom, null, `🔒 ${target.name} foi preso ${how} por ${u.name}.`, true);
         save(); pushRoom(oldRoom); pushRoom(targetOnline.room); pushPlanets(); pushMe(targetKey);
-        return { ok: true, msg: `${target.name} foi enviado à Prisão 1 ${how}.` };
+        return { ok: true, msg: `${target.name} foi enviado à prisão ${how}.` };
       }
       return { error: 'Ação inválida.' };
     }
@@ -3130,7 +3172,7 @@ function handleAction(d) {
       if (old !== p.n) { o.typingUntil = 0; o.pos = null; o.action = null; }
       o.room = p.n; pushRoom(old); pushRoom(p.n); pushPlanets();
       if (wasTyping && old && old !== p.n) pushTyping(old);
-      return { ok: true, planet: { n: p.n, t: p.t, decor: p.decor || [] }, game: gameState(o, u, p.t), members: members(p.n, u), typing: typingUsers(p.n) };
+      return { ok: true, planet: { n: p.n, t: p.t, decor: p.decor || [] }, game: gameState(o, u, p.t), members: members(p.n, u), typing: typingUsers(p.n, u) };
     }
     case 'typing': {
       if (!o.room) return { ok: true };
@@ -3184,11 +3226,11 @@ function handleAction(d) {
       const p = db.planets.find((x) => x.n === o.room);
       const it = (p?.decor || []).find((x) => x.id === String(d.id || ''));
       if (!it) return { error: 'Item não encontrado.' };
-      if (!(it.by === k || p.owner === k || u.cargo >= R.MOD)) return { error: 'Só quem colocou, o dono do planeta ou a moderação pode remover.' };
+      if (!(it.by === k || p.owner === k || permCargo(u.cargo) >= R.MOD)) return { error: 'Só quem colocou, o dono do planeta ou a moderação pode remover.' };
       if (it.driver) { const dr = db.users[it.driver]; if (dr && dr.driving === it.id) dr.driving = null; }
       p.decor = p.decor.filter((x) => x !== it);
-      const ow = db.users[it.by];
-      if (ow) { ow.decorInv ||= {}; ow.decorInv[it.kind] = (ow.decorInv[it.kind] || 0) + 1; pushMe(ow.key); }
+      const ow = db.users[it.by] || u;
+      ow.decorInv ||= {}; ow.decorInv[it.kind] = (ow.decorInv[it.kind] || 0) + 1; pushMe(ow.key);
       save(); pushDecor(o.room);
       return { ok: true };
     }
@@ -3215,7 +3257,7 @@ function handleAction(d) {
       o.pos = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, ry: Math.round(ry * 100) / 100 };
       if (o.action) o.action = null;
       if (u.driving) moveDriven(k, o);
-      pushMove(o.room, u.name, o.pos);
+      pushMove(o.room, u.name, o.pos, u);
       return { ok: true };
     }
     case 'emote': {
@@ -3251,6 +3293,7 @@ function handleAction(d) {
       return { ok: true };
     }
     case 'sendmail': {
+      if (muted()) return { error: '🔇 Você está silenciado pela equipe e não pode enviar mensagens agora.' };
       if (Date.now() - (lastMail.get(k) || 0) < 3000) return { error: 'Devagar! Espere uns segundos.' };
       const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.to));
       if (!t) return { error: 'Jogador não encontrado. Confira o nome.' };
@@ -3337,8 +3380,10 @@ function handleAction(d) {
         if (u.chests > 0) u.chests--;
         else if ((u.inv.chave || 0) > 0) u.inv.chave--;
         else return { error: `🎁 O baú da hora só abre de novo em ${Math.ceil(wait / 60000)} min. (Com um baú ou chave dá para abrir antes.)` };
+        // Abertura paga não reinicia a hora do grátis.
+      } else {
+        u.chestAt = Date.now();
       }
-      u.chestAt = Date.now();
       const rewardItems = [];
       const out = openChest(u, rewardItems); save(); pushMe(k); return { ok: true, rewards: out, rewardItems };
     }
@@ -3416,7 +3461,7 @@ function handleAction(d) {
       let wait = (u.vipChestAt || 0) + BAU_VIP_COOLDOWN_MS - Date.now();
       if (wait > BAU_VIP_COOLDOWN_MS) wait = 0; // vipChestAt no futuro (relógio/dado torto): não trava para sempre
       if (wait > 0) {
-        const h = Math.floor(wait / 3600000), m = Math.ceil((wait % 3600000) / 60000);
+        const totalMin = Math.ceil(wait / 60000), h = Math.floor(totalMin / 60), m = totalMin % 60;
         return { error: `👑 O Baú VIP só abre de novo em ${h ? `${h}h ` : ''}${m} min.` };
       }
       u.vipChestAt = Date.now();
@@ -3435,11 +3480,12 @@ function handleAction(d) {
       if (t.key === k) return { error: 'Você não pode trocar com você mesmo.' };
       if (!((u.colec?.[COL_ID] || {})[give] >= 1)) return { error: 'Você não tem a peça que quer oferecer.' };
       if (!((t.colec?.[COL_ID] || {})[want] >= 1)) return { error: `${t.name} não tem ${itWant[3]}.` };
+      for (const [tid, tx] of Object.entries(tradesStore())) if (tx.expiresAt && tx.expiresAt < Date.now()) delete tradesStore()[tid];
       const abertas = Object.values(tradesStore()).filter((x) => x.from === k);
       if (abertas.length >= TRADE_MAX_OPEN) return { error: `Você já tem ${TRADE_MAX_OPEN} ofertas abertas.` };
       if (abertas.some((x) => x.to === t.key && x.give === give && x.want === want)) return { error: 'Você já fez essa oferta.' };
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      tradesStore()[id] = { id, cid: COL_ID, from: k, to: t.key, give, want, ts: Date.now() };
+      tradesStore()[id] = { id, cid: COL_ID, from: k, to: t.key, give, want, ts: Date.now(), expiresAt: Date.now() + 7 * 24 * 3600 * 1000 };
       addMail(t, `🔁 ${u.name} quer trocar ${itGive[2]} ${itGive[3]} pela sua ${itWant[2]} ${itWant[3]}. Veja em Menu → Trocas de peças.`);
       save(); pushMe(k); pushMe(t.key); return { ok: true, to: t.name };
     }
@@ -3451,7 +3497,7 @@ function handleAction(d) {
       u.colec ||= {}; from.colec ||= {};
       const ub = (u.colec[t.cid] ||= {}), fb = (from.colec[t.cid] ||= {});
       if (!(fb[t.give] >= 1)) { delete tradesStore()[t.id]; save(); pushMe(k); pushMe(from.key); return { error: `${from.name} não tem mais a peça oferecida.` }; }
-      if (!(ub[t.want] >= 1)) return { error: 'Você não tem a peça pedida.' };
+      if (!(ub[t.want] >= 1)) { delete tradesStore()[t.id]; save(); pushMe(k); pushMe(from.key); return { error: 'Você não tem mais a peça pedida. A oferta foi encerrada.' }; }
       fb[t.give]--; if (fb[t.give] <= 0) delete fb[t.give];
       fb[t.want] = (fb[t.want] || 0) + 1;
       ub[t.want]--; if (ub[t.want] <= 0) delete ub[t.want];
@@ -3493,6 +3539,8 @@ function handleAction(d) {
       if (refs.length > GIFT_MAX_ITEMS) return { error: `Você pode enviar até ${GIFT_MAX_ITEMS} itens de uma vez.` };
       const resolved = refs.map((ref) => resolveSelectableItem(u, ref));
       if (resolved.some((x) => !x)) return { error: 'Um dos itens selecionados não está mais na sua mochila. Nenhum presente foi enviado.' };
+      const jaTem = resolved.find((sel) => sel.kind === 'item' && (t.items || []).some((x) => x.id === sel.id));
+      if (jaTem) return { error: `${t.name} já tem ${jaTem.label}. Tire esse item da seleção. Nenhum presente foi enviado.` };
 
       const labels = [];
       const desequipada = [];
@@ -3630,6 +3678,7 @@ function handleAction(d) {
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
+      if (UG_SHOP[kind]?.[id]) return { error: 'Esse item é exclusivo da Loja de UniGemas.' };
       if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
       if (kind === 'char') {
         u.unlockedChars ||= ['piloto', 'estrela'];
@@ -3716,6 +3765,7 @@ function handleAction(d) {
       u.coins -= price; if (BALLS[item]) u.balls.push(item); else grant(u, item); save(); pushMe(k); return { ok: true };
     }
     case 'soccerKick': {
+      if (!gameRoomOk('soccer')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       u.best ||= { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0 };
       const g = (o.g.soccer ||= newSoccer());
       if (Date.now() - (o.soccerAt || 0) < 500) return { error: 'Devagar!' };
@@ -3755,10 +3805,12 @@ function handleAction(d) {
       return { ok: true, outcome, keeper, goals, kicks, over, rewards, best: u.best.soccer };
     }
     case 'caveStart': {
+      if (!gameRoomOk('cave')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       u.caveGame = { stage: 'search', turns: 0, key: false, relic: false, gate: false, chase: 0, escapeSteps: 0, result: null };
       save(); pushMe(k); return { ok: true, state: { ...u.caveGame } };
     }
     case 'caveAction': {
+      if (!gameRoomOk('cave')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       const c = caveState(u), act = String(d.action || '');
       if (Date.now() - (o.caveAt || 0) < 300) return { error: 'Aguarde um instante.' };
       o.caveAt = Date.now();
@@ -3808,6 +3860,7 @@ function handleAction(d) {
       return { ok: true, state: { ...c }, rewards };
     }
     case 'bowl': {
+      if (!gameRoomOk('bowling')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       if (!u.balls.includes(d.ball)) return { error: 'Bola não disponível.' };
       const g = (o.g.bowl ||= newBowl()), full = g.pins.every(Boolean);
       const ballDef = BALLS[d.ball] || BALLS.verde;
@@ -3831,6 +3884,7 @@ function handleAction(d) {
       return { ok: true, down, pins: over ? Array(10).fill(1) : g.pins, total, throws: over ? 10 : g.throws, over, strike, rewards, best: u.best.bowling };
     }
     case 'zshoot': {
+      if (!gameRoomOk('zombie')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       ensureZ(u); const z = (o.g.zumbi ||= newZ());
       if (Date.now() - (o.zt || 0) < 150) return { error: 'Devagar!' }; o.zt = Date.now();
       const t = z.zs.find((x) => x.id === +d.id); if (!t) return { ok: true, state: zstate(o, u), stale: true };
@@ -3876,6 +3930,7 @@ function handleAction(d) {
       u.coins -= v[2]; u.varas.push(d.vara); save(); pushMe(k); return { ok: true, name: `Vara ${v[0]}` };
     }
     case 'fishcast': {
+      if (!gameRoomOk('fishing')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       u.varas ||= ['vara_bambu'];
       const vara = u.varas.includes(d.vara) ? d.vara : 'vara_bambu';
       const delayMs = 1200 + Math.floor(Math.random() * 1600);
@@ -3883,6 +3938,7 @@ function handleAction(d) {
       return { ok: true, delayMs };
     }
     case 'fishcatch': {
+      if (!gameRoomOk('fishing')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       const f = o.g.fish;
       if (!f) return { ok: true, missed: true, msg: 'Lance a linha primeiro!' };
       const now = Date.now();
@@ -3911,6 +3967,7 @@ function handleAction(d) {
       return { ok: true, fish: caughtFish, caught: u.best.fishing, rewards };
     }
     case 'fire': {
+      if (!gameRoomOk('cannon')) return { error: 'Você precisa estar no planeta desse minijogo para jogar.' };
       const t = (o.g.cannon ||= newTarget());
       const ang = Math.min(85, Math.max(5, +d.angle || 45)), pow = Math.min(40, Math.max(10, +d.power || 25));
       const exp = d.ammo === 'explosiva';
@@ -4175,6 +4232,7 @@ function handleAction(d) {
     }
     case 'friendaccept': {
       const t = db.users[d.targetKey]; if (!t) return { error: 'Jogador não encontrado.' };
+      if (!(u.friendReqs || []).includes(t.key) && !(u.friends || []).includes(t.key)) return { error: 'Pedido de amizade não encontrado.' };
       u.friendReqs = (u.friendReqs || []).filter((x) => x !== t.key);
       u.friends ||= []; t.friends ||= [];
       if (!u.friends.includes(t.key)) u.friends.push(t.key);
@@ -4245,9 +4303,10 @@ function handleAction(d) {
     }
     case 'guildaccept': {
       const g = db.guilds[d.guildId];
+      if (!g) { u.guildInvites = (u.guildInvites || []).filter((x) => x !== d.guildId); save(); pushMe(k); return { error: 'Guilda não existe mais.' }; }
+      if (!(u.guildInvites || []).includes(d.guildId)) return { error: 'Convite não encontrado.' };
+      if (u.guildId && db.guilds[u.guildId]) return { error: 'Você já está em uma guilda. Saia dela antes de aceitar outro convite.' };
       u.guildInvites = (u.guildInvites || []).filter((x) => x !== d.guildId);
-      if (!g) { save(); pushMe(k); return { error: 'Guilda não existe mais.' }; }
-      if (u.guildId && db.guilds[u.guildId]) return { error: 'Você já está em uma guilda.' };
       g.members.push(k); u.guildId = g.id;
       save(); for (const mk of g.members) pushMe(mk); pushRoom(o.room);
       return { ok: true, guild: g };
@@ -4257,6 +4316,7 @@ function handleAction(d) {
       save(); pushMe(k); return { ok: true };
     }
     case 'guildchat': {
+      if (muted()) return { error: '🔇 Você está silenciado pela equipe e não pode enviar mensagens agora.' };
       const g = guildOf(u); if (!g) return { error: 'Você não está em nenhuma guilda.' };
       const text = String(d.text || '').trim().slice(0, 220); if (!text) return { ok: true };
       const msg = { from: u.name, cargo: u.cargo, nameColor: u.nameColor || null, verified: verifiedTag(u), role: g.leaderKey === k ? 'leader' : (g.officers || []).includes(k) ? 'officer' : 'member', text, ts: Date.now() };
@@ -4305,6 +4365,7 @@ function handleAction(d) {
       save(); for (const mk of g.members) pushMe(mk); return { ok: true };
     }
     case 'topiccreate': {
+      if (muted()) return { error: '🔇 Você está silenciado pela equipe e não pode enviar mensagens agora.' };
       const title = String(d.title || '').trim().slice(0, 60);
       const body = String(d.body || '').trim().slice(0, 320);
       if (title.length < 3 || body.length < 3) return { error: 'Escreva título e mensagem (mín. 3 letras).' };
@@ -4312,11 +4373,11 @@ function handleAction(d) {
       const ug = guildOf(u);
       const tp = {
         id, title, body, authorKey: k, authorName: u.name, authorCargo: u.cargo, authorNameColor: u.nameColor || null,
-        authorGuildTag: ug?.tag || null, authorVerified: verifiedTag(u), pinned: !!(d.pinned && u.cargo >= R.MOD),
+        authorGuildTag: ug?.tag || null, authorVerified: verifiedTag(u), pinned: !!(d.pinned && permCargo(u.cargo) >= R.MOD),
         locked: false, ts: Date.now(), likes: [], replies: [],
       };
       db.topics.push(tp);
-      if (db.topics.length > 50) db.topics = db.topics.slice(-50);
+      if (db.topics.length > 50) { const fix = db.topics.filter((x) => x.pinned); const resto = db.topics.filter((x) => !x.pinned); db.topics = [...fix, ...resto.slice(-Math.max(0, 50 - fix.length))]; }
       save(); pushTopics();
       return { ok: true, topic: tp };
     }
@@ -4357,6 +4418,7 @@ function handleAction(d) {
       save(); pushTopics(); return { ok: true };
     }
     case 'postcreate': {
+      if (muted()) return { error: '🔇 Você está silenciado pela equipe e não pode enviar mensagens agora.' };
       const data = checkPhoto(d.photo || {});
       if (!data) return { error: 'Foto inválida. Escolha outra imagem.' };
       if (!rateOk('post:' + k, 3, 300000)) return { error: 'Calma! Espere um pouco para postar de novo.' };
@@ -4436,11 +4498,13 @@ function handleAction(d) {
         evidence: [{ from: t.name, text: messageText }],
       };
       db.reports.push(rp);
+      if (db.reports.length > 300) { const pend = db.reports.filter((x) => x.status === 'pendente'); const resto = db.reports.filter((x) => x.status !== 'pendente'); db.reports = [...pend, ...resto.slice(-Math.max(0, 300 - pend.length))]; }
       save();
       for (const dv of Object.values(db.users)) if (dv.cargo >= R.MOD) { pushMe(dv.key); sendTo(dv.key, 'staffalert', { msg: `🚨 Nova denúncia #${rp.id} (mensagem do PV) contra ${t.name}` }); }
       return { ok: true, report: rp };
     }
     case 'report': {
+      if (!rateOk('report:' + k, 5, 3600000)) return { error: 'Você já fez várias denúncias. Aguarde um pouco.' };
       const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.targetName));
       if (!t) return { error: 'Jogador não encontrado.' };
       const reason = String(d.reason || '').trim().slice(0, 180);
@@ -4457,25 +4521,33 @@ function handleAction(d) {
       return { ok: true, report: rp };
     }
     case 'reportreview': {
-      if (u.cargo < R.MOD) return { error: 'Sem permissão.' };
+      if (permCargo(u.cargo) < R.MOD) return { error: 'Sem permissão.' };
       const rp = db.reports.find((x) => x.id === +d.id);
       if (!rp) return { error: 'Denúncia não encontrada.' };
+      const action = String(d.action || 'advertir');
+      if (!['prender', 'expulsar', 'advertir', 'ignorar'].includes(action)) return { error: 'Ação inválida.' };
+      const note = String(d.note || '').slice(0, 140);
+      const t = db.users[rp.targetKey];
+      if (action === 'prender' || action === 'expulsar') {
+        if (!t) return { error: 'Jogador denunciado não existe mais.' };
+        const antes = t.prison, salaAntes = online.get(t.key)?.room || null;
+        command(k, u, action === 'prender' ? `/prender ${t.name} ${note || rp.reason}` : `/expulsar ${t.name}`);
+        const efeito = action === 'prender' ? !!t.prison && t.prison !== antes : !!salaAntes && online.get(t.key)?.room !== salaAntes;
+        if (!efeito) return { error: 'Não deu para aplicar a punição (jogador offline ou autoridade maior). A denúncia continua pendente.' };
+      } else if (action === 'advertir' && t) {
+        addMail(t, `⚠️ Advertência de ${u.name}: ${note || rp.reason}`); pushMe(t.key);
+      }
       rp.status = 'analisada';
-      rp.action = String(d.action || 'advertir');
+      rp.action = action;
       rp.reviewedBy = u.name;
       rp.reviewedCargo = u.cargo;
-      rp.reviewNote = String(d.note || '').slice(0, 140);
-      const t = db.users[rp.targetKey];
-      if (t) {
-        if (rp.action === 'prender') command(k, u, `/prender ${t.name} ${rp.reviewNote || rp.reason}`);
-        else if (rp.action === 'expulsar') command(k, u, `/expulsar ${t.name}`);
-        else if (rp.action === 'advertir') { addMail(t, `⚠️ Advertência de ${u.name}: ${rp.reviewNote || rp.reason}`); pushMe(t.key); }
-      }
+      rp.reviewNote = note;
       save();
-      for (const dv of Object.values(db.users)) if (dv.cargo >= R.MOD) pushMe(dv.key);
+      for (const dv of Object.values(db.users)) if (permCargo(dv.cargo) >= R.MOD) pushMe(dv.key);
       return { ok: true, report: rp };
     }
     case 'feedbackcreate': {
+      if (muted()) return { error: '🔇 Você está silenciado pela equipe e não pode enviar mensagens agora.' };
       if (Date.now() - (lastFeedback.get(k) || 0) < 10000) return { error: 'Aguarde alguns segundos antes de enviar outro feedback.' };
       const category = ['sugestao', 'bug', 'elogio', 'musica'].includes(d.category) ? d.category : 'sugestao';
       const rating = Math.min(5, Math.max(1, Math.round(+d.rating || 5)));
@@ -4556,6 +4628,8 @@ function handleAction(d) {
       return { error: 'Ação inválida.' };
     }
     case 'verifysubmit': {
+      if (u.verify?.status === 'real') return { error: 'Você já tem o selo de conta real. Não precisa enviar outra foto.' };
+      if (!rateOk('verify:' + k, 3, 86400000)) return { error: 'Você já enviou fotos hoje. Aguarde a análise da equipe.' };
       const data = String(d.data || ''), mime = String(d.mime || '');
       if (!/^image\/(jpeg|png|webp)$/i.test(mime) || !/^[A-Za-z0-9+/=]+$/.test(data) || data.length > 320000) return { error: 'Imagem inválida.' };
       const file = `${k}.jpg`;
@@ -4614,7 +4688,7 @@ function handleAction(d) {
       if (!ord) {
         if (mine.length >= 3) return { error: 'Você já tem 3 pedidos pendentes. Cancele um para criar outro.' };
         ord = { id: (db.nextOrder = (db.nextOrder || 0) + 1), key: k, user: u.name, uc: v, price: priceOf(v), ts: Date.now(), status: 'pendente' };
-        db.orders.push(ord); db.orders = db.orders.filter((x) => x.status === 'pendente' || Date.now() - x.ts < 30 * 86400000).slice(-500);
+        db.orders.push(ord); { const pend = db.orders.filter((x) => x.status === 'pendente'); const resto = db.orders.filter((x) => x.status !== 'pendente' && Date.now() - x.ts < 30 * 86400000); db.orders = [...pend, ...resto.slice(-Math.max(0, 500 - pend.length))]; }
         for (const dv of Object.values(db.users)) if (permCargo(dv.cargo) >= R.DEV) { addMail(dv, `💎 Pedido #${ord.id}: ${u.name} vai pagar ${money(priceOf(v))} (${ugFmt(v)} UniGemas). Quando o Pix cair, use /dar ${u.name} ${v}`); pushMe(dv.key); }
         mailUser(u, 'Pedido de recarga recebido — UNIVERSO CHAT', `Olá, ${u.name}! Recebemos seu pedido #${ord.id}: ${money(priceOf(v))} = ${ugFmt(v)} UniGema(s).`, 'Assim que o Pix for conferido, as UniGemas entram na sua conta e você recebe outro aviso.');
         save();
@@ -4627,7 +4701,7 @@ function handleAction(d) {
       ord.status = 'cancelado'; save(); return { ok: true };
     }
     case 'top': {
-      return { ok: true, top: Object.values(db.users).sort((a, b) => b.stars - a.stars).slice(0, 10).map((x) => ({ name: x.name, stars: x.stars, cargo: x.cargo, nameColor: x.nameColor || null, verified: verifiedTag(x) })) };
+      return { ok: true, top: Object.values(db.users).filter((x) => !x.banned).sort((a, b) => b.stars - a.stars).slice(0, 10).map((x) => ({ name: x.name, stars: x.stars, cargo: x.cargo, nameColor: x.nameColor || null, verified: verifiedTag(x) })) };
     }
     case 'autoridades': {
       // Lista pública (Menu → Autoridade): autoridade e % de progresso de cada
@@ -5353,7 +5427,7 @@ const server = http.createServer(async (req, res) => {
     const d = await readJson(req, res, 1000000); if (!d) return;
     const u = db.users[d?.key];
     if (!u || u.banned) return sendJson(res, 401, { error: 'Sessão inválida.' });
-    if ((u.cargo || 0) < R.DEV) return sendJson(res, 403, { error: 'Somente o Dono pode usar o editor de código.' });
+    if (permCargo(u.cargo) < R.DEV) return sendJson(res, 403, { error: 'Somente o Dono pode usar o editor de código.' });
     try { return sendJson(res, 200, await handleCode(u, d)); }
     catch (e) { console.error('Erro /api/code:', e); return sendJson(res, 500, { error: 'Erro interno no editor.' }); }
   }
@@ -5413,7 +5487,7 @@ const server = http.createServer(async (req, res) => {
 
   if (reqPath === '/universo-chat.zip') {
     const zipUser = db.users[url.searchParams.get('key') || ''];
-    if (!zipUser || zipUser.banned || (zipUser.cargo || 0) < R.DEV) { res.writeHead(403, { 'Cache-Control': 'no-store' }); return res.end('Somente o Dono pode baixar o ZIP.'); }
+    if (!zipUser || zipUser.banned || permCargo(zipUser.cargo) < R.DEV) { res.writeHead(403, { 'Cache-Control': 'no-store' }); return res.end('Somente o Dono pode baixar o ZIP.'); }
     try {
       const buf = buildProjectZip();
       res.writeHead(200, {
