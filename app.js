@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '33', date: '13/12/2026', tag: 'Natal', title: 'Calendário de Natal', items: [
+    ['🎄', 'De 14 a 25 de dezembro tem um presente por dia no Calendário de Natal, no topo da aba Eventos (e botão grande na Principal).'],
+    ['🎁', 'Perdeu um dia? Dá para recuperar os dias passados dentro do período. Cada presente é uma vez por conta.'],
+    ['👑', 'No dia 25 o presente é a Coroa Estrela de Natal, item exclusivo equipável, mais 5 UniGemas.'],
+  ] },
   { ver: '32', date: '06/12/2026', tag: 'Social', title: 'Família e Casamento', items: [
     ['🏠', 'Na ficha de qualquer jogador: Adotar ou Pedir para ser adotado. O outro lado aceita ou recusa.'],
     ['💔', 'Dá para Desadotar um filho ou Sair da família quando quiser.'],
@@ -115,6 +120,7 @@ const S = {
   topics: [], expandedTopicId: 1, showNewTopic: false, hideRoomTopic: false, posts: [], expandedPostId: null, showNewPost: false, postPhoto: null,
   feedbacks: [], fbCat: 'sugestao', fbRating: 5, fbFilter: 'all', fbSort: 'recent', fbBusy: false,
   confirmDisband: false, passPrompt: null, apk: null, apkUpdate: null, mailPrefill: '', mailThread: null, mailThreadName: '', mailCompose: false, mailRead: (() => { try { return JSON.parse(LS.get('uc_mail_read') || '{}'); } catch { return {}; } })(),
+  calendario: null, calendarioBusy: false,
   showTopOptions: false, showReportPick: false, repFilter: 'pendente', verFilter: 'pending', verifyDraft: null, profileModal: null,
   songCache: initialSongCache, aiSongs: [], activeSong: BUILTIN_SONGS[0], activeWavUrl: '',
   aiMusicStyle: 'Synthwave Espacial', aiMusicPrompt: '', aiMusicBusy: false, aiMusicErr: '',
@@ -1170,7 +1176,7 @@ function planetsHtml() {
   const passBox = S.passPrompt ? `<div class="card"><b>🔐 Planeta protegido: ${esc(S.passPrompt.room)}</b>
     <div class="muted" style="margin:4px 0 8px">${esc(S.passPrompt.err || 'Digite a senha de entrada do planeta.')}</div>
     <div class="row"><input type="password" id="ppass" maxlength="24" placeholder="Senha do planeta" autocomplete="off" style="flex:1"><button data-a="joinpass">🔓 Entrar</button><button class="sec" data-a="cancelpass">Cancelar</button></div></div>` : '';
-  return `<h2>Escolha um planeta</h2>${welcomeTopicBannerHtml()}${discordCard()}${passBox}<div class="grid">${orderedPlanets().map((p) => `<button class="planet t-${p.t}${p.locked ? ' locked' : ''}" data-a="join" data-r="${esc(p.n)}">${p.locked ? '<span class="plock" title="Protegido por senha">🔐</span>' : ''}<span class="pi">${p.icon || ICON[p.t] || '🪐'}</span><b>${esc(p.n)}</b><span class="pinfo-btn" data-a="planetinfo" data-r="${esc(p.n)}" title="Informações">ℹ️</span><span class="pinfo-btn" data-a="planetfav" data-r="${esc(p.n)}" title="Favoritar">${isFav(p.n) ? '⭐' : '☆'}</span>${p.forSale ? `<span class="muted">🏷️ À venda · ${fmtPrecoUG(p.salePrice)} UG</span>` : ''}${p.ownerName === S.me?.name && !p.ownerDeleted ? '<span class="muted">👑 Meu planeta</span>' : ''}${p.npcOwner ? `<span class="pown"><span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span><span class="muted">Dono: ${esc(p.ownerName)}</span></span>` : ''}<span class="on"><span class="dot ${p.count ? '' : 'z'}"></span>${p.count}/${p.cap || 50} online</span></button>`).join('')}</div>${(S.me?.cargo || 0) === 6 ? `<div class="card mt"><div class="row between"><div><b>📦 Baixar o jogo (.zip)</b><div class="muted">Área exclusiva do Dono</div></div><button data-a="dlzip">⬇️ .zip</button></div></div>` : ''}`;
+  return `<h2>Escolha um planeta</h2><button type="button" class="card" data-a="gocalendario" style="width:100%;text-align:left;background:linear-gradient(135deg,#14532d,#7f1d1d);border:2px solid #facc15;color:#fff;cursor:pointer"><b style="font-size:18px">🎄 Calendário de Natal — presente todo dia!</b><div style="opacity:.92;margin-top:4px">De 14 a 25 de dezembro: toque aqui para abrir e resgatar o presente do dia 🎁</div></button>${welcomeTopicBannerHtml()}${discordCard()}${passBox}<div class="grid">${orderedPlanets().map((p) => `<button class="planet t-${p.t}${p.locked ? ' locked' : ''}" data-a="join" data-r="${esc(p.n)}">${p.locked ? '<span class="plock" title="Protegido por senha">🔐</span>' : ''}<span class="pi">${p.icon || ICON[p.t] || '🪐'}</span><b>${esc(p.n)}</b><span class="pinfo-btn" data-a="planetinfo" data-r="${esc(p.n)}" title="Informações">ℹ️</span><span class="pinfo-btn" data-a="planetfav" data-r="${esc(p.n)}" title="Favoritar">${isFav(p.n) ? '⭐' : '☆'}</span>${p.forSale ? `<span class="muted">🏷️ À venda · ${fmtPrecoUG(p.salePrice)} UG</span>` : ''}${p.ownerName === S.me?.name && !p.ownerDeleted ? '<span class="muted">👑 Meu planeta</span>' : ''}${p.npcOwner ? `<span class="pown"><span class="pown-av">🥔${p.ownerAvatar ? `<img src="${esc(p.ownerAvatar)}" alt="" onerror="this.remove()">` : ''}</span><span class="muted">Dono: ${esc(p.ownerName)}</span></span>` : ''}<span class="on"><span class="dot ${p.count ? '' : 'z'}"></span>${p.count}/${p.cap || 50} online</span></button>`).join('')}</div>${(S.me?.cargo || 0) === 6 ? `<div class="card mt"><div class="row between"><div><b>📦 Baixar o jogo (.zip)</b><div class="muted">Área exclusiva do Dono</div></div><button data-a="dlzip">⬇️ .zip</button></div></div>` : ''}`;
 }
 // Tempo da prisão/expulsão: o servidor aceita minutos (até 30 dias).
 const DUR_OPTS = [[5, '5 minutos'], [15, '15 minutos'], [30, '30 minutos'], [60, '1 hora'], [360, '6 horas'], [1440, '1 dia'], [4320, '3 dias'], [10080, '7 dias'], [43200, '30 dias']];
@@ -2982,12 +2988,46 @@ async function loadPix() {
   const r = await api({ type: 'pixinfo' }); S.pix = r.ok ? r : { error: r.error || 'Não foi possível carregar a recarga.' };
   const b = $('#pixbox'); if (b) b.innerHTML = pixBox();
 }
+
+// ---------- Calendário de Natal (14 a 25 de dezembro) ----------
+async function loadCalendario() {
+  const r = await api({ type: 'calendario' });
+  if (r && r.ok) S.calendario = r;
+  const box = $('#calbox'); if (box && S.tab === 'events') box.innerHTML = calendarioHtml();
+}
+function calendarioHtml() {
+  const c = S.calendario;
+  if (!c) return '<div class="card muted">🎄 Carregando o Calendário de Natal…</div>';
+  const cells = c.days.map((d) => {
+    const st = d.status;
+    const bg = st === 'resgatado' ? '#14532d' : st === 'disponivel' ? '#7f1d1d' : '#1e293b';
+    const bd = st === 'disponivel' ? '#facc15' : '#334155';
+    const foot = st === 'resgatado' ? '✅ Resgatado'
+      : st === 'disponivel' ? `<button type="button" data-a="calresgatar" data-day="${d.day}" ${S.calendarioBusy ? 'disabled' : ''} style="margin-top:6px;padding:8px 10px;border:0;border-radius:10px;background:#facc15;color:#111827;font-weight:800;cursor:pointer">🎁 Resgatar</button>`
+      : '🔒 Bloqueado';
+    return `<div style="background:${bg};border:2px solid ${bd};border-radius:14px;padding:10px 6px;text-align:center;min-height:118px;display:flex;flex-direction:column;align-items:center;justify-content:space-between">
+      <b style="font-size:15px">${d.day}/12</b>
+      <div style="font-size:30px;line-height:1.1">${st === 'bloqueado' ? '🎁' : d.emoji}</div>
+      <div style="font-size:12px;opacity:.95">${st === 'bloqueado' ? 'Presente surpresa' : esc(d.label)}</div>
+      <div style="font-size:13px;font-weight:700">${foot}</div>
+    </div>`;
+  }).join('');
+  const aviso = c.inPeriod
+    ? 'Toque em <b>Resgatar</b> no presente de hoje. Perdeu um dia? Os dias passados continuam liberados para recuperar. 🎁'
+    : 'O calendário abre de <b>14 a 25 de dezembro</b>. Um presente por dia, e no dia 25 tem item exclusivo! 👑';
+  return `<div class="card" style="background:linear-gradient(160deg,#052e16,#450a0a);border:2px solid #facc15;color:#fff">
+    <h3 style="margin:2px 0 6px;font-size:20px">🎄 Calendário de Natal</h3>
+    <div style="opacity:.95">${aviso}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${cells}</div>
+  </div>`;
+}
 async function loadTop() {
+  loadCalendario();
   const r = await api({ type: 'top' }); const m = $('#main'); if (S.tab !== 'events') return;
   if (!r.top) { m.innerHTML = `<h2>🔔 Eventos</h2><div class="card muted">${esc(r.error || 'Não foi possível carregar.')}</div>`; return; }
-  m.innerHTML = `<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
+  m.innerHTML = `<h2>🔔 Eventos</h2><div id="calbox">${calendarioHtml()}</div><h3>🏆 Ranking de autoridade</h3><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
 }
-const eventsHtml = () => '<h2>🔔 Eventos — Ranking de autoridade</h2><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>';
+const eventsHtml = () => `<h2>🔔 Eventos</h2><div id="calbox">${calendarioHtml()}</div><h3>🏆 Ranking de autoridade</h3><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>`;
 // Lista pública de autoridades (Menu → Autoridade): nome, autoridade, % para a próxima.
 function authRowHtml(x) {
   const cor = COR[x.cargo] || COR[0];
@@ -3692,6 +3732,18 @@ const A = {
     const o = S.pix?.orders.find((x) => x.id === +d.id); const txt = d.w === 'key' ? S.pix.key : o?.payload; if (!txt) return;
     if (await copyText(txt)) toast(d.w === 'key' ? '🔑 Chave copiada!' : '📋 Pix copia e cola copiado! Cole no app do banco.');
     else toast('Não foi possível copiar automaticamente.');
+  },
+  gocalendario: () => { S.tab = 'events'; render(); },
+  calresgatar: async (d) => {
+    if (S.calendarioBusy) return;
+    S.calendarioBusy = true;
+    const box = $('#calbox'); if (box) box.innerHTML = calendarioHtml();
+    const r = await api({ type: 'calendarioResgatar', day: Number(d.day) });
+    S.calendarioBusy = false;
+    if (r.error) { toast(r.error); loadCalendario(); return; }
+    if (r.state) S.calendario = r.state;
+    toast(`🎁 Dia ${r.day} resgatado: ${(r.rewards || []).join(' · ')}`);
+    const box2 = $('#calbox'); if (box2) box2.innerHTML = calendarioHtml();
   },
   tab: (d) => {
     S.tab = d.t;

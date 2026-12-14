@@ -1771,6 +1771,8 @@ const COSMETICS = {
     roupa_vip_calca_estelar: { name: 'Calça Estelar', color: '#1e3a8a', price: 350 },
     roupa_vip_botas_gravitacionais: { name: 'Botas Gravitacionais', color: '#0ea5e9', price: 350 },
     roupa_vip_armadura_divina: { name: 'Armadura Divina', color: '#f8fafc', price: 500 },
+    // Roupa exclusiva do Calendário de Natal (compra bloqueada).
+    roupa_manto_noite_natal: { name: 'Manto da Noite de Natal', color: '#14532d', price: 220 },
     // Roupas exclusivas do minijogo Acertar o Rato (compra bloqueada).
     roupa_rato_camisa_queijo: { name: 'Camisa de Queijo', color: '#facc15', price: 80 },
     roupa_rato_moletom_buraco: { name: 'Moletom do Buraco', color: '#78716c', price: 90 },
@@ -1869,6 +1871,10 @@ const COSMETICS = {
     trono_eternidade_vip: { name: 'Trono da Eternidade', emoji: '👑', color: '#312e81', price: 500 },
     portal_multiversal_vip: { name: 'Portal Multiversal', emoji: '🌀', color: '#ec4899', price: 500 },
     coracao_galaxia_vip: { name: 'Coração da Galáxia', emoji: '💖', color: '#ec4899', price: 500 },
+    // Acessórios exclusivos do Calendário de Natal (compra bloqueada).
+    sinos_aurora_natal: { name: 'Sinos da Aurora de Natal', emoji: '🔔', color: '#facc15', price: 150 },
+    mini_treno_estelar: { name: 'Mini Trenó Estelar', emoji: '🛷', color: '#dc2626', price: 260 },
+    coroa_estrela_natal: { name: 'Coroa Estrela de Natal', emoji: '👑', color: '#f59e0b', price: 500 },
     // Acessórios exclusivos do minijogo Acertar o Rato (compra bloqueada).
     bone_rato_buraco: { name: 'Boné do Buraco', emoji: '🧢', color: '#65a30d', price: 80 },
     mochila_rato_queijo: { name: 'Mochila de Queijo', emoji: '🎒', color: '#f59e0b', price: 90 },
@@ -1930,6 +1936,8 @@ const COSMETICS = {
     aura_vip_criador: { name: 'Aura do Criador', emoji: '🌟', color: '#ffffff', price: 500 },
     aura_vip_constelacao_viva: { name: 'Constelação Viva', emoji: '✨', color: '#818cf8', price: 500 },
     aura_vip_poder_universo: { name: 'Poder do Universo', emoji: '🌌', color: '#a855f7', price: 500 },
+    // Aura exclusiva do Calendário de Natal (compra bloqueada).
+    aura_neve_estelar: { name: 'Aura Neve Estelar', emoji: '❄️', color: '#bae6fd', price: 240 },
     // Auras exclusivas do minijogo Acertar o Rato (compra bloqueada).
     aura_rato_poeira_queijo: { name: 'Aura Poeira de Queijo', emoji: '🧀', color: '#facc15', price: 100 },
     aura_rato_queijo_estelar: { name: 'Aura Queijo Estelar', emoji: '🌟', color: '#f59e0b', price: 220 },
@@ -1949,6 +1957,89 @@ const COSMETICS = {
     pet_vip_dragao_infinito: { name: 'Dragão do Infinito', emoji: '🐉♾️', color: '#6d28d9', price: 500 },
   },
 };
+
+// ---------- Calendário de Natal: presente diário de 14 a 25 de dezembro ----------
+// Um presente por dia, resgatável UMA vez por conta. Dias perdidos podem ser
+// recuperados dentro do período. A data que vale é a do SERVIDOR no horário
+// de São Paulo — o relógio do celular do jogador não libera nada.
+const CALENDAR_YEAR = 2026;
+const CALENDAR_DAYS = {
+  14: { label: '30 Cosmos', emoji: '🪙', coins: 30 },
+  15: { label: 'Sinos da Aurora de Natal', emoji: '🔔', item: ['acessorio', 'sinos_aurora_natal'] },
+  16: { label: '1 UniGema', emoji: '💎', unigemas: 1 },
+  17: { label: '60 Cosmos', emoji: '🪙', coins: 60 },
+  18: { label: 'Aura Neve Estelar', emoji: '❄️', item: ['aura', 'aura_neve_estelar'] },
+  19: { label: '2 UniGemas', emoji: '💎', unigemas: 2 },
+  20: { label: 'Manto da Noite de Natal', emoji: '🧥', item: ['roupa', 'roupa_manto_noite_natal'] },
+  21: { label: '100 Cosmos', emoji: '🪙', coins: 100 },
+  22: { label: '3 UniGemas', emoji: '💎', unigemas: 3 },
+  23: { label: 'Mini Trenó Estelar', emoji: '🛷', item: ['acessorio', 'mini_treno_estelar'] },
+  24: { label: '150 Cosmos + 2 UniGemas', emoji: '🎁', coins: 150, unigemas: 2 },
+  25: { label: 'Coroa Estrela de Natal + 5 UniGemas', emoji: '👑', item: ['acessorio', 'coroa_estrela_natal'], unigemas: 5 },
+};
+const CALENDAR_ITEM_IDS = Object.values(CALENDAR_DAYS).filter((d) => d.item).map((d) => d.item[1]);
+// Data de hoje em São Paulo, vinda do relógio do servidor.
+function saoPauloToday(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const get = (t) => Number(parts.find((p) => p.type === t)?.value);
+  return { year: get('year'), month: get('month'), day: get('day') };
+}
+const calendarClaimed = (u) => {
+  u.calendarioNatal = (u.calendarioNatal && typeof u.calendarioNatal === 'object') ? u.calendarioNatal : {};
+  const arr = Array.isArray(u.calendarioNatal[CALENDAR_YEAR]) ? u.calendarioNatal[CALENDAR_YEAR] : [];
+  u.calendarioNatal[CALENDAR_YEAR] = [...new Set(arr.map(Number).filter((d) => CALENDAR_DAYS[d]))];
+  return u.calendarioNatal[CALENDAR_YEAR];
+};
+function calendarState(u, now) {
+  const t = saoPauloToday(now);
+  const inPeriod = t.year === CALENDAR_YEAR && t.month === 12 && t.day >= 14 && t.day <= 25;
+  const claimed = calendarClaimed(u);
+  return {
+    ok: true, year: CALENDAR_YEAR, today: t, inPeriod,
+    days: Object.entries(CALENDAR_DAYS).map(([d, cfg]) => {
+      const day = Number(d);
+      const status = claimed.includes(day) ? 'resgatado'
+        : (inPeriod && day <= t.day) ? 'disponivel' : 'bloqueado';
+      return { day, label: cfg.label, emoji: cfg.emoji, status };
+    }),
+  };
+}
+function calendarClaim(u, day, now) {
+  const cfg = CALENDAR_DAYS[day];
+  if (!cfg) return { error: 'Esse dia não tem presente no calendário.' };
+  const t = saoPauloToday(now);
+  if (!(t.year === CALENDAR_YEAR && t.month === 12 && t.day >= 14 && t.day <= 25)) {
+    return { error: '🎄 O Calendário de Natal vale de 14 a 25 de dezembro.' };
+  }
+  if (day > t.day) return { error: `🔒 O presente do dia ${day} só libera no dia ${day} de dezembro.` };
+  const claimed = calendarClaimed(u);
+  if (claimed.includes(day)) return { error: 'Você já resgatou o presente desse dia. 🎁' };
+  const rewards = [];
+  const rewardItems = [];
+  if (cfg.coins) {
+    grant(u, 'coins', cfg.coins);
+    rewards.push(`🪙 +${cfg.coins} Cosmos`);
+    rewardDetail(rewardItems, 'cosmos', 'cosmos', `${cfg.coins} Cosmos`, '🪙', '#f59e0b', `Calendário de Natal · dia ${day}`);
+  }
+  if (cfg.unigemas) {
+    u.uc = Math.round(((u.uc || 0) + cfg.unigemas) * 100) / 100;
+    rewards.push(`💎 +${cfg.unigemas} UniGema(s)`);
+    rewardDetail(rewardItems, 'unigema', 'unigema', `${cfg.unigemas} UniGema(s)`, '💎', '#67e8f9', `Calendário de Natal · dia ${day}`);
+  }
+  if (cfg.item) {
+    const [kind, id] = cfg.item;
+    if (ownsCosmeticId(u, id)) {
+      grant(u, 'coins', 80);
+      rewards.push('🪙 +80 Cosmos (você já tinha o item desse dia)');
+      rewardDetail(rewardItems, 'cosmos', 'cosmos', '80 Cosmos', '🪙', '#f59e0b', `Calendário de Natal · dia ${day}`);
+    } else {
+      const got = grantCosmeticReward(u, kind, id, rewardItems, `Calendário de Natal · dia ${day}`);
+      if (got) rewards.push(got);
+    }
+  }
+  claimed.push(day);
+  return { ok: true, day, rewards, rewardItems, state: calendarState(u, now) };
+}
 
 // ---------- Minijogo Acertar o Rato: itens exclusivos por nível ----------
 // Baixo = item comum (sem Cosmos/UniGemas); Médio = item raro + 1 Cosmos +
@@ -2017,7 +2108,7 @@ function grantRankingPrizeReward(u) {
 }
 
 function openChestRewardAura(u, details) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !RAT_ITEM_IDS.includes(id) && !ownsCosmeticId(u, id));
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !RAT_ITEM_IDS.includes(id) && !CALENDAR_ITEM_IDS.includes(id) && !ownsCosmeticId(u, id));
   if (!keys.length) { grant(u, 'coins', 60); rewardDetail(details, 'cosmos', 'cosmos', '60 Cosmos (já tem todas as auras do baú)', '🪙', '#f59e0b', ''); return '🪙 +60 Cosmos (já tem todas as auras do baú)'; }
   const id = pick(keys);
   return grantCosmeticReward(u, 'aura', id, details, '');
@@ -3788,6 +3879,7 @@ function handleAction(d) {
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RAT_ITEM_IDS.includes(id)) return { error: '🐭 Esse item é exclusivo do minijogo Acertar o Rato. Vença no planeta Acertar o Rato para ganhar!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CALENDAR_ITEM_IDS.includes(id)) return { error: '🎄 Esse item é exclusivo do Calendário de Natal (14 a 25 de dezembro, em Eventos).' };
       if (UG_SHOP[kind]?.[id]) return { error: 'Esse item é exclusivo da Loja de UniGemas.' };
       if (kind === 'aura' && id === COLEC_LENDARIO_ID) return { error: 'Esse item lendário é exclusivo da troca da coleção completa. Complete as Relíquias do Crepúsculo e troque em Menu → Coleções!' };
       if (kind === 'char') {
@@ -4906,6 +4998,15 @@ function handleAction(d) {
       const ord = db.orders.find((x) => x.id === +d.id && x.key === k && x.status === 'pendente');
       if (!ord) return { error: 'Pedido não encontrado.' };
       ord.status = 'cancelado'; save(); return { ok: true };
+    }
+    case 'calendario': {
+      return calendarState(u);
+    }
+    case 'calendarioResgatar': {
+      const r = calendarClaim(u, Math.trunc(Number(d.day)));
+      if (r.error) return r;
+      save(); pushMe(k);
+      return r;
     }
     case 'top': {
       return { ok: true, top: Object.values(db.users).filter((x) => !x.banned).sort((a, b) => b.stars - a.stars).slice(0, 10).map((x) => ({ name: x.name, stars: x.stars, cargo: x.cargo, nameColor: x.nameColor || null, verified: verifiedTag(x) })) };
