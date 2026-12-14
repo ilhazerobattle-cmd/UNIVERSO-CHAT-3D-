@@ -259,6 +259,54 @@ export const BUILTIN_SONGS = [
       hat: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62],
     },
   },
+  {
+    // Instrumental original estilo disco-pop dançante (melodia própria do
+    // jogo, sem copiar nenhuma música de artista): bumbo em todos os tempos,
+    // palmas, chimbal no contratempo, baixo funk em oitavas e refrão chiclete.
+    id: 'preset:disco',
+    title: 'Disco Pop Instrumental',
+    style: 'Disco-Pop Dançante',
+    bpm: 122,
+    leadWave: 'square',
+    bassWave: 'sawtooth',
+    lyrics:
+      '[Instrumental]\nDisco-pop dançante com baixo funk em oitavas, palmas, chimbal no contratempo e refrão chiclete — melodia original do Universo Chat.',
+    chords: [
+      [48, 52, 55, 59], // Cmaj7
+      [45, 48, 52, 55], // Am7
+      [50, 53, 57, 60], // Dm7
+      [43, 47, 50, 53], // G7
+    ],
+    melody: [
+      { step: 0, midi: 76, dur: 2 }, { step: 3, midi: 79, dur: 1 }, { step: 4, midi: 81, dur: 2 },
+      { step: 7, midi: 79, dur: 1 }, { step: 8, midi: 76, dur: 2 }, { step: 11, midi: 74, dur: 1 },
+      { step: 12, midi: 72, dur: 2 }, { step: 14, midi: 76, dur: 2 },
+      { step: 16, midi: 72, dur: 2 }, { step: 19, midi: 76, dur: 1 }, { step: 20, midi: 81, dur: 2 },
+      { step: 23, midi: 79, dur: 1 }, { step: 24, midi: 76, dur: 3 }, { step: 28, midi: 74, dur: 2 },
+      { step: 30, midi: 72, dur: 2 },
+      { step: 32, midi: 74, dur: 2 }, { step: 35, midi: 77, dur: 1 }, { step: 36, midi: 81, dur: 2 },
+      { step: 39, midi: 79, dur: 1 }, { step: 40, midi: 77, dur: 2 }, { step: 43, midi: 74, dur: 1 },
+      { step: 44, midi: 72, dur: 2 }, { step: 46, midi: 74, dur: 2 },
+      { step: 48, midi: 71, dur: 2 }, { step: 51, midi: 74, dur: 1 }, { step: 52, midi: 79, dur: 2 },
+      { step: 55, midi: 77, dur: 1 }, { step: 56, midi: 74, dur: 2 }, { step: 59, midi: 71, dur: 1 },
+      { step: 60, midi: 72, dur: 4 },
+    ],
+    bass: [
+      { step: 0, midi: 36, dur: 2 }, { step: 2, midi: 48, dur: 1 }, { step: 4, midi: 36, dur: 1 }, { step: 7, midi: 43, dur: 1 }, { step: 8, midi: 48, dur: 2 },
+      { step: 10, midi: 36, dur: 1 }, { step: 12, midi: 48, dur: 1 }, { step: 14, midi: 43, dur: 1 }, { step: 15, midi: 48, dur: 1 },
+      { step: 16, midi: 33, dur: 2 }, { step: 18, midi: 45, dur: 1 }, { step: 20, midi: 33, dur: 1 }, { step: 23, midi: 40, dur: 1 }, { step: 24, midi: 45, dur: 2 },
+      { step: 26, midi: 33, dur: 1 }, { step: 28, midi: 45, dur: 1 }, { step: 30, midi: 40, dur: 1 }, { step: 31, midi: 45, dur: 1 },
+      { step: 32, midi: 38, dur: 2 }, { step: 34, midi: 50, dur: 1 }, { step: 36, midi: 38, dur: 1 }, { step: 39, midi: 45, dur: 1 }, { step: 40, midi: 50, dur: 2 },
+      { step: 42, midi: 38, dur: 1 }, { step: 44, midi: 50, dur: 1 }, { step: 46, midi: 45, dur: 1 }, { step: 47, midi: 50, dur: 1 },
+      { step: 48, midi: 31, dur: 2 }, { step: 50, midi: 43, dur: 1 }, { step: 52, midi: 31, dur: 1 }, { step: 55, midi: 38, dur: 1 }, { step: 56, midi: 43, dur: 2 },
+      { step: 58, midi: 31, dur: 1 }, { step: 60, midi: 43, dur: 1 }, { step: 62, midi: 38, dur: 1 }, { step: 63, midi: 43, dur: 1 },
+    ],
+    drums: {
+      kick: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60],
+      snare: [4, 12, 20, 28, 36, 44, 52, 60, 62],
+      hat: [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62],
+    },
+  },
 ];
 
 function clampNum(n, min, max, fallback) {
