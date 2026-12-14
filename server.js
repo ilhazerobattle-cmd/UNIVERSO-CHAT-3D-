@@ -1385,6 +1385,37 @@ const BAUS_ITENS = {
     ['aura', 'aura_ciclone'],
   ],
 };
+// Itens comuns NOVOS do baú comum (baú da hora): 24 itens exclusivos dele,
+// para não ficar repetindo os mesmos presentes. O sorteio só entrega item que
+// o jogador ainda NÃO tem; quando já tem todos, vira Cosmos (ver openChest).
+const BAU_COMUM_ITENS = [
+  ['roupa', 'roupa_bau_camiseta_arcoiris'],
+  ['roupa', 'roupa_bau_jaqueta_menta'],
+  ['roupa', 'roupa_bau_moletom_pipoca'],
+  ['roupa', 'roupa_bau_vestido_limao'],
+  ['roupa', 'roupa_bau_calca_confete'],
+  ['roupa', 'roupa_bau_botas_pocinha'],
+  ['acessorio', 'bone_bau_sol'],
+  ['acessorio', 'chapeu_bau_cogumelo'],
+  ['acessorio', 'oculos_bau_coracao'],
+  ['acessorio', 'mochila_bau_melancia'],
+  ['acessorio', 'capa_bau_pipa'],
+  ['acessorio', 'asas_bau_borboleta'],
+  ['acessorio', 'mascara_bau_gatinho'],
+  ['acessorio', 'pingente_bau_estrela'],
+  ['aura', 'aura_bau_bolhas'],
+  ['aura', 'aura_bau_confete'],
+  ['aura', 'aura_bau_vagalumes'],
+  ['aura', 'aura_bau_nuvem'],
+  ['aura', 'aura_bau_arcoiris'],
+  ['pet', 'pet_bau_gatinho_lua'],
+  ['pet', 'pet_bau_cachorrinho_sol'],
+  ['pet', 'pet_bau_coelhinho_neve'],
+  ['pet', 'pet_bau_raposinha_folha'],
+  ['pet', 'pet_bau_pandinha_bambu'],
+];
+const BAU_COMUM_ITEM_CHANCE = 0.6; // 60% de chance de vir 1 item comum novo que ainda não tem
+const BAU_COMUM_IDS = BAU_COMUM_ITENS.map(([, id]) => id);
 const BAUS_ITENS_CHANCE = 0.5; // 50% de chance de vir 1 item exclusivo por abertura do baú do evento
 const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
 // Baú VIP: só jogador VIP abre, grátis a cada 1 hora. O conjunto abaixo é
@@ -1480,11 +1511,36 @@ const BAU_VIP_ITENS = [
   ['acessorio', 'coracao_galaxia_vip'], // 78. Coração da Galáxia
   ['aura', 'aura_vip_constelacao_viva'], // 79. Constelação Viva
   ['aura', 'aura_vip_poder_universo'], // 80. Poder do Universo
+  // 24 itens VIP novos (para não repetir os mesmos presentes do Baú VIP).
+  ['roupa', 'roupa_vip_manto_aurora_imperial'], // Manto Aurora Imperial
+  ['roupa', 'roupa_vip_armadura_cristal_lunar'], // Armadura Cristal Lunar
+  ['roupa', 'roupa_vip_vestido_cometa'], // Vestido Cometa
+  ['roupa', 'roupa_vip_jaqueta_ouro_negro'], // Jaqueta Ouro Negro
+  ['acessorio', 'coroa_vip_safira_real'], // Coroa Safira Real
+  ['acessorio', 'asas_vip_aurora_boreal'], // Asas Aurora Boreal
+  ['acessorio', 'asas_vip_fenix_azul'], // Asas Fênix Azul
+  ['acessorio', 'mascara_vip_estrela_negra'], // Máscara Estrela Negra
+  ['acessorio', 'capacete_vip_cometa'], // Capacete Cometa
+  ['acessorio', 'capa_vip_galaxia_real'], // Capa Galáxia Real
+  ['acessorio', 'cajado_vip_lua_cheia'], // Cajado Lua Cheia
+  ['acessorio', 'espada_vip_aurora'], // Espada Aurora
+  ['acessorio', 'portal_vip_arco_iris'], // Portal Arco-Íris
+  ['acessorio', 'mochila_vip_ouro_estelar'], // Mochila Ouro Estelar
+  ['aura', 'aura_vip_borboletas_douradas'], // Aura Borboletas Douradas
+  ['aura', 'aura_vip_oceano_celestial'], // Aura Oceano Celestial
+  ['aura', 'aura_vip_fenix_renascida'], // Aura Fênix Renascida
+  ['aura', 'aura_vip_jardim_estelar'], // Aura Jardim Estelar
+  ['aura', 'aura_vip_eclipse_dourado'], // Aura Eclipse Dourado
+  ['pet', 'pet_vip_unicornio_aurora'], // Unicórnio Aurora
+  ['pet', 'pet_vip_lobo_aurora'], // Lobo Aurora
+  ['pet', 'pet_vip_dragao_cristal'], // Dragão Cristal
+  ['pet', 'pet_vip_gato_cosmico'], // Gato Cósmico
+  ['pet', 'pet_vip_cervo_estelar'], // Cervo Estelar
 ];
 // Peso no sorteio do item exclusivo (padrão 10): supremos (71–80) bem mais
 // raros (2), lendários (31–40) peso 6, exclusivos/raros (61–70) peso 8.
-const BAU_VIP_PESOS = { 'cajado_supremo_vip': 6, 'espada_estelar_vip': 6, 'orbe_poder_vip': 6, 'cristal_infinito_vip': 6, 'relogio_dimensional_vip': 6, 'livro_universos_vip': 6, 'cetro_imperial_vip': 6, 'diamante_cosmico_vip': 6, 'cubo_realidade_vip': 6, 'reliquia_celestial_vip': 6, 'portal_particular_vip': 8, 'mini_planeta_pessoal_vip': 8, 'satelite_companheiro_vip': 8, 'pet_vip_robo_assistente_vip': 8, 'pet_vip_mascote_estelar': 8, 'aura_vip_chuva_meteoros': 8, 'aura_vip_campo_gravidade': 8, 'aura_vip_teletransporte_dourado': 8, 'escudo_holografico_vip': 8, 'pet_vip_fantasma_cosmico_vip': 8, 'coroa_deuses_vip': 2, 'aura_vip_criador': 2, 'asas_supremo_vip': 2, 'trono_eternidade_vip': 2, 'portal_multiversal_vip': 2, 'pet_vip_dragao_infinito': 2, 'roupa_vip_armadura_divina': 2, 'coracao_galaxia_vip': 2, 'aura_vip_constelacao_viva': 2, 'aura_vip_poder_universo': 2 };
-const BAU_VIP_RARIDADE = { 'cajado_supremo_vip': 'Exclusivo VIP Lendário', 'espada_estelar_vip': 'Exclusivo VIP Lendário', 'orbe_poder_vip': 'Exclusivo VIP Lendário', 'cristal_infinito_vip': 'Exclusivo VIP Lendário', 'relogio_dimensional_vip': 'Exclusivo VIP Lendário', 'livro_universos_vip': 'Exclusivo VIP Lendário', 'cetro_imperial_vip': 'Exclusivo VIP Lendário', 'diamante_cosmico_vip': 'Exclusivo VIP Lendário', 'cubo_realidade_vip': 'Exclusivo VIP Lendário', 'reliquia_celestial_vip': 'Exclusivo VIP Lendário', 'portal_particular_vip': 'Exclusivo VIP Raro', 'mini_planeta_pessoal_vip': 'Exclusivo VIP Raro', 'satelite_companheiro_vip': 'Exclusivo VIP Raro', 'pet_vip_robo_assistente_vip': 'Exclusivo VIP Raro', 'pet_vip_mascote_estelar': 'Exclusivo VIP Raro', 'aura_vip_chuva_meteoros': 'Exclusivo VIP Raro', 'aura_vip_campo_gravidade': 'Exclusivo VIP Raro', 'aura_vip_teletransporte_dourado': 'Exclusivo VIP Raro', 'escudo_holografico_vip': 'Exclusivo VIP Raro', 'pet_vip_fantasma_cosmico_vip': 'Exclusivo VIP Raro', 'coroa_deuses_vip': 'Exclusivo VIP Supremo', 'aura_vip_criador': 'Exclusivo VIP Supremo', 'asas_supremo_vip': 'Exclusivo VIP Supremo', 'trono_eternidade_vip': 'Exclusivo VIP Supremo', 'portal_multiversal_vip': 'Exclusivo VIP Supremo', 'pet_vip_dragao_infinito': 'Exclusivo VIP Supremo', 'roupa_vip_armadura_divina': 'Exclusivo VIP Supremo', 'coracao_galaxia_vip': 'Exclusivo VIP Supremo', 'aura_vip_constelacao_viva': 'Exclusivo VIP Supremo', 'aura_vip_poder_universo': 'Exclusivo VIP Supremo' };
+const BAU_VIP_PESOS = { 'cajado_supremo_vip': 6, 'espada_estelar_vip': 6, 'orbe_poder_vip': 6, 'cristal_infinito_vip': 6, 'relogio_dimensional_vip': 6, 'livro_universos_vip': 6, 'cetro_imperial_vip': 6, 'diamante_cosmico_vip': 6, 'cubo_realidade_vip': 6, 'reliquia_celestial_vip': 6, 'portal_particular_vip': 8, 'mini_planeta_pessoal_vip': 8, 'satelite_companheiro_vip': 8, 'pet_vip_robo_assistente_vip': 8, 'pet_vip_mascote_estelar': 8, 'aura_vip_chuva_meteoros': 8, 'aura_vip_campo_gravidade': 8, 'aura_vip_teletransporte_dourado': 8, 'escudo_holografico_vip': 8, 'pet_vip_fantasma_cosmico_vip': 8, 'coroa_deuses_vip': 2, 'aura_vip_criador': 2, 'asas_supremo_vip': 2, 'trono_eternidade_vip': 2, 'portal_multiversal_vip': 2, 'pet_vip_dragao_infinito': 2, 'roupa_vip_armadura_divina': 2, 'coracao_galaxia_vip': 2, 'aura_vip_constelacao_viva': 2, 'aura_vip_poder_universo': 2, 'roupa_vip_armadura_cristal_lunar': 6, 'mascara_vip_estrela_negra': 8, 'cajado_vip_lua_cheia': 6, 'espada_vip_aurora': 6, 'portal_vip_arco_iris': 8, 'aura_vip_fenix_renascida': 8, 'aura_vip_eclipse_dourado': 6, 'pet_vip_dragao_cristal': 8 };
+const BAU_VIP_RARIDADE = { 'cajado_supremo_vip': 'Exclusivo VIP Lendário', 'espada_estelar_vip': 'Exclusivo VIP Lendário', 'orbe_poder_vip': 'Exclusivo VIP Lendário', 'cristal_infinito_vip': 'Exclusivo VIP Lendário', 'relogio_dimensional_vip': 'Exclusivo VIP Lendário', 'livro_universos_vip': 'Exclusivo VIP Lendário', 'cetro_imperial_vip': 'Exclusivo VIP Lendário', 'diamante_cosmico_vip': 'Exclusivo VIP Lendário', 'cubo_realidade_vip': 'Exclusivo VIP Lendário', 'reliquia_celestial_vip': 'Exclusivo VIP Lendário', 'portal_particular_vip': 'Exclusivo VIP Raro', 'mini_planeta_pessoal_vip': 'Exclusivo VIP Raro', 'satelite_companheiro_vip': 'Exclusivo VIP Raro', 'pet_vip_robo_assistente_vip': 'Exclusivo VIP Raro', 'pet_vip_mascote_estelar': 'Exclusivo VIP Raro', 'aura_vip_chuva_meteoros': 'Exclusivo VIP Raro', 'aura_vip_campo_gravidade': 'Exclusivo VIP Raro', 'aura_vip_teletransporte_dourado': 'Exclusivo VIP Raro', 'escudo_holografico_vip': 'Exclusivo VIP Raro', 'pet_vip_fantasma_cosmico_vip': 'Exclusivo VIP Raro', 'coroa_deuses_vip': 'Exclusivo VIP Supremo', 'aura_vip_criador': 'Exclusivo VIP Supremo', 'asas_supremo_vip': 'Exclusivo VIP Supremo', 'trono_eternidade_vip': 'Exclusivo VIP Supremo', 'portal_multiversal_vip': 'Exclusivo VIP Supremo', 'pet_vip_dragao_infinito': 'Exclusivo VIP Supremo', 'roupa_vip_armadura_divina': 'Exclusivo VIP Supremo', 'coracao_galaxia_vip': 'Exclusivo VIP Supremo', 'aura_vip_constelacao_viva': 'Exclusivo VIP Supremo', 'aura_vip_poder_universo': 'Exclusivo VIP Supremo', 'roupa_vip_armadura_cristal_lunar': 'Exclusivo VIP Lendário', 'mascara_vip_estrela_negra': 'Exclusivo VIP Raro', 'cajado_vip_lua_cheia': 'Exclusivo VIP Lendário', 'espada_vip_aurora': 'Exclusivo VIP Lendário', 'portal_vip_arco_iris': 'Exclusivo VIP Raro', 'aura_vip_fenix_renascida': 'Exclusivo VIP Raro', 'aura_vip_eclipse_dourado': 'Exclusivo VIP Lendário', 'pet_vip_dragao_cristal': 'Exclusivo VIP Raro' };
 const BAU_VIP_IDS = BAU_VIP_ITENS.map(([, id]) => id);
 // Detalhe estruturado da recompensa para a tela de revelação animada do
 // cliente (o item aparece desenhado, com o formato dele, igual ao Galaxy).
@@ -1510,7 +1566,7 @@ function grantCosmeticReward(u, kind, id, details, rarity) {
     return `${s.emoji} ${s.name}`;
   }
   if (kind === 'pet') {
-    if (!addItem(u, { id: 'pet:' + id, type: 'pet', name: s.name, emoji: s.emoji, tier: 'VIP' })) return null;
+    if (!addItem(u, { id: 'pet:' + id, type: 'pet', name: s.name, emoji: s.emoji, tier: id.startsWith('pet_bau_') ? 'Baú comum' : 'VIP' })) return null;
     rewardDetail(details, kind, id, s.name, s.emoji, s.color || '#facc15', rarity);
     return `${s.emoji} ${s.name}`;
   }
@@ -1523,6 +1579,13 @@ function openBauEventItem(u, kind, details) {
   if (!pool.length) return null;
   const [k2, id] = pick(pool);
   return grantCosmeticReward(u, k2, id, details, 'Exclusivo do evento');
+}
+// Sorteia 1 item comum novo do baú comum que o jogador ainda não tem.
+function openCommonChestItem(u, details) {
+  const pool = BAU_COMUM_ITENS.filter(([, id]) => !ownsCosmeticId(u, id));
+  if (!pool.length) return null;
+  const [k2, id] = pick(pool);
+  return grantCosmeticReward(u, k2, id, details, 'Item do baú comum');
 }
 // Sorteia 1 item exclusivo do Baú VIP que o jogador ainda não tem.
 function openVipChestItem(u, details) {
@@ -1734,8 +1797,19 @@ function openChest(u, details = []) {
   rewardDetail(details, 'star', 'star', `${s} estrela(s) de autoridade`, '⭐', '#facc15', '');
   const c = 20 + Math.floor(Math.random() * 81); grant(u, 'coins', c); out.push(`🪙 ${c} Cosmos`);
   rewardDetail(details, 'cosmos', 'cosmos', `${c} Cosmos`, '🪙', '#f59e0b', '');
-  const [cn, cc, oid] = pick(CLOTHES[u.g === 'f' ? 'f' : 'm']);
-  if (addItem(u, { id: 'roupa:' + oid, type: 'roupa', outfitId: oid, name: cn, color: cc })) { out.push(`👕 ${cn}`); rewardDetail(details, 'roupa', oid, cn, '👕', cc, ''); }
+  // Roupa do baú: só cai a que o jogador ainda não tem (nada de repetir
+  // presente); se já tem todas as do gênero dele, vira Cosmos.
+  const roupasFaltam = CLOTHES[u.g === 'f' ? 'f' : 'm'].filter(([, , oid]) => !ownsCosmeticId(u, oid));
+  if (roupasFaltam.length) {
+    const [cn, cc, oid] = pick(roupasFaltam);
+    if (addItem(u, { id: 'roupa:' + oid, type: 'roupa', outfitId: oid, name: cn, color: cc })) { out.push(`👕 ${cn}`); rewardDetail(details, 'roupa', oid, cn, '👕', cc, ''); }
+  } else { grant(u, 'coins', 30); out.push('🪙 +30 Cosmos (já tem todas as roupas do baú)'); rewardDetail(details, 'cosmos', 'cosmos', '30 Cosmos (já tem todas as roupas do baú)', '🪙', '#f59e0b', ''); }
+  // Item comum novo exclusivo do baú comum: só o que ainda não tem.
+  if (Math.random() < BAU_COMUM_ITEM_CHANCE) {
+    const novo = openCommonChestItem(u, details);
+    if (novo) out.push(`🎁 ${novo} (item novo do baú comum!)`);
+    else { grant(u, 'coins', 40); out.push('🪙 +40 Cosmos (você já tem todos os itens do baú comum)'); rewardDetail(details, 'cosmos', 'cosmos', '40 Cosmos (já tem todos os itens do baú comum)', '🪙', '#f59e0b', ''); }
+  }
   // Trajes de inverno (só no baú): 12% de chance de cair um dos 6 (2% cada); só cai o que o jogador ainda não tem.
   if (Math.random() < CHEST_WINTER_CHANCE) {
     const missing = CHEST_WINTER_IDS.filter((id) => !u.items.some((x) => x.id === 'roupa:' + id || x.outfitId === id));
@@ -1746,8 +1820,13 @@ function openChest(u, details = []) {
   }
   if (Math.random() < 0.5) {
     const r = Math.random(); const tier = r < 0.7 ? 'raro' : r < 0.95 ? 'épico' : 'lendário';
-    const em = pick(PETS[tier]);
-    if (addItem(u, { id: 'pet:' + em, type: 'pet', name: `Pet ${tier}`, emoji: em, tier })) { out.push(`${em} Pet ${tier}`); rewardDetail(details, 'pet', 'pet:' + em, `Pet ${tier}`, em, '#f472b6', tier); }
+    // Pet do baú: só cai emoji que o jogador ainda não tem; se já tem todos
+    // daquele nível, tenta os outros níveis antes de desistir (sem repetir).
+    const petsFaltam = [...PETS[tier], ...Object.values(PETS).flat()].filter((em, i, a) => a.indexOf(em) === i && !u.items.some((x) => x.id === 'pet:' + em));
+    if (petsFaltam.length) {
+      const em = pick(petsFaltam.slice(0, Math.max(1, petsFaltam.filter((e2) => PETS[tier].includes(e2)).length)));
+      if (addItem(u, { id: 'pet:' + em, type: 'pet', name: `Pet ${tier}`, emoji: em, tier })) { out.push(`${em} Pet ${tier}`); rewardDetail(details, 'pet', 'pet:' + em, `Pet ${tier}`, em, '#f472b6', tier); }
+    }
   }
   if (Math.random() < 0.25) out.push(rollReward(u, details));
   if (Math.random() < 0.18) { const aur = openChestRewardAura(u, details); if (aur) out.push(aur); }
@@ -1826,6 +1905,17 @@ const COSMETICS = {
     roupa_rato_moletom_buraco: { name: 'Moletom do Buraco', color: '#78716c', price: 90 },
     roupa_rato_jaqueta_cacador: { name: 'Jaqueta Caçador de Ratos', color: '#166534', price: 180 },
     roupa_rato_armadura_rei: { name: 'Armadura do Rei Rato', color: '#b45309', price: 400 },
+    // Roupas novas do baú comum e do Baú VIP (compra bloqueada).
+    roupa_bau_camiseta_arcoiris: { name: 'Camiseta Arco-Íris', color: '#f472b6', price: 90 },
+    roupa_bau_jaqueta_menta: { name: 'Jaqueta Menta', color: '#34d399', price: 100 },
+    roupa_bau_moletom_pipoca: { name: 'Moletom Pipoca', color: '#facc15', price: 95 },
+    roupa_bau_vestido_limao: { name: 'Vestido Limão', color: '#a3e635', price: 100 },
+    roupa_bau_calca_confete: { name: 'Calça Confete', color: '#38bdf8', price: 90 },
+    roupa_bau_botas_pocinha: { name: 'Botas de Pocinha', color: '#0ea5e9', price: 85 },
+    roupa_vip_manto_aurora_imperial: { name: 'Manto Aurora Imperial', color: '#0f766e', price: 350 },
+    roupa_vip_armadura_cristal_lunar: { name: 'Armadura Cristal Lunar', color: '#a5f3fc', price: 400 },
+    roupa_vip_vestido_cometa: { name: 'Vestido Cometa', color: '#6366f1', price: 350 },
+    roupa_vip_jaqueta_ouro_negro: { name: 'Jaqueta Ouro Negro', color: '#111827', price: 350 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -1938,6 +2028,25 @@ const COSMETICS = {
     asas_rato_dourado: { name: 'Asas do Rato Dourado', emoji: '🪽', color: '#f59e0b', price: 420 },
     espada_rato_queijo_lendaria: { name: 'Espada Queijo Lendária', emoji: '⚔️', color: '#fde68a', price: 430 },
     portal_rato_buraco_dourado: { name: 'Portal Buraco Dourado', emoji: '🌀', color: '#f59e0b', price: 450 },
+    // Acessórios novos do baú comum e do Baú VIP (compra bloqueada).
+    bone_bau_sol: { name: 'Boné do Sol', emoji: '🧢', color: '#f59e0b', price: 80 },
+    chapeu_bau_cogumelo: { name: 'Chapéu Cogumelo', emoji: '🍄', color: '#dc2626', price: 90 },
+    oculos_bau_coracao: { name: 'Óculos Coração', emoji: '🕶️', color: '#ec4899', price: 85 },
+    mochila_bau_melancia: { name: 'Mochila Melancia', emoji: '🎒', color: '#22c55e', price: 100 },
+    capa_bau_pipa: { name: 'Capa de Pipa', emoji: '🪁', color: '#f97316', price: 110 },
+    asas_bau_borboleta: { name: 'Asas de Borboleta', emoji: '🦋', color: '#c084fc', price: 130 },
+    mascara_bau_gatinho: { name: 'Máscara Gatinho', emoji: '🐱', color: '#f9a8d4', price: 90 },
+    pingente_bau_estrela: { name: 'Pingente Estrela', emoji: '📿', color: '#facc15', price: 95 },
+    coroa_vip_safira_real: { name: 'Coroa Safira Real', emoji: '👑', color: '#2563eb', price: 350 },
+    asas_vip_aurora_boreal: { name: 'Asas Aurora Boreal', emoji: '🪽', color: '#34d399', price: 350 },
+    asas_vip_fenix_azul: { name: 'Asas Fênix Azul', emoji: '🪽', color: '#38bdf8', price: 350 },
+    mascara_vip_estrela_negra: { name: 'Máscara Estrela Negra', emoji: '🎭', color: '#111827', price: 350 },
+    capacete_vip_cometa: { name: 'Capacete Cometa', emoji: '🪖', color: '#7c3aed', price: 350 },
+    capa_vip_galaxia_real: { name: 'Capa Galáxia Real', emoji: '🦸', color: '#312e81', price: 350 },
+    cajado_vip_lua_cheia: { name: 'Cajado Lua Cheia', emoji: '🪄', color: '#e2e8f0', price: 400 },
+    espada_vip_aurora: { name: 'Espada Aurora', emoji: '⚔️', color: '#2dd4bf', price: 400 },
+    portal_vip_arco_iris: { name: 'Portal Arco-Íris', emoji: '🌀', color: '#f472b6', price: 350 },
+    mochila_vip_ouro_estelar: { name: 'Mochila Ouro Estelar', emoji: '🎒', color: '#f59e0b', price: 350 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -1993,6 +2102,17 @@ const COSMETICS = {
     aura_rato_poeira_queijo: { name: 'Aura Poeira de Queijo', emoji: '🧀', color: '#facc15', price: 100 },
     aura_rato_queijo_estelar: { name: 'Aura Queijo Estelar', emoji: '🌟', color: '#f59e0b', price: 220 },
     aura_rato_rei_dourada: { name: 'Aura Rei Rato Dourada', emoji: '👑', color: '#facc15', price: 450 },
+    // Auras novas do baú comum e do Baú VIP (compra bloqueada).
+    aura_bau_bolhas: { name: 'Aura Bolhas de Sabão', emoji: '🫧', color: '#7dd3fc', price: 110 },
+    aura_bau_confete: { name: 'Aura Confete', emoji: '🎉', color: '#f472b6', price: 115 },
+    aura_bau_vagalumes: { name: 'Aura Vagalumes', emoji: '✨', color: '#a3e635', price: 110 },
+    aura_bau_nuvem: { name: 'Aura Nuvem Fofa', emoji: '☁️', color: '#e0f2fe', price: 105 },
+    aura_bau_arcoiris: { name: 'Aura Arco-Íris', emoji: '🌈', color: '#fb7185', price: 120 },
+    aura_vip_borboletas_douradas: { name: 'Aura Borboletas Douradas', emoji: '🦋', color: '#facc15', price: 350 },
+    aura_vip_oceano_celestial: { name: 'Aura Oceano Celestial', emoji: '🌊', color: '#0ea5e9', price: 350 },
+    aura_vip_fenix_renascida: { name: 'Aura Fênix Renascida', emoji: '🔥', color: '#f97316', price: 350 },
+    aura_vip_jardim_estelar: { name: 'Aura Jardim Estelar', emoji: '🌸', color: '#4ade80', price: 350 },
+    aura_vip_eclipse_dourado: { name: 'Aura Eclipse Dourado', emoji: '🌘', color: '#fbbf24', price: 400 },
   },
   // Montarias/companheiros dos 80 itens VIP novos (só Baú VIP; não estão na
   // Loja de UniGemas — compra bloqueada no 'buycosmetic').
@@ -2006,6 +2126,17 @@ const COSMETICS = {
     pet_vip_mascote_estelar: { name: 'Mascote Estelar', emoji: '🌟🐾', color: '#a855f7', price: 350 },
     pet_vip_fantasma_cosmico_vip: { name: 'Fantasma Cósmico', emoji: '👻🌌', color: '#e0e7ff', price: 350 },
     pet_vip_dragao_infinito: { name: 'Dragão do Infinito', emoji: '🐉♾️', color: '#6d28d9', price: 500 },
+    // Pets novos do baú comum e do Baú VIP (compra bloqueada).
+    pet_bau_gatinho_lua: { name: 'Gatinho da Lua', emoji: '🐱🌙', color: '#f9a8d4', price: 120 },
+    pet_bau_cachorrinho_sol: { name: 'Cachorrinho do Sol', emoji: '🐶☀️', color: '#fbbf24', price: 120 },
+    pet_bau_coelhinho_neve: { name: 'Coelhinho de Neve', emoji: '🐰❄️', color: '#bae6fd', price: 120 },
+    pet_bau_raposinha_folha: { name: 'Raposinha da Folha', emoji: '🦊🍃', color: '#f97316', price: 130 },
+    pet_bau_pandinha_bambu: { name: 'Pandinha do Bambu', emoji: '🐼🎋', color: '#86efac', price: 130 },
+    pet_vip_unicornio_aurora: { name: 'Unicórnio Aurora', emoji: '🦄🌈', color: '#f9a8d4', price: 350 },
+    pet_vip_lobo_aurora: { name: 'Lobo Aurora', emoji: '🐺🌈', color: '#34d399', price: 350 },
+    pet_vip_dragao_cristal: { name: 'Dragão Cristal', emoji: '🐉💎', color: '#67e8f9', price: 350 },
+    pet_vip_gato_cosmico: { name: 'Gato Cósmico', emoji: '🐱🌌', color: '#a855f7', price: 350 },
+    pet_vip_cervo_estelar: { name: 'Cervo Estelar', emoji: '🦌✨', color: '#fbbf24', price: 350 },
   },
 };
 
@@ -2159,7 +2290,7 @@ function grantRankingPrizeReward(u) {
 }
 
 function openChestRewardAura(u, details) {
-  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !RAT_ITEM_IDS.includes(id) && !CALENDAR_ITEM_IDS.includes(id) && !ownsCosmeticId(u, id));
+  const keys = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !BAU_COMUM_IDS.includes(id) && !RAT_ITEM_IDS.includes(id) && !CALENDAR_ITEM_IDS.includes(id) && !ownsCosmeticId(u, id));
   if (!keys.length) { grant(u, 'coins', 60); rewardDetail(details, 'cosmos', 'cosmos', '60 Cosmos (já tem todas as auras do baú)', '🪙', '#f59e0b', ''); return '🪙 +60 Cosmos (já tem todas as auras do baú)'; }
   const id = pick(keys);
   return grantCosmeticReward(u, 'aura', id, details, '');
@@ -3929,6 +4060,7 @@ function handleAction(d) {
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_COMUM_IDS.includes(id)) return { error: '🎁 Esse item é exclusivo do baú comum. Abra o baú da hora no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RAT_ITEM_IDS.includes(id)) return { error: '🐭 Esse item é exclusivo do minijogo Acertar o Rato. Vença no planeta Acertar o Rato para ganhar!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };

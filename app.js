@@ -176,6 +176,17 @@ const UG_SHOP = {
     pet_vip_mascote_estelar: { name: 'Mascote Estelar', emoji: '🌟🐾', price: 0, exclusive: true },
     pet_vip_fantasma_cosmico_vip: { name: 'Fantasma Cósmico', emoji: '👻🌌', price: 0, exclusive: true },
     pet_vip_dragao_infinito: { name: 'Dragão do Infinito', emoji: '🐉♾️', price: 0, exclusive: true },
+    // Pets novos do baú comum e do Baú VIP (não aparecem na Loja).
+    pet_bau_gatinho_lua: { name: 'Gatinho da Lua', emoji: '🐱🌙', price: 0, exclusive: true },
+    pet_bau_cachorrinho_sol: { name: 'Cachorrinho do Sol', emoji: '🐶☀️', price: 0, exclusive: true },
+    pet_bau_coelhinho_neve: { name: 'Coelhinho de Neve', emoji: '🐰❄️', price: 0, exclusive: true },
+    pet_bau_raposinha_folha: { name: 'Raposinha da Folha', emoji: '🦊🍃', price: 0, exclusive: true },
+    pet_bau_pandinha_bambu: { name: 'Pandinha do Bambu', emoji: '🐼🎋', price: 0, exclusive: true },
+    pet_vip_unicornio_aurora: { name: 'Unicórnio Aurora', emoji: '🦄🌈', price: 0, exclusive: true },
+    pet_vip_lobo_aurora: { name: 'Lobo Aurora', emoji: '🐺🌈', price: 0, exclusive: true },
+    pet_vip_dragao_cristal: { name: 'Dragão Cristal', emoji: '🐉💎', price: 0, exclusive: true },
+    pet_vip_gato_cosmico: { name: 'Gato Cósmico', emoji: '🐱🌌', price: 0, exclusive: true },
+    pet_vip_cervo_estelar: { name: 'Cervo Estelar', emoji: '🦌✨', price: 0, exclusive: true },
   },
   planeta: {
     planeta_cristal: { name: 'Planeta Cristal', emoji: '💎', price: 0.99 }, planeta_gelo: { name: 'Planeta Gelo', emoji: '🧊', price: 0.99 },
@@ -248,6 +259,17 @@ const CATALOG = {
     roupa_rato_moletom_buraco: { id: 'roupa_rato_moletom_buraco', name: 'Moletom do Buraco', g: 'u', color: '#78716c', price: 90, exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
     roupa_rato_jaqueta_cacador: { id: 'roupa_rato_jaqueta_cacador', name: 'Jaqueta Caçador de Ratos', g: 'u', color: '#166534', price: 180, exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
     roupa_rato_armadura_rei: { id: 'roupa_rato_armadura_rei', name: 'Armadura do Rei Rato', g: 'u', color: '#b45309', price: 400, exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
+    // Roupas novas do baú comum e do Baú VIP (fora da Loja, nome na Info/mochila).
+    roupa_bau_camiseta_arcoiris: { id: 'roupa_bau_camiseta_arcoiris', name: 'Camiseta Arco-Íris', g: 'u', color: '#f472b6', price: 90, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_bau_jaqueta_menta: { id: 'roupa_bau_jaqueta_menta', name: 'Jaqueta Menta', g: 'u', color: '#34d399', price: 100, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_bau_moletom_pipoca: { id: 'roupa_bau_moletom_pipoca', name: 'Moletom Pipoca', g: 'u', color: '#facc15', price: 95, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_bau_vestido_limao: { id: 'roupa_bau_vestido_limao', name: 'Vestido Limão', g: 'u', color: '#a3e635', price: 100, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_bau_calca_confete: { id: 'roupa_bau_calca_confete', name: 'Calça Confete', g: 'u', color: '#38bdf8', price: 90, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_bau_botas_pocinha: { id: 'roupa_bau_botas_pocinha', name: 'Botas de Pocinha', g: 'u', color: '#0ea5e9', price: 85, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_vip_manto_aurora_imperial: { id: 'roupa_vip_manto_aurora_imperial', name: 'Manto Aurora Imperial', g: 'u', color: '#0f766e', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    roupa_vip_armadura_cristal_lunar: { id: 'roupa_vip_armadura_cristal_lunar', name: 'Armadura Cristal Lunar', g: 'u', color: '#a5f3fc', price: 400, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    roupa_vip_vestido_cometa: { id: 'roupa_vip_vestido_cometa', name: 'Vestido Cometa', g: 'u', color: '#6366f1', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    roupa_vip_jaqueta_ouro_negro: { id: 'roupa_vip_jaqueta_ouro_negro', name: 'Jaqueta Ouro Negro', g: 'u', color: '#111827', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
   },
   trajes: {
     coelho_estelar: { id: 'coelho_estelar', name: 'Traje Coelho Estelar', price: 180, img: '/traje-coelho-estelar.png', featured: true, desc: 'Kigurumi bicolor preto e branco com patinhas rosa, estrela dourada, máscara preta, pantufas de coelho e coelhinho no ombro!' },
@@ -353,6 +375,25 @@ const CATALOG = {
     asas_rato_dourado: { id: 'asas_rato_dourado', name: 'Asas do Rato Dourado', price: 420, emoji: '🪽', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
     espada_rato_queijo_lendaria: { id: 'espada_rato_queijo_lendaria', name: 'Espada Queijo Lendária', price: 430, emoji: '⚔️', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
     portal_rato_buraco_dourado: { id: 'portal_rato_buraco_dourado', name: 'Portal Buraco Dourado', price: 450, emoji: '🌀', exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
+    // Acessórios novos do baú comum e do Baú VIP (fora da Loja, nome na Info/mochila).
+    bone_bau_sol: { id: 'bone_bau_sol', name: 'Boné do Sol', price: 80, emoji: '🧢', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    chapeu_bau_cogumelo: { id: 'chapeu_bau_cogumelo', name: 'Chapéu Cogumelo', price: 90, emoji: '🍄', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    oculos_bau_coracao: { id: 'oculos_bau_coracao', name: 'Óculos Coração', price: 85, emoji: '🕶️', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    mochila_bau_melancia: { id: 'mochila_bau_melancia', name: 'Mochila Melancia', price: 100, emoji: '🎒', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    capa_bau_pipa: { id: 'capa_bau_pipa', name: 'Capa de Pipa', price: 110, emoji: '🪁', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    asas_bau_borboleta: { id: 'asas_bau_borboleta', name: 'Asas de Borboleta', price: 130, emoji: '🦋', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    mascara_bau_gatinho: { id: 'mascara_bau_gatinho', name: 'Máscara Gatinho', price: 90, emoji: '🐱', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    pingente_bau_estrela: { id: 'pingente_bau_estrela', name: 'Pingente Estrela', price: 95, emoji: '📿', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    coroa_vip_safira_real: { id: 'coroa_vip_safira_real', name: 'Coroa Safira Real', price: 350, emoji: '👑', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    asas_vip_aurora_boreal: { id: 'asas_vip_aurora_boreal', name: 'Asas Aurora Boreal', price: 350, emoji: '🪽', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    asas_vip_fenix_azul: { id: 'asas_vip_fenix_azul', name: 'Asas Fênix Azul', price: 350, emoji: '🪽', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    mascara_vip_estrela_negra: { id: 'mascara_vip_estrela_negra', name: 'Máscara Estrela Negra', price: 350, emoji: '🎭', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    capacete_vip_cometa: { id: 'capacete_vip_cometa', name: 'Capacete Cometa', price: 350, emoji: '🪖', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    capa_vip_galaxia_real: { id: 'capa_vip_galaxia_real', name: 'Capa Galáxia Real', price: 350, emoji: '🦸', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    cajado_vip_lua_cheia: { id: 'cajado_vip_lua_cheia', name: 'Cajado Lua Cheia', price: 400, emoji: '🪄', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    espada_vip_aurora: { id: 'espada_vip_aurora', name: 'Espada Aurora', price: 400, emoji: '⚔️', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    portal_vip_arco_iris: { id: 'portal_vip_arco_iris', name: 'Portal Arco-Íris', price: 350, emoji: '🌀', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    mochila_vip_ouro_estelar: { id: 'mochila_vip_ouro_estelar', name: 'Mochila Ouro Estelar', price: 350, emoji: '🎒', exclusive: true, desc: 'Exclusivo do Baú VIP' },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -402,6 +443,17 @@ const CATALOG = {
     aura_rato_poeira_queijo: { id: 'aura_rato_poeira_queijo', name: 'Aura Poeira de Queijo', emoji: '🧀', color: '#facc15', price: 100, exclusive: true, desc: 'Item comum exclusivo do Acertar o Rato (nível Baixo)' },
     aura_rato_queijo_estelar: { id: 'aura_rato_queijo_estelar', name: 'Aura Queijo Estelar', emoji: '🌟', color: '#f59e0b', price: 220, exclusive: true, desc: 'Item raro exclusivo do Acertar o Rato (nível Médio)' },
     aura_rato_rei_dourada: { id: 'aura_rato_rei_dourada', name: 'Aura Rei Rato Dourada', emoji: '👑', color: '#facc15', price: 450, exclusive: true, desc: 'Item lendário exclusivo do Acertar o Rato (nível Alto)' },
+    // Auras novas do baú comum e do Baú VIP (fora da Loja, nome na Info/mochila).
+    aura_bau_bolhas: { id: 'aura_bau_bolhas', name: 'Aura Bolhas de Sabão', emoji: '🫧', color: '#7dd3fc', price: 110, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    aura_bau_confete: { id: 'aura_bau_confete', name: 'Aura Confete', emoji: '🎉', color: '#f472b6', price: 115, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    aura_bau_vagalumes: { id: 'aura_bau_vagalumes', name: 'Aura Vagalumes', emoji: '✨', color: '#a3e635', price: 110, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    aura_bau_nuvem: { id: 'aura_bau_nuvem', name: 'Aura Nuvem Fofa', emoji: '☁️', color: '#e0f2fe', price: 105, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    aura_bau_arcoiris: { id: 'aura_bau_arcoiris', name: 'Aura Arco-Íris', emoji: '🌈', color: '#fb7185', price: 120, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    aura_vip_borboletas_douradas: { id: 'aura_vip_borboletas_douradas', name: 'Aura Borboletas Douradas', emoji: '🦋', color: '#facc15', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    aura_vip_oceano_celestial: { id: 'aura_vip_oceano_celestial', name: 'Aura Oceano Celestial', emoji: '🌊', color: '#0ea5e9', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    aura_vip_fenix_renascida: { id: 'aura_vip_fenix_renascida', name: 'Aura Fênix Renascida', emoji: '🔥', color: '#f97316', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    aura_vip_jardim_estelar: { id: 'aura_vip_jardim_estelar', name: 'Aura Jardim Estelar', emoji: '🌸', color: '#4ade80', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
+    aura_vip_eclipse_dourado: { id: 'aura_vip_eclipse_dourado', name: 'Aura Eclipse Dourado', emoji: '🌘', color: '#fbbf24', price: 400, exclusive: true, desc: 'Exclusivo do Baú VIP' },
   },
 };
 let toastT;
@@ -1925,7 +1977,7 @@ const BAUS_ITENS_UI = {
   bau_mistico: 'Vestido Lilás, Terno Prata, Máscara de Raposa, Asas de Morcego, Aura Eclipse',
   bau_lendario: 'Armadura Dourada, Vestido Aurora, Coroa de Cristal, Espada nas Costas, Aura Luz Divina',
   saco_arvore: 'Casaco Outono, Jaqueta de Couro, Chapéu de Palha, Cesta de Flores, Aura Ciclone',
-  bau_vip: '85 itens exclusivos VIP: coroas, máscaras, asas, auras, lendários, montarias, luxo, raros e supremos (Coroa dos Deuses, Aura do Criador, Dragão do Infinito…)',
+  bau_vip: '109 itens exclusivos VIP: coroas, máscaras, asas, auras, lendários, montarias, luxo, raros e supremos (Coroa dos Deuses, Aura do Criador, Dragão do Infinito…)',
 };
 const COLEC_LENDARIO_UI = 'aura_lendaria_crepusculo';
 const colecInfo = (u, cid = COL_CUR) => {
@@ -2915,6 +2967,7 @@ function chestBoxHtml(u) {
   ${wait > 0
     ? `<div class="umodal-warn">⏳ O próximo baú grátis abre em <b>${wait} min</b>.</div>${has ? `<button data-a="chest" class="w mt">🎁 Abrir agora (usa 1 baú ou chave)</button>` : ''}`
     : `<button data-a="chest" class="w">🎁 Abrir baú da hora (grátis)</button>`}
+  <div class="muted mt">🎁 <b>24 itens novos do baú comum</b> (roupas, acessórios, auras e pets) — o baú só entrega item que você ainda não tem, sem repetir presente!</div>
   <div class="muted mt"><b>🎄 Trajes de inverno — só no baú:</b></div>
   <div class="muted" style="line-height:1.7">${CHEST_WINTER_LIST.map(([n, p]) => `👕 ${n} — <b>${p}%</b>`).join('<br>')}<br>Chance total de cair um deles: <b>12%</b> por baú (só cai o que você ainda não tem).</div>
   ${vipChestHtml(u, 'menu')}`;
