@@ -1834,6 +1834,9 @@ const COSMETICS = {
     dragao_rubi: { name: 'Traje Cavaleiro Dragão', price: 240 },
     guardiao_celestial: { name: 'Traje Guardião Celestial', price: 220 },
     fantasma_cosmico: { name: 'Traje Espectro Cósmico', price: 200 },
+    // Trajes de Natal escolhidos pelo Gilberto (design opção 1) — Loja, Cosmos.
+    papai_noel: { name: 'Traje Papai Noel', price: 250 },
+    mamae_noel: { name: 'Traje Mamãe Noel', price: 250 },
     fantasma_noel: { name: 'Fantasma Noel', price: 300 },
   },
   acessorio: {

@@ -1410,17 +1410,38 @@ export function buildCharacterMesh(member = {}, forGame = false) {
     box(0.09, 0.065, 0.025, 0, 0.09, isFem ? 0.19 : 0.21, goldMat); // fivela
     ring(upperBody, 0.15, 0.045, 0.46); // gola
     if (mamae) {
-      box(0.17, 0.2, 0.02, 0, -0.04, 0.265, fur); // avental
-      for (const y of [0.2, 0.28, 0.36]) box(0.032, 0.032, 0.03, 0, y, 0.18, goldMat); // botões
+      for (const y of [0.2, 0.28, 0.36]) box(0.032, 0.032, 0.03, 0, y, 0.18, goldMat); // botões dourados
+      // Flocos de neve bordados na saia + broche de floco no peito
+      const floco = (x, y, z, s) => {
+        for (const rz of [0, Math.PI / 3, -Math.PI / 3]) {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(0.055 * s, 0.012 * s, 0.012), fur);
+          b.position.set(x, y, z); b.rotation.z = rz; upperBody.add(b);
+        }
+      };
+      floco(-0.13, -0.08, 0.245, 1); floco(0.13, -0.08, 0.245, 1); floco(0, -0.13, 0.275, 1.2);
+      floco(0.11, 0.4, 0.175, 1.1);
+      // Fivela de estrela dourada no cinto
+      const estrela = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), goldMat);
+      estrela.scale.set(1, 1, 0.4); estrela.position.set(0, 0.09, isFem ? 0.21 : 0.23); upperBody.add(estrela);
     } else {
-      box(0.05, 0.32, 0.03, 0, 0.28, 0.2, fur); // faixa do casaco
+      box(0.05, 0.32, 0.03, 0, 0.28, 0.2, fur); // faixa de pelo do casaco
+      for (const y of [0.18, 0.27, 0.36]) box(0.034, 0.034, 0.03, 0.075, y, 0.195, goldMat); // botões dourados
+      // Mochila vermelha de presentes nas costas, com borda de pelo
+      const mochilaMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.65 });
+      box(0.3, 0.36, 0.16, 0, 0.26, -0.26, mochilaMat);
+      box(0.32, 0.07, 0.18, 0, 0.45, -0.26, fur);
+      box(0.07, 0.07, 0.03, 0, 0.3, -0.35, goldMat); // fecho dourado
     }
+    // Botas: marrons (Papai) / vermelhas com fivela dourada (Mamãe), borda de pelo
+    const bootMat = new THREE.MeshStandardMaterial({ color: mamae ? 0xb91c1c : 0x5b3a29, roughness: 0.55 });
     for (const knee of knees) {
-      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.068, 0.11, 12), black);
+      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.068, 0.11, 12), bootMat);
       boot.position.y = -0.14;
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.095, 0.2), black);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.095, 0.2), bootMat);
       foot.position.set(0, -0.195, 0.034);
-      knee.add(boot, foot);
+      const fivela = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.02), goldMat);
+      fivela.position.set(0, -0.16, 0.075);
+      knee.add(boot, foot, fivela);
       ring(knee, 0.07, 0.02, -0.085);
     }
     for (const elbow of elbows) ring(elbow, armRadius, 0.022, -0.105); // punhos
@@ -1529,13 +1550,28 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       headGroup.add(b);
       return b;
     };
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.222, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), white);
+    const gray = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.222, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), mamae ? gray : white);
     hair.position.y = 0.24;
     hair.rotation.x = -0.35;
     headGroup.add(hair);
     if (mamae) {
-      for (const sx of [-1, 1]) ball(0.075, sx * 0.19, 0.16, -0.04); // cabelo lateral
-      ball(0.1, 0, 0.2, -0.2); // coque
+      for (const sx of [-1, 1]) ball(0.075, sx * 0.19, 0.16, -0.04, gray); // cabelo lateral grisalho
+      ball(0.105, 0, 0.47, -0.08, gray); // coque grisalho no topo
+      // Laço vermelho + azevinho no coque
+      for (const sx of [-1, 1]) {
+        const laco = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.11, 8), red);
+        laco.position.set(sx * 0.07, 0.55, -0.03); laco.rotation.z = sx * 1.25; headGroup.add(laco);
+      }
+      ball(0.028, 0, 0.55, -0.02, red);
+      const verde = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.7 });
+      ball(0.032, -0.1, 0.52, 0.0, verde).scale.set(1.4, 0.5, 0.8);
+      ball(0.018, -0.085, 0.5, 0.03, red); ball(0.018, -0.11, 0.485, 0.025, red); // frutinhas
+      // Brincos de estrela dourada
+      for (const sx of [-1, 1]) {
+        const brinco = new THREE.Mesh(new THREE.OctahedronGeometry(0.028), goldMat);
+        brinco.scale.set(1, 1.2, 0.45); brinco.position.set(sx * 0.215, 0.1, 0.02); headGroup.add(brinco);
+      }
       for (const sx of [-1, 1]) {
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 8, 18), goldMat);
         rim.position.set(sx * 0.075, 0.225, 0.222);
@@ -1552,7 +1588,8 @@ export function buildCharacterMesh(member = {}, forGame = false) {
     }
     // O gorro do traje sai de cena se o jogador equipar outro item no topo da cabeça
     const outroChapeu = ['coroa_real', 'cartola_estelar', 'chapeu_noel', 'colecao_patch_gorro_natal', 'colecao_patch_coroa_neve', 'bone_estelar', 'chapeu_palha', 'coroa_cristal', 'coroa_mestre_ranking', 'bone_rato_buraco', 'coroa_rato_rei'].includes(m.acc);
-    if (!outroChapeu) {
+    if (!outroChapeu && !mamae) {
+      // Gorro do Papai Noel: borda de pelo, ponta caída, pompom e estrela dourada
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.232, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), red);
       dome.position.y = 0.25;
       headGroup.add(dome);
@@ -1560,15 +1597,13 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       trim.rotation.x = Math.PI / 2;
       trim.position.y = 0.32;
       headGroup.add(trim);
-      if (mamae) {
-        ball(0.055, 0, 0.5, -0.02);
-      } else {
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 14), red);
-        cone.position.set(0.05, 0.55, -0.02);
-        cone.rotation.z = -0.4;
-        headGroup.add(cone);
-        ball(0.058, 0.11, 0.69, -0.02);
-      }
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 14), red);
+      cone.position.set(0.05, 0.55, -0.02);
+      cone.rotation.z = -0.4;
+      headGroup.add(cone);
+      ball(0.058, 0.11, 0.69, -0.02); // pompom
+      const estrela = new THREE.Mesh(new THREE.OctahedronGeometry(0.04), goldMat);
+      estrela.scale.set(1, 1.2, 0.4); estrela.position.set(0.13, 0.38, 0.17); headGroup.add(estrela);
     }
   } else if (traje === 'fantasma_cosmico') {
     const hood = new THREE.Mesh(new THREE.SphereGeometry(0.232, 14, 12), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.7 }));

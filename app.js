@@ -256,6 +256,8 @@ const CATALOG = {
     dragao_rubi: { id: 'dragao_rubi', name: 'Traje Cavaleiro Dragão', price: 240, desc: 'Elmo com chifres dourados, ombreiras reais e cauda dracônica.' },
     guardiao_celestial: { id: 'guardiao_celestial', name: 'Traje Guardião Celestial', price: 220, desc: 'Armadura branca e dourada com núcleo estelar e manto celestial.' },
     fantasma_cosmico: { id: 'fantasma_cosmico', name: 'Traje Espectro Cósmico', price: 200, desc: 'Manto espectral translúcido com capuz sombrio e olhos ciano.' },
+    papai_noel: { id: 'papai_noel', name: 'Traje Papai Noel', price: 250, emoji: '🎅', desc: '🎄 Natal: gorro com pompom e estrela dourada, barba branca, casaco vermelho de pelo branco, cinto de fivela dourada e mochila de presentes!' },
+    mamae_noel: { id: 'mamae_noel', name: 'Traje Mamãe Noel', price: 250, emoji: '🤶', desc: '🎄 Natal: coque grisalho com laço vermelho, óculos redondos, vestido vermelho com flocos de neve e botas vermelhas!' },
     fantasma_noel: { id: 'fantasma_noel', name: 'Fantasma Noel', price: 300, exclusive: true, desc: 'Traje especial de Natal: máscara e capuz (Loja de UniGemas)' },
   },
   accessories: {
@@ -2675,7 +2677,7 @@ function menuShopHtml(u) {
     </div>` : '';
     const otherCards = `<div class="cgrid mt">${rest.map((t) => {
       const own = ownsItem(u, 'traje', t.id), on = u.traje === t.id;
-      return `<div class="citem ${on ? 'on' : ''}"><b>🎭 ${esc(t.name)}</b><span class="muted">${esc(t.desc)}</span><div class="row between mt"><span>🪙 ${t.price} CS</span><div class="row"><button class="sec" data-a="previewcosmetic" data-kind="traje" data-id="${t.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" data-a="equip" data-id="traje:${t.id}">${on ? 'Equipado' : 'Vestir'}</button>` : `<button data-a="buycosmetic" data-kind="traje" data-id="${t.id}">Comprar</button>`}</div></div></div>`;
+      return `<div class="citem ${on ? 'on' : ''}"><b>${t.emoji || '🎭'} ${esc(t.name)}</b><span class="muted">${esc(t.desc)}</span><div class="row between mt"><span>🪙 ${t.price} CS</span><div class="row"><button class="sec" data-a="previewcosmetic" data-kind="traje" data-id="${t.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" data-a="equip" data-id="traje:${t.id}">${on ? 'Equipado' : 'Vestir'}</button>` : `<button data-a="buycosmetic" data-kind="traje" data-id="${t.id}">Comprar</button>`}</div></div></div>`;
     }).join('')}</div>`;
     body = featCard + otherCards;
   } else if (cat === 'roupas') {
