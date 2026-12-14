@@ -271,6 +271,8 @@ const AURA_SPECS = {
   aura_vip_fenix_renascida: { primary: 0xf97316, secondary: 0xffffff, count: 13, shape: 'ember', speed: 2.2 },
   aura_vip_jardim_estelar: { primary: 0x4ade80, secondary: 0xffffff, count: 13, shape: 'petal', speed: 2.2 },
   aura_vip_eclipse_dourado: { primary: 0xfbbf24, secondary: 0xffffff, count: 13, shape: 'orb', speed: 2.2 },
+  // Aura do Calendário de Natal (faltava o visual: equipada ficava invisível)
+  aura_neve_estelar: { primary: 0x38bdf8, secondary: 0xffffff, count: 13, shape: 'star', speed: 1.7 },
 };
 
 // ---------- Acessórios dos 80 itens VIP novos ----------
@@ -544,74 +546,109 @@ function buildVipAccessory(acc, ctx) {
   return true;
 }
 
+// Cor da aura sempre viva: aura escura (sombria, eclipse, preta...) clareia
+// para o anel/partícula não sumir no chão escuro do planeta.
+function auraBrightColor(hex) {
+  const c = new THREE.Color(hex);
+  const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  if (lum < 0.34) c.lerp(new THREE.Color(0xffffff), Math.min(0.62, (0.34 - lum) * 1.7));
+  return c;
+}
+// Geometrias das partículas compartilhadas entre todas as auras (leve no celular).
+const _auraMoteGeom = {};
+function auraMoteGeometry(shape) {
+  if (_auraMoteGeom[shape]) return _auraMoteGeom[shape];
+  let g;
+  if (shape === 'petal') g = new THREE.PlaneGeometry(0.15, 0.105);
+  else if (shape === 'bolt') { g = new THREE.ConeGeometry(0.055, 0.24, 4); g.scale(1, 1, 0.45); }
+  else if (shape === 'ember') g = new THREE.ConeGeometry(0.06, 0.19, 6);
+  else if (shape === 'orb') g = new THREE.SphereGeometry(0.058, 10, 8);
+  else if (shape === 'rune') { g = new THREE.BoxGeometry(0.095, 0.095, 0.022); g.rotateZ(Math.PI / 4); }
+  else { g = new THREE.OctahedronGeometry(0.062, 0); g.scale(1, 1.7, 1); } // star
+  return (_auraMoteGeom[shape] = g);
+}
+
 function buildAuraGroup(auraId) {
-  const spec = AURA_SPECS[auraId];
-  if (!spec) return null;
+  // Aura sem spec nunca fica invisível: cai num visual padrão bem visível.
+  const spec = AURA_SPECS[auraId] || { primary: 0xa855f7, secondary: 0xfacc15, count: 12, shape: 'star', speed: 2.0 };
   const group = new THREE.Group();
   const rings = [];
   const motes = [];
-  // Soft animated aura halo around the avatar
-  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.58, 16, 12), new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.10, wireframe: false, depthWrite: false }));
-  halo.scale.set(1, 1.65, 1); halo.position.y = 0.78; group.add(halo);
-
-  const ringMat1 = new THREE.MeshBasicMaterial({
-    color: spec.primary, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false,
+  const colA = auraBrightColor(spec.primary);
+  const colB = auraBrightColor(spec.secondary);
+  const basic = (color, opacity, extra = {}) => new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity, depthWrite: false, ...extra,
   });
-  const ring1 = new THREE.Mesh(
-    new THREE.RingGeometry(auraId === 'aura_arcana' ? 0.56 : 0.48, auraId === 'aura_arcana' ? 0.65 : 0.55, auraId === 'aura_arcana' ? 6 : 32),
-    ringMat1,
-  );
-  ring1.rotation.x = -Math.PI / 2;
-  ring1.position.y = 0.025;
-  group.add(ring1);
-  rings.push({ mesh: ring1, axis: 'z', spd: spec.speed * 0.65 });
 
-  const ringMat2 = new THREE.MeshBasicMaterial({
-    color: spec.secondary, transparent: true, opacity: 0.48, side: THREE.DoubleSide, depthWrite: false,
-  });
-  const ring2 = new THREE.Mesh(
-    new THREE.TorusGeometry(0.46, 0.014, 8, auraId === 'aura_arcana' ? 8 : 28),
-    ringMat2,
-  );
-  ring2.rotation.x = Math.PI / 2.35;
-  ring2.position.y = 0.72;
-  group.add(ring2);
-  rings.push({ mesh: ring2, axis: 'y', spd: -spec.speed * 0.85 });
+  // Brilho macio no chão (disco com degradê) — sem bolha ao redor do corpo.
+  const glowGeom = new THREE.CircleGeometry(0.85, 36);
+  glowGeom.rotateX(-Math.PI / 2);
+  const halo = new THREE.Mesh(glowGeom, basic(colA, 0.3, { map: emberTexture(), blending: THREE.AdditiveBlending }));
+  halo.position.y = 0.012;
+  group.add(halo);
 
-  if (auraId === 'aura_raio' || auraId === 'aura_celestial' || auraId === 'aura_sombria' || auraId === 'aura_fogo_azul' || auraId === 'aura_magma' || auraId === 'aura_estrelas' || auraId === 'aura_petalas_sakura' || auraId === 'aura_aurora_boreal' || auraId === 'aura_eclipse' || auraId === 'aura_luz_divina' || auraId === 'aura_ciclone' || auraId === 'aura_neon_cyber' || auraId === 'aura_veneno' || auraId === 'aura_mestre_ranking' || auraId === 'aura_lendaria_crepusculo' || auraId === 'aura_vip_coroa_solar' || auraId.startsWith('aura_vip_') || auraId.startsWith('aura_rato_')) {
-    const ring3 = new THREE.Mesh(
-      new THREE.TorusGeometry(0.42, 0.011, 6, 24),
-      new THREE.MeshBasicMaterial({ color: spec.primary, transparent: true, opacity: 0.42, depthWrite: false }),
-    );
-    ring3.rotation.x = -Math.PI / 2.6;
-    ring3.rotation.z = 0.45;
-    ring3.position.y = 0.82;
-    group.add(ring3);
-    rings.push({ mesh: ring3, axis: 'y', spd: spec.speed * 1.1 });
+  // Círculo mágico no chão: anel grosso e forte + anel interno + arcos girando.
+  const rimGeom = new THREE.RingGeometry(0.58, 0.72, auraId === 'aura_arcana' ? 6 : 48);
+  rimGeom.rotateX(-Math.PI / 2);
+  const rim = new THREE.Mesh(rimGeom, basic(colA, 0.92, { side: THREE.DoubleSide }));
+  rim.position.y = 0.02;
+  group.add(rim);
+  rings.push({ mesh: rim, axis: 'y', spd: spec.speed * 0.35 });
+
+  const innerGeom = new THREE.RingGeometry(0.38, 0.45, auraId === 'aura_arcana' ? 6 : 40);
+  innerGeom.rotateX(-Math.PI / 2);
+  const inner = new THREE.Mesh(innerGeom, basic(colB, 0.75, { side: THREE.DoubleSide }));
+  inner.position.y = 0.022;
+  group.add(inner);
+  rings.push({ mesh: inner, axis: 'y', spd: -spec.speed * 0.5 });
+
+  const arcs = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const arcGeom = new THREE.RingGeometry(0.78, 0.88, 20, 1, (i / 3) * Math.PI * 2, 1.25);
+    arcGeom.rotateX(-Math.PI / 2);
+    const arc = new THREE.Mesh(arcGeom, basic(colB, 0.85, { side: THREE.DoubleSide }));
+    arc.position.y = 0.018;
+    arcs.add(arc);
+  }
+  group.add(arcs);
+  rings.push({ mesh: arcs, axis: 'y', spd: -spec.speed * 0.8 });
+
+  // Anéis de energia ao redor do corpo (grossos, inclinados, girando).
+  const orbit1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.032, 8, 40), basic(colA, 0.9));
+  orbit1.rotation.x = Math.PI / 2.5;
+  orbit1.position.y = 0.74;
+  group.add(orbit1);
+  rings.push({ mesh: orbit1, axis: 'y', spd: spec.speed * 0.9 });
+
+  const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.024, 8, 36), basic(colB, 0.85));
+  orbit2.rotation.x = -Math.PI / 2.7;
+  orbit2.rotation.z = 0.5;
+  orbit2.position.y = 0.95;
+  group.add(orbit2);
+  rings.push({ mesh: orbit2, axis: 'y', spd: -spec.speed * 1.15 });
+
+  if (spec.count >= 13) { // aura premium: terceiro anel
+    const orbit3 = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.02, 8, 36), basic(colA, 0.7));
+    orbit3.rotation.x = Math.PI / 1.9;
+    orbit3.rotation.z = -0.4;
+    orbit3.position.y = 0.55;
+    group.add(orbit3);
+    rings.push({ mesh: orbit3, axis: 'y', spd: spec.speed * 1.4 });
   }
 
-  const moteMat1 = new THREE.MeshStandardMaterial({
-    color: spec.primary, emissive: spec.primary, emissiveIntensity: 1.15, roughness: 0.2, transparent: true, opacity: 0.9, depthWrite: false,
-  });
-  const moteMat2 = new THREE.MeshStandardMaterial({
-    color: spec.secondary, emissive: spec.secondary, emissiveIntensity: 1.1, roughness: 0.25, transparent: true, opacity: 0.85, depthWrite: false,
-  });
-
-  for (let i = 0; i < spec.count; i++) {
-    const geom = spec.shape === 'petal'
-      ? new THREE.PlaneGeometry(0.08, 0.055)
-      : spec.shape === 'bolt'
-        ? new THREE.ConeGeometry(0.032, 0.14, 4)
-        : new THREE.OctahedronGeometry(spec.shape === 'orb' ? 0.045 : 0.038, 0);
-    const mat = i % 2 === 0 ? moteMat1 : moteMat2;
-    if (spec.shape === 'petal') mat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geom, mat);
-    const phase = (i / spec.count) * Math.PI * 2;
-    const rad = 0.42 + (i % 3) * 0.075;
-    const baseY = 0.25 + (i / spec.count) * 1.05;
-    mesh.position.set(Math.cos(phase) * rad, baseY, Math.sin(phase) * rad);
+  // Partículas grandes subindo ao redor do corpo, na forma da aura.
+  const moteMat1 = basic(colA, 0.96, spec.shape === 'petal' ? { side: THREE.DoubleSide } : {});
+  const moteMat2 = basic(colB, 0.96, spec.shape === 'petal' ? { side: THREE.DoubleSide } : {});
+  const geom = auraMoteGeometry(spec.shape);
+  const count = Math.max(12, Math.min(18, spec.count + 4));
+  for (let i = 0; i < count; i++) {
+    const mesh = new THREE.Mesh(geom, i % 2 === 0 ? moteMat1 : moteMat2);
+    const phase = (i / count) * Math.PI * 2;
+    const rad = 0.52 + (i % 3) * 0.09;
+    const baseY = (i / count) * 1.3;
+    mesh.position.set(Math.cos(phase) * rad, 0.15 + baseY, Math.sin(phase) * rad);
     group.add(mesh);
-    motes.push({ mesh, phase, rad, baseY, speed: spec.speed * (0.85 + (i % 3) * 0.18) });
+    motes.push({ mesh, phase, rad, baseY, speed: spec.speed * (0.8 + (i % 3) * 0.16) });
   }
 
   return { group, rings, motes, halo };
@@ -1016,21 +1053,22 @@ function animateCharacter(anim, dt, elapsed, moving = false, phaseOffset = 0, em
     }
   }
   if (anim.aura) {
-    const pulse = 1 + Math.sin(elapsed * 3.1) * 0.09;
+    const pulse = 1 + Math.sin(elapsed * 3.1) * 0.05;
     if (anim.aura.halo) {
-      anim.aura.halo.scale.set(pulse, 1.65 * pulse, pulse);
-      anim.aura.halo.material.opacity = 0.075 + (Math.sin(elapsed * 3.1) + 1) * 0.025;
+      anim.aura.halo.scale.set(pulse, 1, pulse);
+      anim.aura.halo.material.opacity = 0.24 + (Math.sin(elapsed * 3.1) + 1) * 0.07;
     }
     for (const r of anim.aura.rings) { r.mesh.rotation[r.axis] += dt * r.spd; r.mesh.scale.setScalar(pulse); }
     for (const m of anim.aura.motes) {
       const t = elapsed * m.speed + m.phase;
       m.mesh.position.set(
         Math.cos(t) * m.rad,
-        0.18 + ((m.baseY + elapsed * 0.35) % 1.15),
+        0.12 + ((m.baseY + elapsed * 0.32) % 1.38),
         Math.sin(t) * m.rad,
       );
       m.mesh.rotation.y = t * 1.4;
       m.mesh.rotation.x = Math.sin(t) * 0.5;
+      m.mesh.scale.setScalar(1 + Math.sin(t * 3) * 0.2);
     }
   }
   if (anim.authority) {
