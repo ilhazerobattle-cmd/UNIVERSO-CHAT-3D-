@@ -1040,11 +1040,59 @@ const roomLogs = new Map();
 const GUIA_LINHAS = [
   '🤖 Guia Estelar: Olá, seja bem-vindo ao Universo Chat! Eu sou o guia e vou te mostrar como funciona.',
   '🤖 Guia Estelar: Use o analógico na tela ou as setas do teclado para andar. Toque em outro jogador para ver o perfil dele.',
-  '🤖 Guia Estelar: Na aba Planetas você escolhe onde ficar. Na Loja você compra trajes, pets e planetas. No Menu → Configuração ficam o código da sua conta e o resgate de códigos.',
+  '🤖 Guia Estelar: Na aba Principal você escolhe o planeta. Trajes e personagem ficam em Menu → Roupas; acessórios, auras e pets ficam em Menu → Itens. Pergunte no chat “onde fica...?” que eu respondo.',
   '🤖 Guia Estelar: Para chamar alguém use @nome no chat. Digite /ajuda para ver todos os comandos. Boa viagem!',
 ];
 function guiaEnviar(room) {
   GUIA_LINHAS.forEach((txt, i) => setTimeout(() => say(room, null, txt, true), 1200 * i));
+}
+// Respostas do Guia Estelar quando alguém pergunta onde fica alguma coisa.
+// A detecção ignora acento/caixa e exige intenção de pergunta/localização,
+// para não responder a qualquer mensagem que só mencione o assunto.
+const GUIA_ONDE = [
+  { id: 'trajes', re: /\btrajes?\b/, txt: '🎭 Trajes: Menu → Roupas → Trajes.' },
+  { id: 'acessorios', re: /\bacessorios?\b/, txt: '✨ Acessórios: Menu → Itens → Acessórios.' },
+  { id: 'pets', re: /\b(?:pets?|mascotes?)\b/, txt: '🐾 Pets: Menu → Itens → Pets.' },
+  { id: 'personagem', re: /\b(?:personage(?:m|ns)|avatar)\b/, txt: '👤 Personagem: Menu → Roupas → Personagens. Lá você troca o seu.' },
+  { id: 'planetas', re: /\bplanetas?\b/, txt: '🪐 Planetas: aba Principal, na lista de planetas.' },
+  { id: 'auras', re: /\bauras?\b/, txt: '🌀 Auras: Menu → Itens → ✨ Auras.' },
+  { id: 'autoridade', re: /\b(?:autoridades?|cargos?)\b/, txt: '🛡️ Autoridade: Menu → Autoridade. Lá você vê a sua e a porcentagem de todo mundo.' },
+];
+function guiaOndeTopicos(text) {
+  const q = ` ${norm(text).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  if (!q.trim()) return [];
+  const topics = GUIA_ONDE
+    .map((topic) => ({ ...topic, at: q.search(topic.re) }))
+    .filter((topic) => topic.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  if (!topics.length) return [];
+
+  const perguntaOnde = /\b(?:onde|aonde|cade)\b/.test(q);
+  const comoAcessa = /\bcomo\b.*\b(?:vejo|ver|acho|achar|encontro|encontrar|troco|trocar|mudo|mudar|equipo|equipar|acesso|acessar|entro|entrar|vou|ir)\b/.test(q);
+  const qualLugar = /\b(?:qual|em que|em qual)\s+(?:aba|menu|opcao|lugar|caminho)\b/.test(q)
+    || /\bcaminho\s+(?:para|pra|do|da|dos|das)\b/.test(q);
+  const queroAcessar = /\b(?:quero|preciso|queria)\b.*\b(?:ver|trocar|mudar|equipar|acessar|achar|encontrar)\b/.test(q);
+  const naoAcho = /\bnao\s+(?:acho|encontro|sei)\b/.test(q);
+  if (!(perguntaOnde || comoAcessa || qualLugar || queroAcessar || naoAcho)) return [];
+
+  // “Eu sei onde fica...” é afirmação, não pergunta. Já “não sei onde” e
+  // “alguém sabe onde” continuam valendo como pedido de ajuda.
+  if (/\bsei onde\b/.test(q) && !/\bnao sei onde\b/.test(q) && !/\b(?:alguem|quem)\s+sabe onde\b/.test(q)) return [];
+  // “Onde compro...” é pergunta de compra, não de onde a coisa fica no Menu.
+  if (/\b(?:compro|comprar|compra|vende|vender|venda)\b/.test(q)
+    && !/\b(?:fica|ficam|vejo|ver|troco|trocar|equipo|equipar)\b/.test(q)) return [];
+  return topics;
+}
+const guiaOndeUltima = new Map(); // sala+assunto -> última resposta (respiro anti-spam)
+function guiaResponderOnde(room, text) {
+  const topics = guiaOndeTopicos(text);
+  if (!room || !topics.length) return false;
+  const now = Date.now();
+  const fresh = topics.filter((topic) => now - (guiaOndeUltima.get(`${room}\0${topic.id}`) || 0) >= 20000);
+  if (!fresh.length) return false;
+  for (const topic of fresh) guiaOndeUltima.set(`${room}\0${topic.id}`, now);
+  say(room, null, `🤖 Guia Estelar:\n${fresh.map((topic) => topic.txt).join('\n')}`, true);
+  return true;
 }
 const say = (room, from, text, sys, extra = {}) => {
   const msg = { from, text, sys: !!sys, ts: Date.now(), ...extra };
@@ -3482,7 +3530,9 @@ function handleAction(d) {
         const sec = Math.ceil((u.mutedUntil - Date.now()) / 1000);
         return { error: `🔇 Você está silenciado no chat por mais ${sec}s.` };
       }
-      say(o.room, pub(u), text); return { ok: true };
+      say(o.room, pub(u), text);
+      guiaResponderOnde(o.room, text);
+      return { ok: true };
     }
     case 'sharemusic': {
       if (!o.room) return { error: 'Entre em um planeta para compartilhar a música.' };
