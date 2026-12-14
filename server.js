@@ -284,7 +284,7 @@ function normalizeUser(u) {
   u.colecTradeCount = Math.max(0, Math.trunc(Number(u.colecTradeCount) || 0)) || (u.colecDone.includes('reliquias_crepusculo') ? 1 : 0);
   u.progress = Math.max(0, Number(u.progress) || 0);
   u.chests = Number(u.chests) || 0;
-  u.vipChestAt = Number(u.vipChestAt) || 0; // última abertura do Baú VIP (cooldown de 6h)
+  u.vipChestAt = Number(u.vipChestAt) || 0; // última abertura do Baú VIP (cooldown de 1h)
   u.inv ||= {};
   u.tools = Array.isArray(u.tools) ? u.tools : [];
   u.items = Array.isArray(u.items) ? u.items : [];
@@ -851,7 +851,7 @@ const me = (u) => {
     chestWaitMin: Math.min(60, Math.max(0, Math.ceil(((u.chestAt || 0) + CHEST_COOLDOWN_MS - Date.now()) / 60000))),
     chestAt: u.chestAt || 0, // o cliente calcula o tempo restante na hora de renderizar (o chestWaitMin ficava velho e o botão nunca aparecia)
     vipChestAt: u.vipChestAt || 0,
-    vipChestWaitMin: Math.min(360, Math.max(0, Math.ceil(((u.vipChestAt || 0) + 6 * 60 * 60 * 1000 - Date.now()) / 60000))),
+    vipChestWaitMin: Math.min(60, Math.max(0, Math.ceil(((u.vipChestAt || 0) + 60 * 60 * 1000 - Date.now()) / 60000))),
     inv: u.inv,
     infoFavorites: infoFavoriteItems(u).map((x) => x.ref),
     favoritePages: infoFavoritePages(u),
@@ -1387,12 +1387,12 @@ const BAUS_ITENS = {
 };
 const BAUS_ITENS_CHANCE = 0.5; // 50% de chance de vir 1 item exclusivo por abertura do baú do evento
 const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
-// Baú VIP: só jogador VIP abre, grátis a cada 6 horas. O conjunto abaixo é
+// Baú VIP: só jogador VIP abre, grátis a cada 1 hora. O conjunto abaixo é
 // NOVO e exclusivo dele (2 roupas + 2 acessórios + 1 aura, visual dourado de
 // coroa) — não reaproveita item da Loja nem dos baús de evento e a compra é
 // bloqueada no 'buycosmetic'. Também não cai no baú comum (ver
 // openChestRewardAura, que exclui estes ids do sorteio de aura).
-const BAU_VIP_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const BAU_VIP_COOLDOWN_MS = 60 * 60 * 1000;
 const BAU_VIP_ITEM_CHANCE = 0.75; // 75% de chance de vir 1 item exclusivo VIP que ainda não tem
 const BAU_VIP_ITENS = [
   ['roupa', 'roupa_vip_terno_safira'], ['roupa', 'roupa_vip_vestido_rubi'],
@@ -3705,14 +3705,14 @@ function handleAction(d) {
     }
     case 'openvipchest': {
       // Baú VIP: só VIP abre (VIP infinito do /gerarvip conta igual), grátis
-      // a cada 6 horas. O servidor valida VIP e cooldown — cliente adulterado
+      // a cada 1 hora. O servidor valida VIP e cooldown — cliente adulterado
       // não abre sem ser VIP nem antes da hora.
       if (!u.vip && !u.vipPermanent) return { error: '👑 Só para VIP! O Baú VIP é exclusivo de jogadores VIP. Peça um código VIP ao Dono e resgate em Menu → Configuração.' };
       let wait = (u.vipChestAt || 0) + BAU_VIP_COOLDOWN_MS - Date.now();
       if (wait > BAU_VIP_COOLDOWN_MS) wait = 0; // vipChestAt no futuro (relógio/dado torto): não trava para sempre
       if (wait > 0) {
         const totalMin = Math.ceil(wait / 60000), h = Math.floor(totalMin / 60), m = totalMin % 60;
-        return { error: `👑 O Baú VIP só abre de novo em ${h ? `${h}h ` : ''}${m} min.` };
+        return { error: `👑 O Baú VIP só abre de novo em ${h && m ? `${h}h ${m} min` : h ? `${h}h` : `${m} min`}.` };
       }
       u.vipChestAt = Date.now();
       const rewardItems = [];

@@ -2217,15 +2217,15 @@ function showChestReveal(title, r, theme = 'normal') {
 }
 function vipChestHtml(u, place = 'menu') {
   const isVip = !!(u.vip || u.vipPermanent);
-  const waitMs = !u.vipChestAt || u.vipChestAt - Date.now() > 6 * 3600000 ? 0 : Math.max(0, u.vipChestAt + 6 * 3600000 - Date.now());
+  const waitMs = !u.vipChestAt || u.vipChestAt - Date.now() > 3600000 ? 0 : Math.max(0, u.vipChestAt + 3600000 - Date.now());
   const totalMin = Math.ceil(waitMs / 60000), h = Math.floor(totalMin / 60), m = totalMin % 60;
-  const waitTxt = h ? `${h}h ${m} min` : `${m} min`;
+  const waitTxt = h && m ? `${h}h ${m} min` : h ? `${h}h` : `${m} min`;
   return `<div id="vipchestbox-${place}" style="margin-top:14px;border:2px solid rgba(250,204,21,.8);border-radius:20px;padding:14px;background:linear-gradient(150deg,rgba(113,63,18,.72),rgba(30,20,5,.92) 58%,rgba(69,26,3,.82));box-shadow:0 0 22px rgba(245,158,11,.28)">
     <div style="display:flex;gap:12px;align-items:center">
       <div style="flex:none;width:82px;${isVip ? '' : 'filter:grayscale(.75);opacity:.62'}">${rewardArtSvg({ kind: 'bau', id: 'bau_vip', name: 'Baú VIP', emoji: '👑', color: '#f59e0b' })}</div>
       <div style="min-width:0">
         <b style="font-size:19px;color:#fde68a">👑 Baú VIP</b>
-        <div class="muted" style="margin-top:3px;line-height:1.4">Só para VIP, <b>grátis a cada 6 horas</b>: muitos Cosmos, chance de UniGema, peça da coleção e item exclusivo VIP.</div>
+        <div class="muted" style="margin-top:3px;line-height:1.4">Só para VIP, <b>grátis a cada 1 hora</b>: muitos Cosmos, chance de UniGema, peça da coleção e item exclusivo VIP.</div>
         <small class="muted" style="display:block;margin-top:5px;line-height:1.4">✨ Pode vir: ${esc(BAUS_ITENS_UI.bau_vip)}</small>
       </div>
     </div>
