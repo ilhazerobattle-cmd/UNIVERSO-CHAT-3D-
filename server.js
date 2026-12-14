@@ -312,6 +312,9 @@ function normalizeUser(u) {
   u.family.parents = Array.isArray(u.family.parents) ? u.family.parents : [];
   u.family.children = Array.isArray(u.family.children) ? u.family.children : [];
   u.famReqs = Array.isArray(u.famReqs) ? u.famReqs : [];
+  // Correio: pessoas silenciadas/bloqueadas no PV (chaves de conta; valem ao sair e entrar).
+  u.mailMuted = Array.isArray(u.mailMuted) ? [...new Set(u.mailMuted.filter((x) => typeof x === 'string'))].slice(0, 200) : [];
+  u.mailBlocked = Array.isArray(u.mailBlocked) ? [...new Set(u.mailBlocked.filter((x) => typeof x === 'string'))].slice(0, 200) : [];
   u.guildInvites = Array.isArray(u.guildInvites) ? u.guildInvites : [];
   u.redeemed = Array.isArray(u.redeemed) ? u.redeemed : [];
   u.createdAt ||= Date.now();
@@ -888,6 +891,8 @@ const me = (u) => {
     guildInvites,
     staff: staffView(u),
     mail: (u.mail || []).map((m) => (m.voice ? { ...m, voice: { id: m.voice.id, dur: m.voice.dur } } : m)),
+    mailMuted: (u.mailMuted || []).map((mk) => db.users[mk]?.name).filter(Boolean),
+    mailBlocked: (u.mailBlocked || []).map((mk) => db.users[mk]?.name).filter(Boolean),
     profileViews: (u.profileViews || []).slice(0, 30),
     profileViewsTotal: u.profileViewsTotal || 0,
   };
@@ -1117,7 +1122,19 @@ const pushMove = (room, name, pos, mover) => {
   if (!room) return;
   for (const [k, o] of online) if (o.room === room && !(mover && hiddenFrom(mover, db.users[k]))) send(o.res, 'move', { room, name, x: pos.x, z: pos.z, ry: pos.ry });
 };
-const addMail = (u, txt, extra = {}) => { u.mail.push({ txt, ts: Date.now(), ...extra }); trimMail(u); };
+// Correio sem conversa "Notificações": aviso do sistema (sem remetente) NÃO vira
+// mensagem na caixa de entrada — era a conversa 🔔 Notificações que ficava no topo
+// do Correio recebendo aviso repetido (coleção, autoridade, prisão etc.). Só entra
+// no correio o que é de pessoa (from/to/mine/famReq) ou marcado important (código
+// VIP/presente/conta/caverna, pedido Pix para o Dono, planeta vendido, feedback):
+// esses aparecem em Menu → Configuração, sem criar a conversa de novo.
+const addMail = (u, txt, extra = {}) => {
+  const dePessoa = extra.from || extra.to || extra.mine || extra.famReq;
+  if (!dePessoa && !extra.important) return;
+  const { important, ...rest } = extra;
+  u.mail.push({ txt, ts: Date.now(), ...rest });
+  trimMail(u);
+};
 
 function moveTo(k, room) {
   const o = online.get(k); if (!o) return;
@@ -2967,10 +2984,10 @@ function command(k, u, text) {
       if (!dest) return reply('Quem vai receber o código não foi encontrado.');
     }
     if (dest) {
-      addMail(dest, `🔑 O código da conta "${t.name}" é: ${shown}\nGuarde bem e entre com ele na tela de login. Não passe para ninguém.`);
+      addMail(dest, `🔑 O código da conta "${t.name}" é: ${shown}\nGuarde bem e entre com ele na tela de login. Não passe para ninguém.`, { important: true });
       if (rq) { rq.status = 'resolvido'; rq.by = u.name; rq.doneAt = Date.now(); }
       save(); pushMe(dest.key);
-      return reply(`🔑 Código de ${t.name}: ${shown}\n✅ Enviado ao correio de ${dest.name}${rq ? ` (pedido #${rq.id} resolvido)` : ''}.`);
+      return reply(`🔑 Código de ${t.name}: ${shown}\n✅ Guardado em Menu → Configuração de ${dest.name}${rq ? ` (pedido #${rq.id} resolvido)` : ''}.`);
     }
     return reply(`🔑 Código de ${t.name}: ${shown}\n(só você está vendo)`);
   }
@@ -3012,18 +3029,18 @@ function command(k, u, text) {
     let code; do { code = 'GIFT-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.giftCodes[code] || db.caveRedeemCodes?.[code]);
     db.giftCodes[code] = { key: t.key, coins, uc, chests, used: false, createdAt: Date.now() };
     const parts = [coins && `${coins} Cosmos`, uc && `${uc} UniGema(s)`, chests && `${chests} baú(s)`].filter(Boolean).join(', ');
-    addMail(t, `🎁 Você ganhou um presente: ${parts}.\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.`);
+    addMail(t, `🎁 Você ganhou um presente: ${parts}.\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.`, { important: true });
     save(); pushMe(t.key);
-    return reply(`Código ${code} enviado para o correio de ${t.name}: ${parts}.`);
+    return reply(`Código ${code} guardado em Menu → Configuração de ${t.name}: ${parts}.`);
   }
   if (c === 'gerarvip') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
     db.vipCodes ||= {};
     let code; do { code = 'VIP-' + crypto.randomBytes(4).toString('hex').toUpperCase(); } while (db.vipCodes[code] || db.giftCodes?.[code] || db.caveRedeemCodes?.[code]);
     db.vipCodes[code] = { key: t.key, used: false, createdAt: Date.now(), by: u.name };
-    addMail(t, `👑 Você ganhou um código VIP INFINITO!\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.\nEsse VIP é permanente: não expira e não é de 3 dias. O código é só seu e só pode ser usado uma vez.`);
+    addMail(t, `👑 Você ganhou um código VIP INFINITO!\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.\nEsse VIP é permanente: não expira e não é de 3 dias. O código é só seu e só pode ser usado uma vez.`, { important: true });
     save(); pushMe(t.key);
-    return reply(`👑 Código VIP infinito enviado para o correio de ${t.name}. Ele resgata em Menu → Configuração.`);
+    return reply(`👑 Código VIP infinito guardado em Menu → Configuração de ${t.name}. Ele resgata lá mesmo.`);
   }
   if (c === 'darmoedas') {
     if (!need(R.DEV)) return; const t = target(); const n = Math.max(-100000, Math.min(100000, parseInt(a[1]) || 0)); if (!t || !n) return reply('Uso: /darmoedas nome valor');
@@ -3064,7 +3081,7 @@ function command(k, u, text) {
   if (c === 'recusar') {
     if (!need(R.DEV)) return; const o = db.orders.find((x) => x.id === parseInt(a[0]) && x.status === 'pendente');
     if (!o) return reply('Pedido não encontrado.');
-    o.status = 'recusado'; save(); const t = db.users[o.key]; if (t) { addMail(t, `💎 Seu pedido de recarga #${o.id} foi recusado.`); pushMe(t.key); }
+    o.status = 'recusado'; save(); const t = db.users[o.key]; if (t) { addMail(t, `💎 Seu pedido de recarga #${o.id} foi recusado.`, { important: true }); pushMe(t.key); }
     return reply(`Pedido #${o.id} recusado.`);
   }
   if (c === 'criarplaneta' || c === 'prisoes' || c === 'novatos') {
@@ -3142,6 +3159,8 @@ function create(d) {
     best: { bowling: 0, cannon: 0, zumbi: 0, fishing: 0, soccer: 0, rato: { baixo: 0, medio: 0, alto: 0 } },
     friends: [],
     friendReqs: [],
+    mailMuted: [],
+    mailBlocked: [],
     guildId: null,
     guildInvites: [],
     redeemed: [],
@@ -3150,10 +3169,7 @@ function create(d) {
     mutedUntil: 0,
     createdAt: Date.now(),
     savedAt: Date.now(),
-    mail: [
-      { txt: '🎁 Bem-vindo ao UNIVERSO CHAT! Um baú de boas-vindas espera por você no Menu.', ts: Date.now() },
-      { txt: `💬 Entre no nosso Discord: ${db.discord.url}`, ts: Date.now() },
-    ],
+    mail: [],
   };
   saveNow();
   return { ok: true, key, code: fmtCode(db.users[key].code) };
@@ -3682,6 +3698,7 @@ function handleAction(d) {
       const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.to));
       if (!t) return { error: 'Jogador não encontrado. Confira o nome.' };
       if (t === u) return { error: 'Você não pode enviar para você mesmo.' };
+      if ((t.mailBlocked || []).includes(k)) return { error: '🚫 Você não pode enviar mensagem para essa pessoa.' };
       const text = String(d.text || '').trim().slice(0, 200);
       let voice = null;
       if (d.data) {
@@ -3710,6 +3727,37 @@ function handleAction(d) {
       addMail(u, text, { to: t.name, mine: true, ...(voice ? { audioDur: voice.dur } : {}), ...(photo ? { photo } : {}) });
       save(); pushMe(t.key); pushMe(u.key);
       return { ok: true, to: t.name };
+    }
+    case 'maildelete': {
+      // ⋮ do Correio → Deletar: apaga a conversa só da caixa de quem pediu
+      // (não apaga a conta nem a conversa do outro lado).
+      const nome = String(d.name || '').trim();
+      if (!nome) return { error: 'Conversa inválida.' };
+      if (norm(nome) === norm(u.name)) return { error: 'Conversa inválida.' };
+      const alvo = Object.values(db.users).find((x) => norm(x.name) === norm(nome));
+      const antes = (u.mail || []).length;
+      u.mail = (u.mail || []).filter((m) => {
+        const outro = m.from || m.to || '';
+        if (outro && norm(outro) === norm(nome)) { rmVoice(m.voice); return false; }
+        return true;
+      });
+      if (alvo) u.famReqs = (u.famReqs || []).filter((r) => r.from !== alvo.key);
+      save(); pushMe(k);
+      return { ok: true, removed: antes - u.mail.length };
+    }
+    case 'mailmute':
+    case 'mailblock': {
+      // ⋮ do Correio → Silenciar/Bloquear: guardado na conta (chave do outro),
+      // continua valendo ao sair e entrar. Bloqueado não manda PV (sendmail).
+      const t = Object.values(db.users).find((x) => norm(x.name) === norm(d.name || ''));
+      if (!t) return { error: 'Jogador não encontrado. Confira o nome.' };
+      if (t === u) return { error: 'Você não pode fazer isso com você mesmo.' };
+      const campo = d.type === 'mailmute' ? 'mailMuted' : 'mailBlocked';
+      u[campo] = Array.isArray(u[campo]) ? u[campo] : [];
+      const on = !!d.on;
+      u[campo] = on ? [...new Set([...u[campo], t.key])].slice(0, 200) : u[campo].filter((x) => x !== t.key);
+      save(); pushMe(k);
+      return { ok: true, name: t.name, on };
     }
     case 'modact': {
       const name = String(d.name || '').replace(/\s+/g, '').slice(0, 16), act = String(d.action);
@@ -3963,7 +4011,7 @@ function handleAction(d) {
         addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`, { from: u.name });
         addMail(u, `🎁 Você enviou: ${labels.join(', ')}`, { to: t.name, mine: true });
       } else {
-        addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`);
+        addMail(t, `🎁 ${u.name} te enviou: ${labels.join(', ')}`, { from: u.name });
       }
       save(); pushMe(k); pushMe(t.key); pushRoom(o.room);
       const lista = labels.join(', ');
@@ -4014,7 +4062,7 @@ function handleAction(d) {
       u.uc = Math.round(((u.uc || 0) - price) * 100) / 100;
       if (seller) {
         seller.uc = Math.round(((seller.uc || 0) + price) * 100) / 100;
-        addMail(seller, `🏷️ Seu planeta ${p.n} foi vendido por ${fmtSaleUG(price)} UniGemas para ${u.name}. As UniGemas já entraram na sua conta.`);
+        addMail(seller, `🏷️ Seu planeta ${p.n} foi vendido por ${fmtSaleUG(price)} UniGemas para ${u.name}. As UniGemas já entraram na sua conta.`, { important: true });
       }
       p.owner = k; p.pass = null; p.supervisors = []; p.personal = true;
       clearPlanetSale(p);
@@ -4334,8 +4382,8 @@ function handleAction(d) {
             grantTierPrize(u, (c.relic && c.turns <= 6) ? 4 : c.relic ? 3 : c.turns <= 6 ? 2 : 1, rewards);
             let code; do { code = 'CAVERNA-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.caveRedeemCodes[code]);
             db.caveRedeemCodes[code] = { key: k, createdAt: Date.now(), used: false };
-            addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código. Este código é só seu.`);
-            rewards.push('📬 Código enviado para o seu Correio privado (aba Correio).');
+            addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código. Este código é só seu.`, { important: true });
+            rewards.push('📬 Código guardado em Menu → Configuração → 🎟️ Resgatar código.');
           } else rewards.push('⏳ Você escapou! Recompensas da caverna ficam disponíveis a cada 5 minutos.');
         } else if (c.chase >= 5) { c.stage = 'lost'; c.result = 'O Guardião bloqueou a saída. Tente novamente!'; }
         else rewards.push(`🏃 Continue correndo! ${c.escapeSteps}/2 passos para escapar.`);
@@ -5102,7 +5150,7 @@ function handleAction(d) {
         }
         const author = db.users[fb.authorKey];
         if (author && changed && fb.authorKey !== k) {
-          addMail(author, `📝 Feedback #${fb.id} (${fb.status}) atualizado por ${u.name}${fb.staffReply ? `: "${fb.staffReply}"` : ''}`);
+          addMail(author, `📝 Feedback #${fb.id} (${fb.status}) atualizado por ${u.name}${fb.staffReply ? `: "${fb.staffReply}"` : ''}`, { important: true });
           pushMe(author.key);
         }
         save();
@@ -5173,7 +5221,7 @@ function handleAction(d) {
         if (mine.length >= 3) return { error: 'Você já tem 3 pedidos pendentes. Cancele um para criar outro.' };
         ord = { id: (db.nextOrder = (db.nextOrder || 0) + 1), key: k, user: u.name, uc: v, price: priceOf(v), ts: Date.now(), status: 'pendente' };
         db.orders.push(ord); { const pend = db.orders.filter((x) => x.status === 'pendente'); const resto = db.orders.filter((x) => x.status !== 'pendente' && Date.now() - x.ts < 30 * 86400000); db.orders = [...pend, ...resto.slice(-Math.max(0, 500 - pend.length))]; }
-        for (const dv of Object.values(db.users)) if (permCargo(dv.cargo) >= R.DEV) { addMail(dv, `💎 Pedido #${ord.id}: ${u.name} vai pagar ${money(priceOf(v))} (${ugFmt(v)} UniGemas). Quando o Pix cair, use /dar ${u.name} ${v}`); pushMe(dv.key); }
+        for (const dv of Object.values(db.users)) if (permCargo(dv.cargo) >= R.DEV) { addMail(dv, `💎 Pedido #${ord.id}: ${u.name} vai pagar ${money(priceOf(v))} (${ugFmt(v)} UniGemas). Quando o Pix cair, use /dar ${u.name} ${v}`, { important: true }); pushMe(dv.key); }
         mailUser(u, 'Pedido de recarga recebido — UNIVERSO CHAT', `Olá, ${u.name}! Recebemos seu pedido #${ord.id}: ${money(priceOf(v))} = ${ugFmt(v)} UniGema(s).`, 'Assim que o Pix for conferido, as UniGemas entram na sua conta e você recebe outro aviso.');
         save();
       }

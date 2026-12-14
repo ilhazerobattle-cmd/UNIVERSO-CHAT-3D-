@@ -133,6 +133,7 @@ const S = {
 S.giftSel = { menu: [], profile: [], pv: [] };
 S.pvGiftOpen = false;
 S.pvMsgMenu = null;
+S.mailMenu = null; // ⋮ da conversa aberta no Correio (deletar/silenciar/bloquear)
 S.pvReportBusy = false;
 S.giftBusy = false;
 S.infoFavChain = Promise.resolve();
@@ -1029,7 +1030,9 @@ function markMailSeen() {
 }
 function unreadMailCount() {
   if (!S.me?.mail) return 0;
-  return S.me.mail.filter((m) => !m.mine && (m.ts || 0) > S.mailSeen).length;
+  // Só mensagem de pessoa conta no aviso: aviso do sistema não notifica mais
+  // (era a conversa Notificações repetindo) e quem está silenciado não avisa.
+  return S.me.mail.filter((m) => m.from && !m.mine && (m.ts || 0) > S.mailSeen && !mailMutedName(m.from)).length;
 }
 function updateBadges() {
   const setB = (name, count) => {
@@ -1798,8 +1801,20 @@ function mailDay(ts) {
   if (same(d, ontem)) return 'Ontem';
   return `${d.getDate()} ${MESES[d.getMonth()]}${d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : ''}`;
 }
-const mailAvatar = (name, sys) => {
-  if (sys) return '<div class="pv-av" style="background:#243055">🔔</div>';
+const mailMutedName = (name) => (S.me?.mailMuted || []).some((n) => mailKey(n) === mailKey(name));
+const mailBlockedName = (name) => (S.me?.mailBlocked || []).some((n) => mailKey(n) === mailKey(name));
+// ⋮ de cada conversa do Correio: deletar, silenciar/dessilenciar, bloquear/desbloquear.
+const mailMenuHtml = (name) => {
+  if (S.mailMenu !== mailKey(name)) return '';
+  const sil = mailMutedName(name), bloq = mailBlockedName(name);
+  return `<div class="pv-menu">
+    <button type="button" class="danger" data-a="maildelete" data-n="${esc(name)}">🗑️ Deletar conversa</button>
+    <button type="button" class="sec" data-a="mailmute" data-n="${esc(name)}" data-on="${sil ? '' : '1'}">${sil ? '🔊 Dessilenciar' : '🔇 Silenciar'}</button>
+    <button type="button" class="sec" data-a="mailblock" data-n="${esc(name)}" data-on="${bloq ? '' : '1'}">${bloq ? '✅ Desbloquear' : '🚫 Bloquear'}</button>
+    <button type="button" class="sec" data-a="mailmenuclose">Fechar</button>
+  </div>`;
+};
+const mailAvatar = (name) => {
   let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) % 360;
   return `<div class="pv-av" style="background:hsl(${h} 55% 38%)">${esc(String(name).trim().charAt(0).toUpperCase() || '?')}</div>`;
 };
@@ -1833,11 +1848,12 @@ function mailConvos() {
   const map = new Map();
   for (const x of (Array.isArray(S.me?.mail) ? S.me.mail : [])) {
     const name = x.from || x.to || '';
+    if (!name) continue; // aviso do sistema não vira conversa (sem "Notificações" no Correio, nem a antiga)
     const k = mailKey(name);
     let c = map.get(k);
-    if (!c) { c = { k, name: name || 'Sistema', sys: !name, msgs: [], unread: 0 }; map.set(k, c); }
+    if (!c) { c = { k, name, sys: false, msgs: [], unread: 0 }; map.set(k, c); }
     c.msgs.push(x);
-    if (!x.mine && (x.ts || 0) > mailReadTs(k)) c.unread++;
+    if (!x.mine && (x.ts || 0) > mailReadTs(k) && !mailMutedName(name)) c.unread++;
   }
   // Pedidos de família/casamento antigos (sem mensagem no PV) também aparecem na conversa de quem pediu
   for (const r of (Array.isArray(S.me?.famReqs) ? S.me.famReqs : [])) {
@@ -1849,7 +1865,7 @@ function mailConvos() {
     const ts = r.at || Date.now();
     c.msgs.push({ from: r.name, txt: FAM_REQ_TXT[r.type]?.(r.name) || 'Pedido de família', ts, famReq: { type: r.type, from: r.from } });
     c.msgs.sort((p, q) => (p.ts || 0) - (q.ts || 0));
-    if (ts > mailReadTs(k)) c.unread++;
+    if (ts > mailReadTs(k) && !mailMutedName(r.name)) c.unread++;
   }
   return [...map.values()].sort((p, q) => (q.msgs.at(-1).ts || 0) - (p.msgs.at(-1).ts || 0));
 }
@@ -1865,7 +1881,7 @@ function pvMsgOptionsHtml(x, idx) {
   </div>`;
 }
 const mailList = () => {
-  if (S.mailThread) {
+  if (S.mailThread && S.mailThread !== '__sys') {
     const c = mailConvos().find((z) => z.k === S.mailThread);
     const msgs = c ? c.msgs : [];
     if (c) mailMarkRead(c.k, msgs.at(-1).ts || 0);
@@ -1879,8 +1895,8 @@ const mailList = () => {
         : x.audioDur ? `<div class="pv-audio muted">🎤 Áudio enviado (${x.audioDur}s)</div>` : '';
       const photo = x.photo ? `<img class="pv-photo" data-a="pvphotoview" data-id="${esc(x.photo.id)}" src="/photo/${esc(x.photo.id)}?key=${encodeURIComponent(S.key)}" alt="foto" title="Toque para ver grande" loading="lazy" style="display:block;max-width:100%;max-height:260px;border-radius:10px;margin-top:4px;cursor:pointer">` : '';
       const hora = new Date(x.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      const opcoes = c.sys ? `<span class="pv-t">${hora}</span>` : `<button type="button" class="pv-t" data-a="pvmsgmenu" data-idx="${idx}" title="Opções da mensagem" aria-label="Opções da mensagem das ${hora}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0 2px 8px">${hora} ⋮</button>`;
-      out += `<div class="pv-b ${x.mine ? 'me' : 'them'}">${x.txt ? `<div>${esc(x.txt)}</div>` : ''}${photo}${audio}${x.famReq ? mailFamButtons(x.famReq) : ''}${opcoes}${c.sys ? '' : pvMsgOptionsHtml(x, idx)}</div>`;
+      const opcoes = `<button type="button" class="pv-t" data-a="pvmsgmenu" data-idx="${idx}" title="Opções da mensagem" aria-label="Opções da mensagem das ${hora}" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0 2px 8px">${hora} ⋮</button>`;
+      out += `<div class="pv-b ${x.mine ? 'me' : 'them'}">${x.txt ? `<div>${esc(x.txt)}</div>` : ''}${photo}${audio}${x.famReq ? mailFamButtons(x.famReq) : ''}${opcoes}${pvMsgOptionsHtml(x, idx)}</div>`;
     });
     return out;
   }
@@ -1888,11 +1904,13 @@ const mailList = () => {
   if (!convos.length) return '<div class="card muted">Nenhuma conversa ainda. Toque no ✏️ para escrever para alguém.</div>';
   return convos.map((c) => {
     const last = c.msgs.at(-1);
-    return `<div class="pv-row" data-a="mailopen" data-n="${esc(c.sys ? '' : c.name)}">
-      ${mailAvatar(c.name, c.sys)}
-      <div class="pv-mid"><div class="pv-name">${c.sys ? 'Notificações' : esc(c.name)}</div><div class="pv-prev${c.unread ? ' un' : ''}">${esc(mailPreview(last))}</div></div>
+    const marca = `${mailMutedName(c.name) ? ' 🔇' : ''}${mailBlockedName(c.name) ? ' 🚫' : ''}`;
+    return `<div class="pv-row" data-a="mailopen" data-n="${esc(c.name)}">
+      ${mailAvatar(c.name)}
+      <div class="pv-mid"><div class="pv-name">${esc(c.name)}${marca}</div><div class="pv-prev${c.unread ? ' un' : ''}">${esc(mailPreview(last))}</div></div>
       <div class="pv-side"><span class="pv-time">${esc(mailDay(last.ts))}</span>${c.unread ? `<span class="pv-dot">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}</div>
-    </div>`;
+      <button type="button" class="pv-dots" data-a="mailmenu" data-n="${esc(c.name)}" title="Opções da conversa" aria-label="Opções da conversa com ${esc(c.name)}">⋮</button>
+    </div>${mailMenuHtml(c.name)}`;
   }).join('');
 };
 function mailRefresh() {
@@ -1920,13 +1938,23 @@ const mailComposer = (withTo) => `<div class="pv-compose">
     <div class="row"><input type="text" id="mtxt" maxlength="200" placeholder="Mensagem..." autocomplete="off" style="flex:1"><button class="sec" data-a="pickphoto">📷 Foto</button><button id="mic" class="${S.rec ? 'rec' : 'sec'}" data-a="mic">${S.rec ? '⏹ Parar' : '🎤 Gravar'}</button><button data-a="sendmail">Enviar</button></div>
     <div id="vinfo" class="muted">${S.voice ? `🎤 Áudio pronto (${Math.round(S.voice.dur)}s) <button class="sec" data-a="delvoice">✕</button>` : ''}</div>
   </div>`;
+// Códigos e avisos importantes que antes caíam na conversa "Notificações":
+// agora ficam guardados aqui, em Menu → Configuração (sem conversa no Correio).
+// Só o importante aparece; aviso antigo repetido da caixa antiga não volta.
+function importantMailHtml(u) {
+  const itens = (Array.isArray(u?.mail) ? u.mail : [])
+    .filter((m) => !m.from && !m.to && !m.mine && /código|VIP-|GIFT-|CAVERNA-|Pedido #|foi vendido|Feedback #|pedido de recarga #\d+ foi recusado/i.test(m.txt || ''))
+    .slice(-10).reverse();
+  if (!itens.length) return '';
+  return `<div class="card"><b>🎟️ Códigos e avisos importantes recebidos</b><div class="muted" style="margin:4px 0 8px">Código VIP, presente, da caverna e avisos de dinheiro ficam guardados aqui.</div>${itens.map((m) => `<div style="border-top:1px solid var(--line);padding:8px 0;white-space:pre-wrap;word-break:break-word">${esc(m.txt)}<div class="muted" style="font-size:12px;margin-top:2px">${esc(mailDay(m.ts))}</div></div>`).join('')}</div>`;
+}
 function mailHtml() {
-  if (S.mailThread) {
-    const sys = S.mailThread === '__sys';
-    return `<div class="pv-head"><button class="sec" data-a="mailback">←</button>${mailAvatar(S.mailThreadName, sys)}<b class="pv-name">${sys ? 'Notificações' : esc(S.mailThreadName)}</b>${sys ? '' : `<button type="button" class="sec" data-a="pvtogglegift" style="margin-left:auto">🎁 Presente</button>`}</div>
-    ${!sys && S.pvGiftOpen && S.me ? `<div class="card" id="giftbox-pv">${giftHtml(S.me, S.mailThreadName, 'pv')}</div>` : ''}
+  if (S.mailThread && S.mailThread !== '__sys') {
+    return `<div class="pv-head"><button class="sec" data-a="mailback">←</button>${mailAvatar(S.mailThreadName)}<b class="pv-name">${esc(S.mailThreadName)}${mailMutedName(S.mailThreadName) ? ' 🔇' : ''}${mailBlockedName(S.mailThreadName) ? ' 🚫' : ''}</b><button type="button" class="sec" data-a="pvtogglegift" style="margin-left:auto">🎁 Presente</button><button type="button" class="pv-dots" data-a="mailmenu" data-n="${esc(S.mailThreadName)}" title="Opções da conversa" aria-label="Opções da conversa">⋮</button></div>
+    ${mailMenuHtml(S.mailThreadName)}
+    ${S.pvGiftOpen && S.me ? `<div class="card" id="giftbox-pv">${giftHtml(S.me, S.mailThreadName, 'pv')}</div>` : ''}
     <div id="maillist" class="pv-thread">${mailList()}</div>
-    ${sys ? '' : mailComposer(false)}`;
+    ${mailComposer(false)}`;
   }
   return `<h2>✉️ Correio</h2>
   ${S.mailCompose ? `<div class="card"><b>Nova mensagem</b><div class="mt"></div>${mailComposer(true)}</div>` : ''}
@@ -2988,7 +3016,7 @@ function menuSubHtml(u) {
   if (S.menuView === 'autoridades') return `${back}<h2 class="mt">👑 Autoridades</h2><div id="preview3d" class="preview3d"></div><div class="card"><div id="menubag">${menuBagHtml(u, 'autoridade')}</div></div><div class="card"><b>🛡️ Autoridade dos usuários</b><div class="muted" style="margin:4px 0 8px">Autoridade e progresso de cada um para a próxima — todo mundo sobe jogando e ganhando estrelas.</div><div id="authlist">${authListHtml()}</div></div>`;
   if (S.menuView === 'perfil') return `${back}<h2 class="mt">✏️ Editar Perfil</h2><div class="card" id="menuprofile">${menuProfileHtml(u)}</div>`;
   if (S.menuView === 'musica') return `${back}<h2 class="mt">🎵 Música</h2><div class="card" id="menumusic">${menuMusicHtml()}</div>`;
-  if (S.menuView === 'configuracao' || S.menuView === 'codigo') return `${back}<h2 class="mt">⚙️ Configuração</h2><div id="menusave" class="card">${menuSaveHtml(u)}${u.vipPermanent ? '<div class="umodal-warn mt">👑 Seu VIP é <b>infinito</b> (permanente, sem prazo).</div>' : ''}</div><div class="card"><b>🎟️ Resgatar código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional, da Caverna do Guardião ou um código VIP infinito para resgatar.</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: VIP-XXXXXXXX" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div><div class="card"><b>Mais configurações</b><button class="sec w" data-a="menuview" data-v="recarga" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>💳 Sistema de recarga</span><span>›</span></button><button class="sec w" data-a="menuview" data-v="denuncia" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>⚠️ Denúncia</span><span>›</span></button></div>`;
+  if (S.menuView === 'configuracao' || S.menuView === 'codigo') return `${back}<h2 class="mt">⚙️ Configuração</h2><div id="menusave" class="card">${menuSaveHtml(u)}${u.vipPermanent ? '<div class="umodal-warn mt">👑 Seu VIP é <b>infinito</b> (permanente, sem prazo).</div>' : ''}</div><div class="card"><b>🎟️ Resgatar código</b><div class="muted" style="margin:4px 0 8px">Digite um código promocional, da Caverna do Guardião ou um código VIP infinito para resgatar.</div><div class="row"><input type="text" id="redeemcode" maxlength="24" placeholder="Ex.: VIP-XXXXXXXX" autocomplete="off" style="flex:1;min-width:140px;text-transform:uppercase"><button data-a="redeem">🎁 Resgatar</button></div></div>${importantMailHtml(u)}<div class="card"><b>Mais configurações</b><button class="sec w" data-a="menuview" data-v="recarga" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>💳 Sistema de recarga</span><span>›</span></button><button class="sec w" data-a="menuview" data-v="denuncia" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;margin-top:8px;font-size:16px;text-align:left"><span>⚠️ Denúncia</span><span>›</span></button></div>`;
   if (S.menuView === 'recarga') return `${back}<h2 class="mt">💳 Sistema de recarga</h2><div class="card"><b>💎 Recarregar UniGemas</b> <span class="muted">R$ 1,00 = 1 UniGema (recarga mínima: 0,30 por R$ 0,50)</span><div class="grid3 mt">${[[0.3, 0.5], [1, 1], [2, 2], [3, 3], [5, 5], [10, 10], [20, 20]].map(([v, p]) => `<button class="sec" data-a="pixbuy" data-v="${v}">💎 ${String(v).replace('.', ',')} ${v === 1 ? 'UniGema' : 'UniGemas'}<br><span class="muted">${brl(p)}</span></button>`).join('')}</div><div id="pixbox">${pixBox()}</div></div>`;
   if (S.menuView === 'denuncia') return `${back}<h2 class="mt">⚠️ Denúncia</h2><div class="card"><b>🚨 Denunciar jogador</b><div class="muted" style="margin:4px 0 8px">A denúncia vai para os Moderadores e o Dono.</div><input type="text" id="repuser" maxlength="16" placeholder="Nome do jogador" autocomplete="off" style="margin-bottom:8px"><input type="text" id="repwhy" maxlength="180" placeholder="Motivo da denúncia" autocomplete="off" style="margin-bottom:8px"><button data-a="sendreport" class="w">🚨 Enviar denúncia</button></div>`;
   return '';
@@ -4634,19 +4662,46 @@ const A = {
   dismissapk: () => { S.apkUpdate = null; renderApkBanner(); },
   mailpick: (d) => {
     S.mailThread = mailKey(d.n); S.mailThreadName = d.n || ''; S.mailCompose = false;
-    S.pvGiftOpen = false; S.pvMsgMenu = null; S.giftSel.pv = [];
+    S.pvGiftOpen = false; S.pvMsgMenu = null; S.mailMenu = null; S.giftSel.pv = [];
     S.tab = 'mail';
     render();
     mailRefresh();
   },
   mailopen: (d) => {
     S.mailThread = mailKey(d.n); S.mailThreadName = d.n || ''; S.mailCompose = false;
-    S.pvGiftOpen = false; S.pvMsgMenu = null; S.giftSel.pv = [];
+    S.pvGiftOpen = false; S.pvMsgMenu = null; S.mailMenu = null; S.giftSel.pv = [];
     render();
     mailRefresh();
   },
-  mailback: () => { S.mailThread = null; S.mailThreadName = ''; S.voice = null; S.pvGiftOpen = false; S.pvMsgMenu = null; S.giftSel.pv = []; render(); },
+  mailback: () => { S.mailThread = null; S.mailThreadName = ''; S.voice = null; S.pvGiftOpen = false; S.pvMsgMenu = null; S.mailMenu = null; S.giftSel.pv = []; render(); },
   mailnew: () => { S.mailCompose = !S.mailCompose; render(); if (S.mailCompose) setTimeout(() => $('#mto')?.focus(), 20); },
+  mailmenu: (d) => { const k = mailKey(d.n || ''); S.mailMenu = S.mailMenu === k ? null : k; render(); },
+  mailmenuclose: () => { S.mailMenu = null; render(); },
+  maildelete: async (d) => {
+    const nome = d.n || '';
+    if (!confirm(`Deletar a conversa com ${nome}?\nIsso apaga as mensagens só da sua caixa. A conversa do outro lado continua.`)) return;
+    const r = await api({ type: 'maildelete', name: nome });
+    if (r.error) return toast(r.error);
+    S.mailMenu = null;
+    if (S.mailThread === mailKey(nome)) { S.mailThread = null; S.mailThreadName = ''; S.pvGiftOpen = false; S.pvMsgMenu = null; }
+    render();
+    toast(`🗑️ Conversa com ${nome} deletada.`);
+  },
+  mailmute: async (d) => {
+    const on = !!d.on;
+    const r = await api({ type: 'mailmute', name: d.n || '', on });
+    if (r.error) return toast(r.error);
+    S.mailMenu = null; render(); updateBadges();
+    toast(on ? `🔇 ${r.name} silenciado(a): sem aviso de mensagem nova.` : `🔊 ${r.name} dessilenciado(a).`);
+  },
+  mailblock: async (d) => {
+    const on = !!d.on;
+    if (on && !confirm(`Bloquear ${d.n}?\nEssa pessoa não vai conseguir mandar mensagem no seu PV.`)) return;
+    const r = await api({ type: 'mailblock', name: d.n || '', on });
+    if (r.error) return toast(r.error);
+    S.mailMenu = null; render();
+    toast(on ? `🚫 ${r.name} bloqueado(a).` : `✅ ${r.name} desbloqueado(a).`);
+  },
   friendadd: async () => {
     const inp = $('#faddname');
     const name = (inp?.value || '').trim();

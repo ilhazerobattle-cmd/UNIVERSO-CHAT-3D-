@@ -392,6 +392,10 @@ button.danger{background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.55)
 .pv-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .pv-time{color:var(--mut);font-size:12px}
 .pv-dot{background:#22c55e;color:#04210f;font-weight:800;font-size:12px;border-radius:999px;min-width:22px;padding:2px 6px;text-align:center}
+.pv-dots{flex:none;width:40px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--tx);font-size:24px;line-height:1;cursor:pointer}
+.pv-dots:active{background:var(--glass)}
+.pv-menu{display:flex;flex-wrap:wrap;gap:8px;padding:10px 6px 12px;border-bottom:1px solid var(--line)}
+.pv-menu button{flex:1 1 140px;padding:12px 10px;font-size:15px}
 .pv-fab{position:fixed;right:18px;bottom:96px;width:58px;height:58px;border-radius:50%;border:none;background:#22c55e;color:#fff;font-size:24px;box-shadow:0 8px 22px rgba(0,0,0,.5);z-index:20;cursor:pointer}
 .pv-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .pv-head .pv-av{width:40px;height:40px;font-size:18px}
