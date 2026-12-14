@@ -547,30 +547,324 @@ function buildVipAccessory(acc, ctx) {
 }
 
 // Cor da aura sempre viva: aura escura (sombria, eclipse, preta...) clareia
-// para o anel/partícula não sumir no chão escuro do planeta.
+// para o efeito não sumir no chão escuro do planeta.
 function auraBrightColor(hex) {
   const c = new THREE.Color(hex);
   const lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   if (lum < 0.34) c.lerp(new THREE.Color(0xffffff), Math.min(0.62, (0.34 - lum) * 1.7));
   return c;
 }
-// Geometrias das partículas compartilhadas entre todas as auras (leve no celular).
-const _auraMoteGeom = {};
-function auraMoteGeometry(shape) {
-  if (_auraMoteGeom[shape]) return _auraMoteGeom[shape];
-  let g;
-  if (shape === 'petal') g = new THREE.PlaneGeometry(0.15, 0.105);
-  else if (shape === 'bolt') { g = new THREE.ConeGeometry(0.055, 0.24, 4); g.scale(1, 1, 0.45); }
-  else if (shape === 'ember') g = new THREE.ConeGeometry(0.06, 0.19, 6);
-  else if (shape === 'orb') g = new THREE.SphereGeometry(0.058, 10, 8);
-  else if (shape === 'rune') { g = new THREE.BoxGeometry(0.095, 0.095, 0.022); g.rotateZ(Math.PI / 4); }
-  else { g = new THREE.OctahedronGeometry(0.062, 0); g.scale(1, 1.7, 1); } // star
-  return (_auraMoteGeom[shape] = g);
+
+// ---------- Efeito da aura pelo ELEMENTO (pedido do Gilberto) ----------
+// Nada de partícula em bolinha/pontinho: o efeito do elemento aparece grande
+// ao redor do personagem — chama de fogo subindo, raio em zigue-zague
+// piscando, pétala caindo, estrela de 5 pontas orbitando, floco de neve,
+// bolha, confete, coração, folha, orbe de energia com halo, eclipse com
+// fumaça... Cada elemento é desenhado num canvas (textura compartilhada por
+// aura) e animado como sprite grande virado para a câmera: legível no
+// celular e leve (geometria nenhuma, só ~16-20 sprites por aura).
+const AURA_FX_BY_SHAPE = { ember: 'flame', bolt: 'bolt', petal: 'petal', star: 'star', orb: 'orb', rune: 'rune' };
+const AURA_FX_OVERRIDE = {
+  aura_celestial: 'flame', // Chama Divina
+  aura_luz_divina: 'star',
+  aura_sombria: 'eclipse', aura_eclipse: 'eclipse', aura_preta: 'eclipse',
+  aura_vip_eclipse_dourado: 'eclipse',
+  aura_aurora_boreal: 'nebula', aura_vip_rastro_galaxia: 'nebula',
+  aura_vip_brilho_nebulosa: 'nebula', aura_vip_poder_universo: 'nebula',
+  aura_vip_roxa_lendaria: 'nebula', aura_ciclone: 'swirl',
+  aura_veneno: 'bubble', aura_vip_oceano_celestial: 'bubble',
+  aura_neve_estelar: 'snow',
+  aura_bau_bolhas: 'bubble', aura_bau_confete: 'confetti',
+  aura_bau_vagalumes: 'firefly', aura_bau_nuvem: 'cloud', aura_bau_arcoiris: 'rainbow',
+  aura_vip_borboletas_douradas: 'butterfly', aura_vip_jardim_estelar: 'leaf',
+  aura_vip_fenix_renascida: 'flame', aura_vip_chuva_meteoros: 'meteor',
+  aura_vip_particulas_diamante: 'diamond', aura_vip_teletransporte_dourado: 'spark',
+  aura_rato_poeira_queijo: 'cheese', aura_rato_queijo_estelar: 'cheese',
+};
+// Como cada elemento se move: sobe / cai / orbita / pisca / voa.
+const AURA_FX_MODE = {
+  flame: 'rise', spark: 'rise', bubble: 'rise', heart: 'rise', cheese: 'rise',
+  petal: 'fall', snow: 'fall', confetti: 'fall', leaf: 'fall', diamond: 'fall', meteor: 'meteor',
+  bolt: 'flicker', butterfly: 'flutter', firefly: 'flutter',
+  star: 'orbit', orb: 'orbit', eclipse: 'orbit', nebula: 'orbit', swirl: 'orbit',
+  cloud: 'orbit', rune: 'orbit', rainbow: 'orbit',
+};
+// Tamanho grande e legível no celular: [largura, altura] do sprite.
+const AURA_FX_SIZE = {
+  flame: [0.44, 0.7], bolt: [0.4, 0.68], petal: [0.4, 0.4], star: [0.42, 0.42],
+  snow: [0.42, 0.42], bubble: [0.4, 0.4], confetti: [0.28, 0.4], heart: [0.4, 0.4],
+  leaf: [0.4, 0.4], orb: [0.5, 0.5], eclipse: [0.58, 0.58], spark: [0.26, 0.62],
+  diamond: [0.38, 0.38], butterfly: [0.46, 0.38], cloud: [0.54, 0.42], rune: [0.44, 0.44],
+  cheese: [0.4, 0.4], meteor: [0.66, 0.66], rainbow: [0.58, 0.42], firefly: [0.4, 0.4],
+  nebula: [0.62, 0.62], swirl: [0.58, 0.58],
+};
+// Elemento desenhado com cor própria (sem brilho aditivo, para não lavar a cor).
+const AURA_FX_NORMAL_BLEND = new Set(['petal', 'snow', 'confetti', 'leaf', 'bubble', 'cloud', 'cheese', 'butterfly', 'eclipse', 'heart', 'rainbow']);
+
+const _auraFxTex = new Map();
+function auraFxTexture(fx, colA, colB) {
+  const key = `${fx}|${colA.getHexString()}|${colB.getHexString()}`;
+  if (_auraFxTex.has(key)) return _auraFxTex.get(key);
+  const N = 128, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const c = cv.getContext('2d');
+  const A = `#${colA.getHexString()}`, B = `#${colB.getHexString()}`;
+  const cx = N / 2, cy = N / 2;
+  const grad = (x0, y0, x1, y1, stops) => {
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    for (const [o, col] of stops) g.addColorStop(o, col);
+    return g;
+  };
+  const radial = (x, y, r, stops) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    for (const [o, col] of stops) g.addColorStop(o, col);
+    return g;
+  };
+  c.lineJoin = 'round'; c.lineCap = 'round';
+  if (fx === 'flame') {
+    // Língua de chama: ponta tremulando em cima, núcleo branco quente embaixo.
+    const tongue = (w, h, bend, fill, alpha) => {
+      c.globalAlpha = alpha; c.fillStyle = fill; c.beginPath();
+      c.moveTo(cx - w, cy + h * 0.52);
+      c.quadraticCurveTo(cx - w * 1.05, cy - h * 0.05, cx + bend, cy - h * 0.58);
+      c.quadraticCurveTo(cx + w * 0.75, cy - h * 0.08, cx + w, cy + h * 0.52);
+      c.quadraticCurveTo(cx, cy + h * 0.72, cx - w, cy + h * 0.52);
+      c.fill();
+    };
+    tongue(34, 108, 10, grad(0, N, 0, 0, [[0, A], [0.55, A], [1, `${A}00`]]), 0.95);
+    tongue(22, 84, 7, grad(0, N, 0, 14, [[0, B], [0.7, B], [1, `${B}00`]]), 0.95);
+    tongue(11, 56, 4, grad(0, N, 0, 34, [[0, '#ffffff'], [1, '#ffffff00']]), 0.95);
+  } else if (fx === 'bolt') {
+    // Raio em zigue-zague com brilho ao redor e núcleo branco.
+    const bolt = (fill, alpha, blur) => {
+      c.globalAlpha = alpha; c.fillStyle = fill;
+      c.shadowColor = A; c.shadowBlur = blur; c.beginPath();
+      c.moveTo(cx + 16, 4); c.lineTo(cx - 20, cy + 8); c.lineTo(cx - 2, cy + 8);
+      c.lineTo(cx - 18, N - 4); c.lineTo(cx + 24, cy - 14); c.lineTo(cx + 4, cy - 14);
+      c.closePath(); c.fill(); c.shadowBlur = 0;
+    };
+    bolt(A, 0.55, 18); bolt(B, 0.95, 8); bolt('#ffffff', 0.95, 0);
+    c.save(); c.translate(cx, cy); c.scale(0.45, 0.92); c.translate(-cx, -cy);
+    bolt('#ffffff', 0.9, 0); c.restore();
+  } else if (fx === 'petal' || fx === 'leaf') {
+    // Pétala/folha grande com nervura, ponta em cima e base embaixo.
+    c.fillStyle = grad(0, 0, 0, N, [[0, B], [0.45, A], [1, A]]);
+    c.beginPath();
+    c.moveTo(cx, 8);
+    c.quadraticCurveTo(cx + 40, cy - 8, cx + 18, cy + 34);
+    c.quadraticCurveTo(cx + 6, N - 10, cx, N - 6);
+    c.quadraticCurveTo(cx - 6, N - 10, cx - 18, cy + 34);
+    c.quadraticCurveTo(cx - 40, cy - 8, cx, 8);
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.65)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx, 14); c.quadraticCurveTo(cx + 4, cy, cx, N - 12); c.stroke();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,0.35)';
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+      c.beginPath(); c.moveTo(cx, 38 + i * 22);
+      c.quadraticCurveTo(cx + s * 16, 30 + i * 22, cx + s * 26, 22 + i * 24); c.stroke();
+    }
+  } else if (fx === 'star') {
+    // Estrela de 5 pontas brilhando, com halo atrás.
+    c.fillStyle = radial(cx, cy, 60, [[0, `${A}aa`], [1, `${A}00`]]);
+    c.fillRect(0, 0, N, N);
+    const starPath = (rO, rI) => {
+      c.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rO : rI, a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.closePath();
+    };
+    c.shadowColor = A; c.shadowBlur = 16;
+    starPath(52, 22); c.fillStyle = grad(0, 8, 0, N - 8, [[0, '#ffffff'], [0.35, B], [1, A]]); c.fill();
+    c.shadowBlur = 0; starPath(30, 13); c.fillStyle = 'rgba(255,255,255,0.85)'; c.fill();
+  } else if (fx === 'snow') {
+    // Floco de neve de 6 braços com ramificações.
+    c.strokeStyle = B; c.shadowColor = A; c.shadowBlur = 10;
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      c.save(); c.translate(cx, cy); c.rotate(a);
+      c.lineWidth = 7; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -52); c.stroke();
+      c.lineWidth = 5;
+      for (const [y, len] of [[-26, 17], [-40, 13]]) {
+        c.beginPath(); c.moveTo(0, y); c.lineTo(-len, y - len); c.stroke();
+        c.beginPath(); c.moveTo(0, y); c.lineTo(len, y - len); c.stroke();
+      }
+      c.restore();
+    }
+    c.shadowBlur = 0; c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
+  } else if (fx === 'bubble') {
+    // Bolha transparente grande com brilho de luz no canto.
+    c.fillStyle = radial(cx - 14, cy - 16, 56, [[0, 'rgba(255,255,255,0.5)'], [0.55, `${A}33`], [1, `${A}66`]]);
+    c.beginPath(); c.arc(cx, cy, 52, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = B; c.lineWidth = 4; c.globalAlpha = 0.9;
+    c.beginPath(); c.arc(cx, cy, 52, 0, Math.PI * 2); c.stroke();
+    c.globalAlpha = 1; c.strokeStyle = '#ffffff'; c.lineWidth = 7;
+    c.beginPath(); c.arc(cx, cy, 40, Math.PI * 1.05, Math.PI * 1.45); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.9)';
+    c.beginPath(); c.arc(cx + 24, cy + 26, 6, 0, Math.PI * 2); c.fill();
+  } else if (fx === 'confetti') {
+    // Papelzinho de confete (a cor vem do tint de cada sprite: arco-íris).
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(cx - 20, 14, 40, 100, 8); else c.rect(cx - 20, 14, 40, 100);
+    c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.18)';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(cx - 20, 14, 16, 100, 8); else c.rect(cx - 20, 14, 16, 100);
+    c.fill();
+  } else if (fx === 'heart') {
+    c.shadowColor = A; c.shadowBlur = 14;
+    c.fillStyle = grad(0, 16, 0, N - 8, [[0, B], [0.5, A], [1, A]]);
+    c.beginPath();
+    c.moveTo(cx, N - 12);
+    c.bezierCurveTo(6, cy + 18, 10, 14, 38, 14);
+    c.bezierCurveTo(54, 14, cx, 28, cx, 42);
+    c.bezierCurveTo(cx, 28, N - 54, 14, N - 38, 14);
+    c.bezierCurveTo(N - 10, 14, N - 6, cy + 18, cx, N - 12);
+    c.fill(); c.shadowBlur = 0;
+    c.fillStyle = 'rgba(255,255,255,0.55)';
+    c.beginPath(); c.ellipse(42, 38, 11, 7, -0.6, 0, Math.PI * 2); c.fill();
+  } else if (fx === 'orb' || fx === 'firefly') {
+    // Esfera de energia grande com núcleo branco e halo forte (não é pontinho).
+    c.fillStyle = radial(cx, cy, 62, [[0, '#ffffff'], [0.22, B], [0.5, A], [0.78, `${A}55`], [1, `${A}00`]]);
+    c.fillRect(0, 0, N, N);
+    c.strokeStyle = `${B}cc`; c.lineWidth = 3;
+    c.beginPath(); c.arc(cx, cy, 34, 0, Math.PI * 2); c.stroke();
+    if (fx === 'firefly') { // asinhas do vagalume
+      c.fillStyle = 'rgba(255,255,255,0.75)';
+      for (const s of [-1, 1]) {
+        c.beginPath(); c.ellipse(cx + s * 30, cy - 22, 24, 11, s * -0.7, 0, Math.PI * 2); c.fill();
+      }
+    }
+  } else if (fx === 'eclipse') {
+    // Eclipse: disco escuro com borda brilhante + fumaça ao redor.
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2, x = cx + Math.cos(a) * 34, y = cy + Math.sin(a) * 34;
+      c.fillStyle = radial(x, y, 30, [[0, 'rgba(24,16,48,0.55)'], [1, 'rgba(24,16,48,0)']]);
+      c.fillRect(0, 0, N, N);
+    }
+    c.shadowColor = B; c.shadowBlur = 18;
+    c.strokeStyle = B; c.lineWidth = 7;
+    c.beginPath(); c.arc(cx, cy, 36, 0, Math.PI * 2); c.stroke();
+    c.shadowBlur = 0;
+    c.fillStyle = radial(cx, cy, 36, [[0, '#17102e'], [0.85, '#241547'], [1, '#3b2566']]);
+    c.beginPath(); c.arc(cx, cy, 36, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = A; c.lineWidth = 3; c.globalAlpha = 0.85;
+    c.beginPath(); c.arc(cx, cy, 43, Math.PI * 0.15, Math.PI * 0.75); c.stroke();
+  } else if (fx === 'spark') {
+    // Faísca de energia alongada subindo.
+    c.fillStyle = grad(0, N, 0, 0, [[0, `${A}00`], [0.45, A], [0.8, B], [1, '#ffffff']]);
+    c.shadowColor = A; c.shadowBlur = 14;
+    c.beginPath();
+    c.moveTo(cx, 2); c.quadraticCurveTo(cx + 13, cy, cx + 5, N - 6);
+    c.lineTo(cx - 5, N - 6); c.quadraticCurveTo(cx - 13, cy, cx, 2);
+    c.fill(); c.shadowBlur = 0;
+  } else if (fx === 'diamond') {
+    c.shadowColor = A; c.shadowBlur = 12;
+    c.fillStyle = grad(0, 10, 0, N - 10, [[0, '#ffffff'], [0.4, B], [1, A]]);
+    c.beginPath();
+    c.moveTo(cx - 34, 34); c.lineTo(cx - 14, 12); c.lineTo(cx + 14, 12); c.lineTo(cx + 34, 34);
+    c.lineTo(cx, N - 10); c.closePath(); c.fill(); c.shadowBlur = 0;
+    c.strokeStyle = 'rgba(255,255,255,0.8)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx - 34, 34); c.lineTo(cx + 34, 34); c.stroke();
+    c.beginPath(); c.moveTo(cx - 14, 12); c.lineTo(cx - 8, 34); c.lineTo(cx, N - 10); c.stroke();
+    c.beginPath(); c.moveTo(cx + 14, 12); c.lineTo(cx + 8, 34); c.lineTo(cx, N - 10); c.stroke();
+  } else if (fx === 'butterfly') {
+    // Borboleta de asas grandes (o bater de asas é na animação, escala X).
+    for (const s of [-1, 1]) {
+      c.fillStyle = grad(cx, 0, cx + s * 56, 0, [[0, B], [1, A]]);
+      c.beginPath(); c.ellipse(cx + s * 30, cy - 18, 30, 20, s * -0.55, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(cx + s * 24, cy + 20, 23, 16, s * 0.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.8)';
+      c.beginPath(); c.arc(cx + s * 36, cy - 24, 6, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#3b2b12';
+    c.beginPath(); c.ellipse(cx, cy, 6, 30, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#3b2b12'; c.lineWidth = 3;
+    for (const s of [-1, 1]) {
+      c.beginPath(); c.moveTo(cx, cy - 28);
+      c.quadraticCurveTo(cx + s * 14, cy - 46, cx + s * 20, cy - 42); c.stroke();
+    }
+  } else if (fx === 'cloud') {
+    c.fillStyle = radial(cx, cy, 60, [[0, 'rgba(255,255,255,0.95)'], [0.7, `${B}cc`], [1, `${A}00`]]);
+    for (const [x, y, r] of [[44, 78, 26], [66, 62, 32], [90, 78, 24], [64, 84, 28]]) {
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+  } else if (fx === 'rune') {
+    // Círculo rúnico: anel, losango e pontos de energia.
+    c.shadowColor = A; c.shadowBlur = 12;
+    c.strokeStyle = A; c.lineWidth = 6;
+    c.beginPath(); c.arc(cx, cy, 46, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = B; c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(cx, cy - 34); c.lineTo(cx + 26, cy); c.lineTo(cx, cy + 34); c.lineTo(cx - 26, cy);
+    c.closePath(); c.stroke();
+    c.shadowBlur = 0; c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = B;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      c.beginPath(); c.arc(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46, 5, 0, Math.PI * 2); c.fill();
+    }
+  } else if (fx === 'cheese') {
+    // Fatia de queijo do rato, com furinhos.
+    c.fillStyle = grad(0, 20, 0, N - 16, [[0, B], [1, A]]);
+    c.beginPath();
+    c.moveTo(14, N - 26); c.lineTo(cx + 6, 20); c.lineTo(N - 14, N - 26);
+    c.quadraticCurveTo(cx, N - 6, 14, N - 26); c.fill();
+    c.fillStyle = 'rgba(180,110,0,0.55)';
+    for (const [x, y, r] of [[52, 84, 10], [82, 92, 7], [66, 62, 6], [44, 100, 5]]) {
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+  } else if (fx === 'meteor') {
+    // Meteoro caindo na diagonal: cabeça de fogo + cauda de faíscas.
+    c.save(); c.translate(cx, cy); c.rotate(-0.7);
+    c.fillStyle = grad(0, -60, 0, 30, [[0, `${A}00`], [0.6, A], [1, B]]);
+    c.beginPath();
+    c.moveTo(0, -62); c.quadraticCurveTo(17, -6, 13, 26); c.lineTo(-13, 26);
+    c.quadraticCurveTo(-17, -6, 0, -62); c.fill();
+    c.fillStyle = radial(0, 30, 26, [[0, '#ffffff'], [0.45, B], [0.8, A], [1, `${A}00`]]);
+    c.fillRect(-30, 2, 60, 60);
+    c.restore();
+  } else if (fx === 'rainbow') {
+    const bands = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+    bands.forEach((col, i) => {
+      c.strokeStyle = col; c.lineWidth = 9; c.globalAlpha = 0.92;
+      c.beginPath(); c.arc(cx, cy + 34, 52 - i * 9, Math.PI, Math.PI * 2); c.stroke();
+    });
+    c.globalAlpha = 1; c.fillStyle = 'rgba(255,255,255,0.95)';
+    for (const x of [22, N - 22]) {
+      c.beginPath(); c.arc(x, cy + 34, 15, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(x + (x < cx ? 13 : -13), cy + 40, 11, 0, Math.PI * 2); c.fill();
+    }
+  } else { // nebula / swirl: redemoinho de energia colorida
+    for (let arm = 0; arm < 3; arm++) {
+      c.strokeStyle = arm % 2 ? B : A; c.globalAlpha = 0.85;
+      c.shadowColor = A; c.shadowBlur = 10; c.lineWidth = 9 - arm * 2;
+      c.beginPath();
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26, a = arm * 2.1 + t * 3.4, r = 6 + t * 50;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.92;
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    c.shadowBlur = 0; c.globalAlpha = 1;
+    c.fillStyle = radial(cx, cy, 26, [[0, '#ffffff'], [0.5, B], [1, `${B}00`]]);
+    c.fillRect(0, 0, N, N);
+  }
+  c.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(cv);
+  _auraFxTex.set(key, tex);
+  return tex;
 }
 
 function buildAuraGroup(auraId) {
   // Aura sem spec nunca fica invisível: cai num visual padrão bem visível.
   const spec = AURA_SPECS[auraId] || { primary: 0xa855f7, secondary: 0xfacc15, count: 12, shape: 'star', speed: 2.0 };
+  const fx = AURA_FX_OVERRIDE[auraId] || AURA_FX_BY_SHAPE[spec.shape] || 'star';
   const group = new THREE.Group();
   const rings = [];
   const motes = [];
@@ -613,45 +907,104 @@ function buildAuraGroup(auraId) {
   group.add(arcs);
   rings.push({ mesh: arcs, axis: 'y', spd: -spec.speed * 0.8 });
 
-  // Anéis de energia ao redor do corpo (grossos, inclinados, girando).
-  const orbit1 = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.032, 8, 40), basic(colA, 0.9));
-  orbit1.rotation.x = Math.PI / 2.5;
-  orbit1.position.y = 0.74;
-  group.add(orbit1);
-  rings.push({ mesh: orbit1, axis: 'y', spd: spec.speed * 0.9 });
-
-  const orbit2 = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.024, 8, 36), basic(colB, 0.85));
-  orbit2.rotation.x = -Math.PI / 2.7;
-  orbit2.rotation.z = 0.5;
-  orbit2.position.y = 0.95;
-  group.add(orbit2);
-  rings.push({ mesh: orbit2, axis: 'y', spd: -spec.speed * 1.15 });
-
-  if (spec.count >= 13) { // aura premium: terceiro anel
-    const orbit3 = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.02, 8, 36), basic(colA, 0.7));
-    orbit3.rotation.x = Math.PI / 1.9;
-    orbit3.rotation.z = -0.4;
-    orbit3.position.y = 0.55;
-    group.add(orbit3);
-    rings.push({ mesh: orbit3, axis: 'y', spd: spec.speed * 1.4 });
-  }
-
-  // Partículas grandes subindo ao redor do corpo, na forma da aura.
-  const moteMat1 = basic(colA, 0.96, spec.shape === 'petal' ? { side: THREE.DoubleSide } : {});
-  const moteMat2 = basic(colB, 0.96, spec.shape === 'petal' ? { side: THREE.DoubleSide } : {});
-  const geom = auraMoteGeometry(spec.shape);
-  const count = Math.max(12, Math.min(18, spec.count + 4));
+  // O EFEITO do elemento, grande, ao redor do personagem (sprites desenhados).
+  const texA = auraFxTexture(fx, colA, colB);
+  const texB = auraFxTexture(fx, colB, colA);
+  const [fxW, fxH] = AURA_FX_SIZE[fx] || [0.36, 0.36];
+  const mode = AURA_FX_MODE[fx] || 'orbit';
+  const premium = spec.count >= 13;
+  const count = fx === 'bolt' ? 12 : premium ? 20 : 16;
+  const confettiColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0xa855f7, 0xec4899];
   for (let i = 0; i < count; i++) {
-    const mesh = new THREE.Mesh(geom, i % 2 === 0 ? moteMat1 : moteMat2);
+    const mat = new THREE.SpriteMaterial({
+      map: i % 2 === 0 ? texA : texB,
+      transparent: true, opacity: 0.96, depthWrite: false,
+      blending: AURA_FX_NORMAL_BLEND.has(fx) ? THREE.NormalBlending : THREE.AdditiveBlending,
+    });
+    if (fx === 'confetti') mat.color = new THREE.Color(confettiColors[i % confettiColors.length]);
+    else if (fx === 'rainbow' && i % 2 === 1) mat.color = new THREE.Color(0xffffff);
+    const mesh = new THREE.Sprite(mat);
     const phase = (i / count) * Math.PI * 2;
-    const rad = 0.52 + (i % 3) * 0.09;
-    const baseY = (i / count) * 1.3;
-    mesh.position.set(Math.cos(phase) * rad, 0.15 + baseY, Math.sin(phase) * rad);
+    const rad = 0.5 + (i % 3) * 0.11;
+    const sizeMul = 0.95 + ((i * 37) % 10) / 25; // 0,95–1,31: grande, tamanhos variados
+    mesh.scale.set(fxW * sizeMul, fxH * sizeMul, 1);
+    mesh.position.set(Math.cos(phase) * rad, 0.2 + (i / count) * 1.4, Math.sin(phase) * rad);
     group.add(mesh);
-    motes.push({ mesh, phase, rad, baseY, speed: spec.speed * (0.8 + (i % 3) * 0.16) });
+    motes.push({
+      mesh, fx, mode, phase, rad, off: i / count,
+      speed: spec.speed * (0.85 + (i % 3) * 0.15),
+      w: fxW * sizeMul, h: fxH * sizeMul,
+      spin: (i % 2 === 0 ? 1 : -1) * (0.7 + (i % 4) * 0.35),
+    });
   }
 
-  return { group, rings, motes, halo };
+  return { group, rings, motes, halo, fx };
+}
+
+// Anima o efeito do elemento: chama sobe tremulando, pétala/neve/confete cai
+// girando, estrela orbita piscando, raio pisca em volta, borboleta voa...
+function tickAuraFx(aura, elapsed, dt) {
+  if (!aura) return;
+  const pulse = 1 + Math.sin(elapsed * 3.1) * 0.05;
+  if (aura.halo) {
+    aura.halo.scale.set(pulse, 1, pulse);
+    aura.halo.material.opacity = 0.24 + (Math.sin(elapsed * 3.1) + 1) * 0.07;
+  }
+  for (const r of aura.rings) { r.mesh.rotation[r.axis] += dt * r.spd; r.mesh.scale.setScalar(pulse); }
+  for (const m of aura.motes) {
+    const t = elapsed * m.speed + m.phase;
+    let ang = m.phase + elapsed * m.speed * 0.55;
+    let rad = m.rad + Math.sin(t * 1.3) * 0.05;
+    let y = 0.85 + Math.sin(t * 1.7) * 0.42;
+    let sx = m.w, sy = m.h, op = 0.96;
+    if (m.mode === 'rise' || m.mode === 'fall' || m.mode === 'meteor') {
+      const k = (m.off + elapsed * 0.16 * m.speed) % 1;
+      const env = Math.pow(Math.sin(Math.PI * k), 0.55);
+      y = m.mode === 'rise' ? 0.06 + k * 1.72 : 1.82 - k * 1.72;
+      op = 0.96 * Math.min(1, env * 1.6);
+      const grow = m.fx === 'flame' ? 0.75 + k * 0.55 : 0.8 + env * 0.35;
+      sx = m.w * grow; sy = m.h * grow;
+      if (m.fx === 'flame') { // chama tremula e balança
+        sy *= 1 + Math.sin(elapsed * 13 + m.phase * 7) * 0.22;
+        sx *= 1 + Math.sin(elapsed * 11 + m.phase * 5) * 0.12;
+        m.mesh.material.rotation = Math.sin(elapsed * 6 + m.phase * 9) * 0.16;
+      } else if (m.fx === 'bubble' || m.fx === 'heart') {
+        ang += Math.sin(elapsed * 2.4 + m.phase * 6) * 0.18;
+        if (m.fx === 'heart') { const beat = 1 + Math.max(0, Math.sin(elapsed * 5 + m.phase * 4)) * 0.22; sx *= beat; sy *= beat; }
+      } else { // pétala, folha, neve, confete, diamante: cai girando e balançando
+        m.mesh.material.rotation += dt * m.spin * (m.fx === 'confetti' ? 3.2 : 1.6);
+        ang += Math.sin(elapsed * 1.8 + m.phase * 8) * 0.22;
+        sx *= 0.55 + Math.abs(Math.sin(elapsed * 2.6 + m.phase * 6)) * 0.45; // vira de lado
+      }
+      if (m.mode === 'meteor') { ang = m.phase; rad = m.rad + (0.5 - k) * 0.55; }
+    } else if (m.mode === 'flicker') { // raio: pisca e troca de lugar ao redor
+      const slot = Math.floor(elapsed * 2.6 + m.off * 7);
+      const rnd = Math.abs(Math.sin(slot * 127.1 + m.phase * 311.7)) % 1;
+      ang = m.phase + slot * 0.9 + rnd * 0.7;
+      y = 0.35 + rnd * 1.15;
+      const on = Math.sin(elapsed * 17 + m.phase * 13) + Math.sin(elapsed * 29 + m.phase * 7);
+      op = on > 0.55 ? 0.98 : 0.06;
+      const jitter = 0.9 + Math.abs(Math.sin(elapsed * 23 + m.phase * 11)) * 0.35;
+      sx = m.w * jitter; sy = m.h * jitter;
+      m.mesh.material.rotation = (rnd - 0.5) * 0.7;
+    } else if (m.mode === 'flutter') { // borboleta/vagalume voando ao redor
+      ang = m.phase + elapsed * m.speed * 0.8;
+      rad = m.rad + Math.sin(elapsed * 1.9 + m.phase * 5) * 0.14;
+      y = 0.75 + Math.sin(elapsed * 2.7 + m.phase * 9) * 0.45;
+      if (m.fx === 'butterfly') sx = m.w * (0.45 + Math.abs(Math.sin(elapsed * 14 + m.phase * 8)) * 0.55);
+      else op = 0.45 + Math.abs(Math.sin(elapsed * 3.4 + m.phase * 10)) * 0.55;
+      m.mesh.material.rotation = Math.sin(elapsed * 2.2 + m.phase * 6) * 0.3;
+    } else { // orbita: estrela, orbe, eclipse, nebulosa, nuvem, runa, arco-íris
+      const tw = 1 + Math.sin(elapsed * 4.2 + m.phase * 8) * 0.24;
+      sx = m.w * tw; sy = m.h * tw;
+      op = 0.78 + Math.abs(Math.sin(elapsed * 3.1 + m.phase * 7)) * 0.22;
+      if (m.fx === 'nebula' || m.fx === 'swirl' || m.fx === 'rune') m.mesh.material.rotation += dt * m.spin * 1.4;
+      else if (m.fx === 'star') m.mesh.material.rotation = Math.sin(elapsed * 2 + m.phase * 6) * 0.45;
+    }
+    m.mesh.position.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+    m.mesh.scale.set(sx, sy, 1);
+    m.mesh.material.opacity = op;
+  }
 }
 
 const AUTH_THEMES = [
@@ -1052,25 +1405,7 @@ function animateCharacter(anim, dt, elapsed, moving = false, phaseOffset = 0, em
       bf.mesh.rotation.y = -a;
     }
   }
-  if (anim.aura) {
-    const pulse = 1 + Math.sin(elapsed * 3.1) * 0.05;
-    if (anim.aura.halo) {
-      anim.aura.halo.scale.set(pulse, 1, pulse);
-      anim.aura.halo.material.opacity = 0.24 + (Math.sin(elapsed * 3.1) + 1) * 0.07;
-    }
-    for (const r of anim.aura.rings) { r.mesh.rotation[r.axis] += dt * r.spd; r.mesh.scale.setScalar(pulse); }
-    for (const m of anim.aura.motes) {
-      const t = elapsed * m.speed + m.phase;
-      m.mesh.position.set(
-        Math.cos(t) * m.rad,
-        0.12 + ((m.baseY + elapsed * 0.32) % 1.38),
-        Math.sin(t) * m.rad,
-      );
-      m.mesh.rotation.y = t * 1.4;
-      m.mesh.rotation.x = Math.sin(t) * 0.5;
-      m.mesh.scale.setScalar(1 + Math.sin(t * 3) * 0.2);
-    }
-  }
+  if (anim.aura) tickAuraFx(anim.aura, elapsed, dt);
   if (anim.authority) {
     anim.authority.group.position.y = 0.48 + Math.sin(elapsed * 2.2 + phaseOffset) * 0.028;
     if (anim.authority.tick) anim.authority.tick(elapsed, dt, phaseOffset);
