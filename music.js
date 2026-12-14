@@ -3,7 +3,7 @@
 
 const mtof = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
-// 4 faixas originais compostas especialmente para o UNIVERSO CHAT
+// Faixas originais compostas especialmente para o UNIVERSO CHAT
 export const BUILTIN_SONGS = [
   {
     id: 'preset:orbita',
@@ -211,6 +211,52 @@ export const BUILTIN_SONGS = [
       kick: [0, 16, 32, 48],
       snare: [8, 24, 40, 56],
       hat: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60],
+    },
+  },
+  {
+    // Instrumental original no estilo K-pop dançante (melodia própria do jogo,
+    // sem copiar nenhuma música de artista): batida pop eletrônica, sintetizadores
+    // brilhantes, baixo marcado e refrão chiclete em loop.
+    id: 'preset:kpop',
+    title: 'K-Pop Instrumental',
+    style: 'K-Pop Dançante (estilo BTS)',
+    bpm: 124,
+    leadWave: 'sawtooth',
+    bassWave: 'sawtooth',
+    lyrics:
+      '[Instrumental]\nBatida pop dançante com sintetizadores brilhantes, baixo marcado e refrão chiclete — melodia original do Universo Chat, no estilo K-pop.',
+    chords: [
+      [54, 57, 61, 64], // F#m7
+      [50, 54, 57, 61], // Dmaj7
+      [49, 52, 57, 61], // A
+      [52, 56, 59, 64], // E
+    ],
+    melody: [
+      { step: 0, midi: 81, dur: 2 }, { step: 2, midi: 78, dur: 1 }, { step: 3, midi: 76, dur: 2 },
+      { step: 6, midi: 78, dur: 2 }, { step: 8, midi: 73, dur: 2 }, { step: 11, midi: 76, dur: 2 },
+      { step: 14, midi: 78, dur: 2 },
+      { step: 16, midi: 81, dur: 3 }, { step: 20, midi: 78, dur: 2 }, { step: 22, midi: 76, dur: 2 },
+      { step: 24, midi: 74, dur: 2 }, { step: 27, midi: 76, dur: 2 }, { step: 30, midi: 78, dur: 2 },
+      { step: 32, midi: 81, dur: 2 }, { step: 34, midi: 81, dur: 1 }, { step: 35, midi: 78, dur: 2 },
+      { step: 38, midi: 76, dur: 2 }, { step: 40, midi: 73, dur: 2 }, { step: 43, midi: 76, dur: 2 },
+      { step: 46, midi: 78, dur: 2 },
+      { step: 48, midi: 76, dur: 3 }, { step: 52, midi: 73, dur: 2 }, { step: 54, midi: 71, dur: 2 },
+      { step: 56, midi: 69, dur: 3 }, { step: 60, midi: 73, dur: 2 }, { step: 62, midi: 76, dur: 2 },
+    ],
+    bass: [
+      { step: 0, midi: 42, dur: 2 }, { step: 3, midi: 42, dur: 1 }, { step: 6, midi: 42, dur: 2 },
+      { step: 8, midi: 54, dur: 2 }, { step: 11, midi: 42, dur: 2 }, { step: 14, midi: 49, dur: 2 },
+      { step: 16, midi: 38, dur: 2 }, { step: 19, midi: 38, dur: 1 }, { step: 22, midi: 38, dur: 2 },
+      { step: 24, midi: 50, dur: 2 }, { step: 27, midi: 38, dur: 2 }, { step: 30, midi: 45, dur: 2 },
+      { step: 32, midi: 45, dur: 2 }, { step: 35, midi: 45, dur: 1 }, { step: 38, midi: 45, dur: 2 },
+      { step: 40, midi: 52, dur: 2 }, { step: 43, midi: 45, dur: 2 }, { step: 46, midi: 49, dur: 2 },
+      { step: 48, midi: 40, dur: 2 }, { step: 51, midi: 40, dur: 1 }, { step: 54, midi: 40, dur: 2 },
+      { step: 56, midi: 52, dur: 2 }, { step: 59, midi: 40, dur: 2 }, { step: 62, midi: 47, dur: 2 },
+    ],
+    drums: {
+      kick: [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60],
+      snare: [4, 12, 20, 28, 36, 44, 52, 58, 60, 62],
+      hat: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62],
     },
   },
 ];
