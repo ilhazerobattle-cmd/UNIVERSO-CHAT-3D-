@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '34', date: '15/12/2026', tag: 'Novidades', title: 'Trajes, acessórios e penteados novos', items: [
+    ['🎭', '6 trajes novos na Loja → Trajes: Astronauta Galáctico, Pirata do Espaço, Ninja Neon, Rei Cósmico, Rainha das Estrelas e Jogador do Brasil.'],
+    ['✨', '6 acessórios novos na Loja → Acessórios: Asas de Anjo, Asas de Dragão, Óculos Neon, Chapéu de Bruxo, Fone Gamer RGB e Mochila Foguete.'],
+    ['💇', 'Novo: penteados! Moicano Neon, Rosa Longo, Cacheado Black, Azul Degradê, Loiro Ondulado e Roxo Chanel, na Loja → Penteados e em Menu → Roupas → Penteados.'],
+  ] },
   { ver: '33', date: '13/12/2026', tag: 'Natal', title: 'Calendário de Natal', items: [
     ['🎄', 'De 14 a 25 de dezembro tem um presente por dia no Calendário de Natal, no topo da aba Eventos (e botão grande na Principal).'],
     ['🎁', 'Perdeu um dia? Dá para recuperar os dias passados dentro do período. Cada presente é uma vez por conta.'],
@@ -282,6 +287,12 @@ const CATALOG = {
     papai_noel: { id: 'papai_noel', name: 'Traje Papai Noel', price: 250, emoji: '🎅', desc: '🎄 Natal: gorro com pompom e estrela dourada, barba branca, casaco vermelho de pelo branco, cinto de fivela dourada e mochila de presentes!' },
     mamae_noel: { id: 'mamae_noel', name: 'Traje Mamãe Noel', price: 250, emoji: '🤶', desc: '🎄 Natal: coque grisalho com laço vermelho, óculos redondos, vestido vermelho com flocos de neve e botas vermelhas!' },
     fantasma_noel: { id: 'fantasma_noel', name: 'Fantasma Noel', price: 300, exclusive: true, desc: 'Traje especial de Natal: máscara e capuz (Loja de UniGemas)' },
+    astronauta_galactico: { id: 'astronauta_galactico', name: 'Traje Astronauta Galáctico', price: 250, emoji: '🚀', desc: 'NOVO: roupa espacial branca e ciano, capacete de vidro com estrelas e mochila orbital!' },
+    pirata_espaco: { id: 'pirata_espaco', name: 'Traje Pirata do Espaço', price: 250, emoji: '🏴‍☠️', desc: 'NOVO: chapéu de pirata com caveira, tapa-olho, casaco escuro com dourado, cinto vermelho e botas!' },
+    ninja_neon: { id: 'ninja_neon', name: 'Traje Ninja Neon', price: 250, emoji: '🥷', desc: 'NOVO: preto e roxo, capuz e máscara com X neon roxo brilhante!' },
+    rei_cosmico: { id: 'rei_cosmico', name: 'Traje Rei Cósmico', price: 250, emoji: '👑', desc: 'NOVO: coroa dourada, capa roxa real e cetro com orbe brilhante!' },
+    rainha_estrelas: { id: 'rainha_estrelas', name: 'Traje Rainha das Estrelas', price: 250, emoji: '✨', desc: 'NOVO: coroa dourada com joias e vestido galáxia brilhante cheio de estrelas!' },
+    jogador_brasil: { id: 'jogador_brasil', name: 'Traje Jogador do Brasil', price: 250, emoji: '🇧🇷', desc: 'NOVO: camisa amarela número 10, shorts verde e chuteira — pronto pro jogo!' },
   },
   accessories: {
     oculos_cyber: { id: 'oculos_cyber', name: 'Óculos Visor Cyber', price: 55, emoji: '🕶️', desc: 'Visor luminoso ciano futurista' },
@@ -300,6 +311,12 @@ const CATALOG = {
     mochila_estelar: { id: 'mochila_estelar', name: 'Mochila Estelar', price: 140, emoji: '🎒', desc: 'Mochila cósmica de inverno' },
     manoplas: { id: 'manoplas', name: 'Manoplas', price: 75, emoji: '🧤', desc: 'Manoplas quentinhas de tricô' },
     oculos_festivos: { id: 'oculos_festivos', name: 'Óculos Festivos', price: 95, emoji: '🥽', desc: 'Óculos de festa com brilho dourado' },
+    asas_anjo: { id: 'asas_anjo', name: 'Asas de Anjo', price: 200, emoji: '🪽', desc: 'NOVO: asas brancas brilhantes de anjo nas costas' },
+    asas_dragao: { id: 'asas_dragao', name: 'Asas de Dragão', price: 200, emoji: '🐲', desc: 'NOVO: asas roxas de dragão com garras nas pontas' },
+    oculos_neon: { id: 'oculos_neon', name: 'Óculos Neon', price: 150, emoji: '🕶️', desc: 'NOVO: óculos com armação neon ciano e rosa brilhante' },
+    chapeu_bruxo: { id: 'chapeu_bruxo', name: 'Chapéu de Bruxo', price: 170, emoji: '🧙', desc: 'NOVO: chapéu roxo pontudo com estrelas e lua douradas' },
+    fone_gamer_rgb: { id: 'fone_gamer_rgb', name: 'Fone Gamer RGB', price: 160, emoji: '🎧', desc: 'NOVO: headset gamer com luzes RGB coloridas e microfone' },
+    mochila_foguete_laranja: { id: 'mochila_foguete_laranja', name: 'Mochila Foguete', price: 190, emoji: '🚀', desc: 'NOVO: dois foguetinhos nas costas soltando fogo' },
     coroa_mestre_ranking: { id: 'coroa_mestre_ranking', name: 'Coroa Mestre do Ranking', price: 300, emoji: '👑', desc: 'Prêmio exclusivo de 1.000 pontos (100 ⭐) no ranking', exclusive: true },
     cetro_vip_estrela_real: { id: 'cetro_vip_estrela_real', name: 'Cetro VIP Estrela Real', price: 300, emoji: '🪄', desc: 'Exclusivo do Baú VIP: cetro dourado com estrela real brilhante', exclusive: true },
     asas_vip_fenix_dourada: { id: 'asas_vip_fenix_dourada', name: 'Asas VIP Fênix Dourada', price: 300, emoji: '🪽', desc: 'Exclusivo do Baú VIP: asas de fênix em penas douradas e rubi', exclusive: true },
@@ -395,6 +412,14 @@ const CATALOG = {
     espada_vip_aurora: { id: 'espada_vip_aurora', name: 'Espada Aurora', price: 400, emoji: '⚔️', exclusive: true, desc: 'Exclusivo do Baú VIP' },
     portal_vip_arco_iris: { id: 'portal_vip_arco_iris', name: 'Portal Arco-Íris', price: 350, emoji: '🌀', exclusive: true, desc: 'Exclusivo do Baú VIP' },
     mochila_vip_ouro_estelar: { id: 'mochila_vip_ouro_estelar', name: 'Mochila Ouro Estelar', price: 350, emoji: '🎒', exclusive: true, desc: 'Exclusivo do Baú VIP' },
+  },
+  penteados: {
+    cabelo_moicano_neon: { id: 'cabelo_moicano_neon', name: 'Cabelo Moicano Neon', price: 120, emoji: '💙', color: '#0ea5e9', desc: 'NOVO: moicano azul neon espetado bem alto' },
+    cabelo_rosa_longo: { id: 'cabelo_rosa_longo', name: 'Cabelo Rosa Longo', price: 140, emoji: '🎀', color: '#f9a8d4', desc: 'NOVO: cabelo rosa bem longo com laço rosa' },
+    cabelo_cacheado_black: { id: 'cabelo_cacheado_black', name: 'Cabelo Cacheado Black', price: 120, emoji: '🖤', color: '#18181b', desc: 'NOVO: black power cacheado bem volumoso' },
+    cabelo_azul_degrade: { id: 'cabelo_azul_degrade', name: 'Cabelo Azul Degradê', price: 130, emoji: '💎', color: '#2563eb', desc: 'NOVO: espetado azul degradê, claro nas pontas' },
+    cabelo_loiro_ondulado: { id: 'cabelo_loiro_ondulado', name: 'Cabelo Loiro Ondulado', price: 130, emoji: '⭐', color: '#fde68a', desc: 'NOVO: loiro ondulado com presilha de estrela' },
+    cabelo_roxo_chanel: { id: 'cabelo_roxo_chanel', name: 'Cabelo Roxo Chanel', price: 140, emoji: '💜', color: '#a855f7', desc: 'NOVO: chanel roxo com brilhos de galáxia' },
   },
   colecao: {
     colecao_patch_coroa_neve: { id: 'colecao_patch_coroa_neve', name: 'Coroa de Neve Lendária', price: 300, emoji: '❄️', desc: 'Patch lendário com coroa de flocos' },
@@ -1979,6 +2004,7 @@ const ownsItem = (u, kind, id) => {
   if (kind === 'traje') return u.items.some((x) => x.id === 'traje:' + id || x.trajeId === id);
   if (kind === 'acessorio') return u.items.some((x) => x.id === 'acessorio:' + id || x.accId === id);
   if (kind === 'aura') return u.items.some((x) => x.id === 'aura:' + id || x.auraId === id);
+  if (kind === 'penteado') return u.items.some((x) => x.id === 'penteado:' + id || x.penteadoId === id);
   return false;
 };
 const menuStatsHtml = (u) => {
@@ -2357,10 +2383,11 @@ const giftEquipped = (u, i) =>
   : i.type === 'traje' ? u.traje === i.trajeId
   : i.type === 'acessorio' ? u.acc === i.accId
   : i.type === 'aura' ? u.aura === i.auraId
+  : i.type === 'penteado' ? u.penteado === i.penteadoId
   : i.type === 'pet' ? u.pet === i.emoji
   : false;
 const INFO_FAV_MAX_UI = 30; // 5 páginas × 6 itens
-const ITEM_TYPE_UI = { roupa: 'Roupa', traje: 'Traje', acessorio: 'Acessório', aura: 'Aura', pet: 'Pet' };
+const ITEM_TYPE_UI = { roupa: 'Roupa', traje: 'Traje', acessorio: 'Acessório', aura: 'Aura', pet: 'Pet', penteado: 'Penteado' };
 const BAU_EMOJI_UI = { comum: '🎁', bau_furacao: '🌪️', bau_raro: '🪵', bau_mistico: '🔮', bau_lendario: '👑', saco_arvore: '🎄' };
 // Todos os itens selecionáveis que a pessoa tem: peças de coleção, itens
 // normais da mochila (roupa/traje/acessório/aura/pet) e baús. A mesma lista
@@ -2643,6 +2670,7 @@ const BAG_TABS = {
     ['chars', 'Personagens'],
     ['roupas', 'Roupas'],
     ['trajes', 'Trajes'],
+    ['penteados', 'Penteados'],
   ],
   itens: [
     ['acessorios', 'Acessórios'],
@@ -2685,6 +2713,12 @@ function menuBagHtml(u, section = bagSection()) {
       const on = u.traje === i.trajeId;
       return `<div class="citem ${on ? 'on' : ''}"><b>🎭 ${esc(i.name)}</b><button class="${on ? '' : 'sec'} w" data-a="equip" data-id="${esc(i.id)}">${on ? 'Remover traje' : 'Vestir traje'}</button></div>`;
     }).join('')}</div>` : '<div class="muted">Nenhum traje adquirido ainda. Confira os trajes na Loja!</div>';
+  } else if (S.bagTab === 'penteados') {
+    const list = u.items.filter((i) => i.type === 'penteado');
+    body = list.length ? `<div class="cgrid">${list.map((i) => {
+      const on = u.penteado === i.penteadoId;
+      return `<div class="citem ${on ? 'on' : ''}"><b>${i.emoji || '💇'} ${esc(i.name)}</b><button class="${on ? '' : 'sec'} w" data-a="equip" data-id="${esc(i.id)}">${on ? 'Tirar penteado' : 'Usar penteado'}</button></div>`;
+    }).join('')}</div>` : '<div class="muted">Nenhum penteado ainda. Confira os penteados na Loja!</div>';
   } else if (S.bagTab === 'acessorios') {
     const list = u.items.filter((i) => i.type === 'acessorio');
     body = list.length ? `<div class="cgrid">${list.map((i) => {
@@ -2734,14 +2768,14 @@ function menuBagHtml(u, section = bagSection()) {
   return bar + (bar ? '<div class="mt">' : '<div>') + body + '</div>';
 }
 function menuShopHtml(u) {
-  const cats = [['trajes', '🎭 Trajes'], ['roupas', '👕 Roupas'], ['acessorios', '✨ Acessórios'], ['auras', '🌀 Auras'], ['colecao', '⭐ Coleção Estelar'], ['fuga', '🥄 Fuga'], ['ug', '💎 UniGemas'], ['chars', '👤 Personagens']];
+  const cats = [['trajes', '🎭 Trajes'], ['roupas', '👕 Roupas'], ['penteados', '💇 Penteados'], ['acessorios', '✨ Acessórios'], ['auras', '🌀 Auras'], ['colecao', '⭐ Coleção Estelar'], ['fuga', '🥄 Fuga'], ['ug', '💎 UniGemas'], ['chars', '👤 Personagens']];
   const gFilterBar = `<div class="segbar mt">${[['all', 'Todos'], ['m', 'Masculino'], ['f', 'Feminino']].map(([gf, lbl]) => `<button class="seg ${S.genderFilter === gf ? 'on' : ''}" data-a="gfilter" data-f="${gf}">${lbl}</button>`).join('')}</div>`;
   const catBody = (cat) => {
     let body = '';
     if (cat === 'trajes') {
     const trajes = Object.values(CATALOG.trajes);
     const feat = trajes.find((t) => t.featured);
-    const rest = trajes.filter((t) => !t.featured);
+    const rest = trajes.filter((t) => !t.featured && !t.exclusive);
     const featOwned = feat && ownsItem(u, 'traje', feat.id);
     const featOn = feat && u.traje === feat.id;
     const featCard = feat ? `<div class="feat-card ${featOn ? 'on' : ''}">
@@ -2775,6 +2809,11 @@ function menuShopHtml(u) {
     body = `<div class="cgrid">${list.map((o) => {
       const own = ownsItem(u, 'roupa', o.id), on = u.outfit === o.id;
       return `<div class="citem ${on ? 'on' : ''}"><div class="row"><span class="swatch" style="background:${esc(o.color)}"></span><b>${esc(o.name)}</b></div><span class="muted">${gLabel(o.g)} · 🪙 ${o.price} Cosmos</span><div class="row mt"><button class="sec" data-a="previewcosmetic" data-kind="roupa" data-id="${o.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" style="flex:1" data-a="equip" data-id="roupa:${o.id}">${on ? 'Equipada' : 'Vestir'}</button>` : `<button style="flex:1" data-a="buycosmetic" data-kind="roupa" data-id="${o.id}">Comprar</button>`}</div></div>`;
+    }).join('')}</div>`;
+  } else if (cat === 'penteados') {
+    body = `<div class="cgrid">${Object.values(CATALOG.penteados).map((pt) => {
+      const own = ownsItem(u, 'penteado', pt.id), on = u.penteado === pt.id;
+      return `<div class="citem ${on ? 'on' : ''}"><div class="row"><span class="swatch" style="background:${esc(pt.color)}"></span><b>${pt.emoji} ${esc(pt.name)}</b></div><span class="muted">${esc(pt.desc)}</span><div class="row between mt"><span>🪙 ${pt.price} CS</span><div class="row"><button class="sec" data-a="previewcosmetic" data-kind="penteado" data-id="${pt.id}" title="Testar no 3D">👁️</button>${own ? `<button class="${on ? '' : 'sec'}" data-a="equip" data-id="penteado:${pt.id}">${on ? 'Equipado' : 'Usar'}</button>` : `<button data-a="buycosmetic" data-kind="penteado" data-id="${pt.id}">Comprar</button>`}</div></div></div>`;
     }).join('')}</div>`;
   } else if (cat === 'acessorios') {
     body = `<div class="cgrid">${Object.values(CATALOG.accessories).filter((ac) => !ac.exclusive).map((ac) => {
@@ -4171,6 +4210,7 @@ const A = {
     else if (d.kind === 'traje') patch.traje = d.id;
     else if (d.kind === 'acessorio') patch.acc = d.id;
     else if (d.kind === 'aura') patch.aura = d.id;
+    else if (d.kind === 'penteado') { patch.penteado = d.id; patch.traje = null; }
     preview3d.update({ ...S.me, ...patch });
     $('#preview3d')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     toast('🧍 Prévia aplicada no modelo 3D acima! Toque em "↩ Meu avatar" para voltar.');
@@ -5303,6 +5343,7 @@ function syncModal3D() {
         vip: p.vip,
         outfit: p.outfit,
         traje: p.traje,
+        penteado: p.penteado,
         acc: p.acc,
         aura: p.aura,
         pet: p.pet,
@@ -5314,7 +5355,7 @@ function syncModal3D() {
   } else {
     modal3d.update({
       name: p.name, g: p.g, char: p.char, cargo: p.cargo, stars: p.stars || 0, showAuth: p.showAuth !== false,
-      vip: p.vip, outfit: p.outfit, traje: p.traje, acc: p.acc, aura: p.aura, pet: p.pet,
+      vip: p.vip, outfit: p.outfit, traje: p.traje, penteado: p.penteado, acc: p.acc, aura: p.aura, pet: p.pet,
     });
   }
 }

@@ -736,6 +736,7 @@ const pub = (u) => {
     vip: u.vip,
     outfit: u.outfit || null,
     traje: u.traje || null,
+    penteado: u.penteado || null,
     acc: u.acc || null,
     aura: u.aura || null,
     lastSeen: u.lastSeen || u.savedAt || 0,
@@ -759,7 +760,7 @@ const INFO_FAV_PAGES = 5;
 const INFO_FAV_PER_PAGE = 6;
 const INFO_FAV_MAX = INFO_FAV_PAGES * INFO_FAV_PER_PAGE;
 const GIFT_MAX_ITEMS = 200;
-const ITEM_TYPE_LABEL = { roupa: 'Roupa', traje: 'Traje', acessorio: 'Acessório', aura: 'Aura', pet: 'Pet' };
+const ITEM_TYPE_LABEL = { roupa: 'Roupa', traje: 'Traje', acessorio: 'Acessório', aura: 'Aura', pet: 'Pet', penteado: 'Penteado' };
 function parseSelectableRef(ref) {
   const txt = String(ref || '');
   const cut = txt.indexOf(':');
@@ -772,6 +773,7 @@ function selectableEquipped(u, it) {
     : it.type === 'traje' ? u.traje === it.trajeId
     : it.type === 'acessorio' ? u.acc === it.accId
     : it.type === 'aura' ? u.aura === it.auraId
+    : it.type === 'penteado' ? u.penteado === it.penteadoId
     : it.type === 'pet' ? u.pet === it.emoji
     : false;
 }
@@ -1203,6 +1205,7 @@ function guiaEnviar(room) {
 const GUIA_ONDE = [
   { id: 'trajes', re: /\btrajes?\b/, txt: '🎭 Trajes: Menu → Roupas → Trajes.' },
   { id: 'acessorios', re: /\bacessorios?\b/, txt: '✨ Acessórios: Menu → Itens → Acessórios.' },
+  { id: 'penteados', re: /\b(?:penteados?|cabelos?)\b/, txt: '💇 Penteados: Menu → Roupas → Penteados (e na Loja → 💇 Penteados).' },
   { id: 'pets', re: /\b(?:pets?|mascotes?)\b/, txt: '🐾 Pets: Menu → Itens → Pets.' },
   { id: 'personagem', re: /\b(?:personage(?:m|ns)|avatar)\b/, txt: '👤 Personagem: Menu → Roupas → Personagens. Lá você troca o seu.' },
   { id: 'planetas', re: /\bplanetas?\b/, txt: '🪐 Planetas: aba Principal, na lista de planetas.' },
@@ -2091,6 +2094,13 @@ const COSMETICS = {
     papai_noel: { name: 'Traje Papai Noel', price: 250 },
     mamae_noel: { name: 'Traje Mamãe Noel', price: 250 },
     fantasma_noel: { name: 'Fantasma Noel', price: 300 },
+    // Trajes novos escolhidos pelo Gilberto (design aprovado 15/12) — Loja, Cosmos.
+    astronauta_galactico: { name: 'Traje Astronauta Galáctico', price: 250 },
+    pirata_espaco: { name: 'Traje Pirata do Espaço', price: 250 },
+    ninja_neon: { name: 'Traje Ninja Neon', price: 250 },
+    rei_cosmico: { name: 'Traje Rei Cósmico', price: 250 },
+    rainha_estrelas: { name: 'Traje Rainha das Estrelas', price: 250 },
+    jogador_brasil: { name: 'Traje Jogador do Brasil', price: 250 },
   },
   acessorio: {
     oculos_cyber: { name: 'Óculos Visor Cyber', emoji: '🕶️', price: 55 },
@@ -2109,6 +2119,13 @@ const COSMETICS = {
     mochila_estelar: { name: 'Mochila Estelar', emoji: '🎒', price: 140 },
     manoplas: { name: 'Manoplas', emoji: '🧤', price: 75 },
     oculos_festivos: { name: 'Óculos Festivos', emoji: '🥽', price: 95 },
+    // Acessórios novos escolhidos pelo Gilberto (design aprovado 15/12) — Loja, Cosmos.
+    asas_anjo: { name: 'Asas de Anjo', emoji: '🪽', price: 200 },
+    asas_dragao: { name: 'Asas de Dragão', emoji: '🐲', price: 200 },
+    oculos_neon: { name: 'Óculos Neon', emoji: '🕶️', price: 150 },
+    chapeu_bruxo: { name: 'Chapéu de Bruxo', emoji: '🧙', price: 170 },
+    fone_gamer_rgb: { name: 'Fone Gamer RGB', emoji: '🎧', price: 160 },
+    mochila_foguete_laranja: { name: 'Mochila Foguete', emoji: '🚀', price: 190 },
     // Acessórios dos baús do evento (só caem no baú — compra bloqueada no 'buycosmetic').
     bone_estelar: { name: 'Boné Estelar', emoji: '🧢', price: 90 },
     pingente_lua: { name: 'Pingente de Lua', emoji: '🌙', price: 95 },
@@ -2216,6 +2233,15 @@ const COSMETICS = {
     colecao_patch_estrela_chat: { name: 'Estrela Chat Épica', emoji: '⭐', price: 220 },
     colecao_patch_gorro_natal: { name: 'Gorro de Natal Estelar', emoji: '🎅', price: 260 },
     colecao_patch_laco_presente: { name: 'Laço de Presente Cósmico', emoji: '🎀', price: 240 },
+  },
+  // Penteados novos escolhidos pelo Gilberto (design aprovado 15/12) — Loja, Cosmos.
+  penteado: {
+    cabelo_moicano_neon: { name: 'Cabelo Moicano Neon', emoji: '💙', price: 120 },
+    cabelo_rosa_longo: { name: 'Cabelo Rosa Longo', emoji: '🎀', price: 140 },
+    cabelo_cacheado_black: { name: 'Cabelo Cacheado Black', emoji: '🖤', price: 120 },
+    cabelo_azul_degrade: { name: 'Cabelo Azul Degradê', emoji: '💎', price: 130 },
+    cabelo_loiro_ondulado: { name: 'Cabelo Loiro Ondulado', emoji: '⭐', price: 130 },
+    cabelo_roxo_chanel: { name: 'Cabelo Roxo Chanel', emoji: '💜', price: 140 },
   },
   aura: {
     aura_fogo: { name: 'Aura Chama Solar', emoji: '🔥', color: '#f97316', price: 140 },
@@ -3298,6 +3324,7 @@ function create(d) {
     unlockedChars: ['piloto', 'estrela'],
     outfit: null,
     traje: null,
+    penteado: null,
     acc: null,
     pet: null,
     bio: '',
@@ -4162,6 +4189,7 @@ function handleAction(d, ip = '') {
             else if (it.type === 'traje') u.traje = null;
             else if (it.type === 'acessorio') u.acc = null;
             else if (it.type === 'aura') u.aura = null;
+            else if (it.type === 'penteado') u.penteado = null;
             else if (it.type === 'pet') u.pet = null;
             desequipada.push(sel.label);
           }
@@ -4313,6 +4341,12 @@ function handleAction(d, ip = '') {
         u.coins -= spec.price;
         u.items.push({ id: 'acessorio:' + id, type: 'acessorio', accId: id, name: spec.name, emoji: spec.emoji });
         u.acc = id;
+      } else if (kind === 'penteado') {
+        if (u.items.some((x) => x.id === 'penteado:' + id || x.penteadoId === id)) return { error: 'Você já tem esse penteado.' };
+        if (u.coins < spec.price) return { error: 'Cosmos insuficientes.' };
+        u.coins -= spec.price;
+        u.items.push({ id: 'penteado:' + id, type: 'penteado', penteadoId: id, name: spec.name, emoji: spec.emoji });
+        u.penteado = id;
       } else if (kind === 'aura') {
         if (u.items.some((x) => x.id === 'aura:' + id || x.auraId === id)) return { error: 'Você já tem essa skin de aura.' };
         if (u.coins < spec.price) return { error: 'Cosmos insuficientes.' };
@@ -4341,6 +4375,8 @@ function handleAction(d, ip = '') {
         u.traje = u.traje === it.trajeId ? null : it.trajeId;
       } else if (it.type === 'acessorio') {
         u.acc = u.acc === it.accId ? null : it.accId;
+      } else if (it.type === 'penteado') {
+        u.penteado = u.penteado === it.penteadoId ? null : it.penteadoId;
       } else if (it.type === 'aura') {
         u.aura = u.aura === it.auraId ? null : it.auraId;
       } else if (it.type === 'pet') {
