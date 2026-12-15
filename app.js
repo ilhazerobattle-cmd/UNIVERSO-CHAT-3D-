@@ -139,7 +139,7 @@ S.giftBusy = false;
 S.infoFavChain = Promise.resolve();
 S.giftName = '';
 S.code = { open: false, enabled: null, unlocked: false, files: [], file: 'app.js', orig: '', draft: '', readonly: false, modified: false, busy: false, err: '', errLine: null, backups: null, loaded: false };
-S.reset = { stage: 'ask', name: '', token: '', busy: false };
+S.reset = { stage: 'ask', name: '', token: '', busy: false, kind: 'pass', newCode: '' };
 S.emailStage = 'idle';
 const NAME_COLORS = [
   { hex: '', name: 'Padrão' },
@@ -1139,10 +1139,16 @@ addEventListener('unhandledrejection', (e) => { if (!$('#main')?.firstElementChi
 
 function resetHtml() {
   const rs = S.reset;
+  const acc = rs.kind === 'account';
   let body;
-  if (rs.stage === 'code') {
+  if (rs.stage === 'done') {
+    body = `<b>🔑 Código da conta novo</b>
+      <div class="muted" style="margin:6px 0 10px">Pronto! Este é o novo código da conta <b>${esc(rs.name)}</b>. Guarde bem: o código antigo não funciona mais.</div>
+      <div class="code-box">${esc(rs.newCode)}</div>
+      <button data-a="resetcopy" class="w mt">📋 Copiar código novo</button>`;
+  } else if (rs.stage === 'code') {
     body = `<b>📨 Digite o código do e-mail</b>
-      <div class="muted" style="margin:6px 0 10px">Enviamos um código de 6 dígitos para o e-mail da conta <b>${esc(rs.name)}</b> (veja também o spam). Ele vale 10 minutos.</div>
+      <div class="muted" style="margin:6px 0 10px">Se a conta tiver e-mail confirmado, enviamos um código de 6 dígitos para ele (veja também o spam). Ele vale 15 minutos.${acc ? ' Ao confirmar, geramos um <b>código da conta novo</b> e o antigo para de funcionar.' : ''}</div>
       <input type="text" id="rcode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" style="letter-spacing:8px;text-align:center;font-size:22px">
       <button data-a="resetverify" class="w mt">✅ Confirmar código</button>
       <button data-a="resetrequest" class="sec w mt">📧 Reenviar código</button>`;
@@ -1153,9 +1159,9 @@ function resetHtml() {
       <input type="password" id="rpass2" maxlength="64" placeholder="Repita a nova senha" autocomplete="new-password">
       <button data-a="resetset" class="w mt">💾 Salvar nova senha</button>`;
   } else {
-    body = `<b>🔓 Esqueci minha senha</b>
-      <div class="muted" style="margin:6px 0 10px">Digite o nome da sua conta. Se ela tiver um e-mail confirmado (Menu → E-mail de recuperação), enviamos um código para ele.</div>
-      <input type="text" id="rname" maxlength="16" value="${esc(rs.name)}" placeholder="Nome de usuário" autocomplete="username">
+    body = `<b>${acc ? '🔑 Esqueci meu código' : '🔓 Esqueci minha senha'}</b>
+      <div class="muted" style="margin:6px 0 10px">Digite o nome da sua conta ou o e-mail cadastrado. Se a conta tiver um e-mail confirmado (Menu → Configuração → E-mail de recuperação), enviamos um código de 6 dígitos para ele${acc ? ' e você recebe um <b>código da conta novo</b> (o antigo para de funcionar)' : ''}.</div>
+      <input type="text" id="rname" maxlength="120" value="${esc(rs.name)}" placeholder="Nome da conta ou e-mail" autocomplete="username">
       <button data-a="resetrequest" class="w mt" ${rs.busy ? 'disabled' : ''}>${rs.busy ? '⏳ Enviando…' : '📧 Enviar código por e-mail'}</button>`;
   }
   return `<div style="text-align:center;margin:16px 0 12px"><h2 style="margin:2px 0;font-size:24px;letter-spacing:2px">🌌 UNIVERSO CHAT</h2><div class="muted">Recuperar acesso à conta</div></div>
@@ -1176,6 +1182,7 @@ function createHtml() {
         <div class="muted" style="margin:4px 0 10px">Digite o código que apareceu quando você criou a conta. Sem senha. Ele também fica no Menu → Configuração.</div>
         <input type="text" id="lcode" maxlength="12" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:3px;text-align:center;font-size:20px;font-weight:700">
         <button data-a="login" class="w mt">🔑 Entrar na conta</button>
+        <button data-a="authmode" data-m="resetcode" class="sec w mt">📧 Esqueci meu código</button>
         <details class="mt"><summary class="muted" style="cursor:pointer">Conta antiga com senha</summary>
           <input type="text" id="lname" maxlength="16" placeholder="Nome de usuário" autocomplete="username" style="margin:10px 0 8px">
           <input type="password" id="lpw" maxlength="64" placeholder="Sua senha" autocomplete="current-password" style="margin-bottom:10px">
@@ -2812,10 +2819,15 @@ function menuEmailHtml(u) {
   const form = S.emailStage === 'code'
     ? `<input type="text" id="emailcode" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" autocomplete="one-time-code" style="margin-bottom:8px">
        <div class="row"><button data-a="emailconfirm" style="flex:1">✅ Confirmar código</button><button class="sec" data-a="emailcancel">Cancelar</button></div>`
+    : S.emailStage === 'acccode'
+    ? `<div class="muted" style="margin-bottom:8px">Enviamos um código de 6 dígitos para o seu e-mail (vale 15 minutos). Ao confirmar, o <b>código da conta muda</b> e o antigo para de funcionar.</div>
+       <input type="text" id="acccodeinput" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" autocomplete="one-time-code" style="margin-bottom:8px">
+       <div class="row"><button data-a="emailcodeconfirm" style="flex:1">🔑 Confirmar e trocar o código</button><button class="sec" data-a="emailcancel">Cancelar</button></div>`
     : `<input type="text" id="emailinput" maxlength="120" inputmode="email" placeholder="seu@email.com" autocomplete="email" style="margin-bottom:8px">
-       <div class="row"><button data-a="emailsend" style="flex:1">📨 ${ok ? 'Trocar e-mail' : 'Enviar código'}</button>${ok ? '<button class="sec" data-a="emailremove">Remover</button>' : ''}</div>`;
+       <div class="row"><button data-a="emailsend" style="flex:1">📨 ${ok ? 'Trocar e-mail' : 'Enviar código'}</button>${ok ? '<button class="sec" data-a="emailremove">Remover</button>' : ''}</div>
+       ${ok ? '<button data-a="emailcodesend" class="sec w mt">🔑 Trocar código da conta pelo e-mail</button>' : ''}`;
   return `<b>📧 E-mail de recuperação</b>
-  <div class="muted" style="margin:4px 0 8px">${ok ? `✅ E-mail confirmado: <b>${esc(u.emailMasked || '')}</b>. Se esquecer a senha, você recebe um código nele.` : '⚠️ Sem e-mail confirmado. Cadastre um para poder redefinir a senha se esquecer (o jogo envia um código para o e-mail).'}${u.mailReady === false ? '<br>ℹ️ O envio de e-mail ainda não foi ativado neste servidor (o Dono precisa configurar).' : ''}</div>
+  <div class="muted" style="margin:4px 0 8px">${ok ? `✅ E-mail confirmado: <b>${esc(u.emailMasked || '')}</b>. Se esquecer o código da conta ou a senha, você recebe um código nele.` : '⚠️ Sem e-mail confirmado. Cadastre um para poder recuperar o código da conta se esquecer (o jogo envia um código de confirmação para o e-mail).'}${u.mailReady === false ? '<br>ℹ️ O envio de e-mail ainda não foi ativado neste servidor (o Dono precisa configurar).' : ''}</div>
   ${form}`;
 }
 function refreshEmailCard() {
@@ -2941,7 +2953,7 @@ function updateMenuParts() {
   if (cb) cb.innerHTML = chestBoxHtml(u);
   if (sv) sv.innerHTML = menuSaveHtml(u);
   if (pb) pb.innerHTML = pixBox();
-  if (em && !['emailinput', 'emailcode'].includes(document.activeElement?.id)) em.innerHTML = menuEmailHtml(u);
+  if (em && !['emailinput', 'emailcode', 'acccodeinput'].includes(document.activeElement?.id)) em.innerHTML = menuEmailHtml(u);
   const ms = $('#menushop'); if (ms && S.tab === 'loja') ms.innerHTML = menuShopHtml(u);
   if (preview3d) preview3d.update(u);
 }
@@ -3864,17 +3876,17 @@ const A = {
   },
   authmode: (d) => {
     const prev = ($('#lname')?.value || '').trim();
-    S.authMode = d.m === 'login' ? 'login' : d.m === 'reset' ? 'reset' : 'create';
-    if (S.authMode === 'reset') S.reset = { stage: 'ask', name: prev || S.reset?.name || '', token: '', busy: false };
+    S.authMode = d.m === 'login' ? 'login' : (d.m === 'reset' || d.m === 'resetcode') ? 'reset' : 'create';
+    if (S.authMode === 'reset') S.reset = { stage: 'ask', name: prev || S.reset?.name || '', token: '', busy: false, kind: d.m === 'resetcode' ? 'account' : 'pass', newCode: '' };
     render();
     if (S.authMode === 'reset') setTimeout(() => $('#rname')?.focus(), 50);
   },
   resetrequest: async () => {
     const rs = S.reset; if (rs.busy) return;
     const name = ($('#rname')?.value ?? rs.name ?? '').trim();
-    if (!name) return toast('Digite o nome da sua conta.');
+    if (!name) return toast('Digite o nome da sua conta ou o e-mail cadastrado.');
     rs.name = name; rs.busy = true; render();
-    const r = await resetApi({ act: 'request', name });
+    const r = await resetApi({ act: 'request', name, kind: rs.kind });
     rs.busy = false;
     if (r.error) { render(); return toast(r.error); }
     rs.stage = 'code'; render(); toast(r.msg || '📨 Código enviado!');
@@ -3884,8 +3896,9 @@ const A = {
     const rs = S.reset;
     const code = ($('#rcode')?.value || '').trim();
     if (!/^\d{6}$/.test(code)) return toast('Digite os 6 números do código.');
-    const r = await resetApi({ act: 'verify', name: rs.name, code });
+    const r = await resetApi({ act: 'verify', name: rs.name, code, kind: rs.kind });
     if (r.error) return toast(r.error);
+    if (r.newCode) { rs.name = r.name || rs.name; rs.newCode = r.newCode; rs.stage = 'done'; render(); return toast('🔑 Código da conta novo gerado! Guarde ele.'); }
     rs.token = r.token; rs.stage = 'newpass'; render();
     toast('✅ Código confirmado! Defina a nova senha.');
     setTimeout(() => $('#rpass')?.focus(), 50);
@@ -3897,11 +3910,12 @@ const A = {
     if (p1 !== p2) return toast('As senhas não são iguais.');
     const r = await resetApi({ act: 'set', token: rs.token, pass: p1 });
     if (r.error) { if (r.expired) { rs.stage = 'ask'; rs.token = ''; render(); } return toast(r.error); }
-    S.reset = { stage: 'ask', name: '', token: '', busy: false };
+    S.reset = { stage: 'ask', name: '', token: '', busy: false, kind: 'pass', newCode: '' };
     S.authMode = 'login'; render();
     setTimeout(() => { const n = $('#lname'); if (n) n.value = r.name || ''; $('#lpw')?.focus(); }, 50);
     toast('🔐 Senha redefinida! Agora entre com a nova senha.');
   },
+  resetcopy: async () => { if (await copyText(S.reset.newCode)) toast('🔑 Código copiado!'); else toast('Código: ' + S.reset.newCode); },
   next: () => { S.step = 2; render(); },
   create: async () => {
     if (S.busy) return; S.busy = true;
@@ -5045,6 +5059,23 @@ const A = {
     setTimeout(refreshEmailCard, 400);
   },
   emailcancel: () => { S.emailStage = 'idle'; refreshEmailCard(); },
+  emailcodesend: async () => {
+    if (!confirm('Trocar o código da conta? Enviamos um código de confirmação para o seu e-mail. Ao confirmar, o código antigo para de funcionar.')) return;
+    const r = await emailApi({ act: 'code-send' });
+    if (r.error) return toast(r.error);
+    S.emailStage = 'acccode'; refreshEmailCard();
+    toast('📨 Código enviado! Veja também a caixa de spam.');
+    setTimeout(() => $('#acccodeinput')?.focus(), 50);
+  },
+  emailcodeconfirm: async () => {
+    const code = ($('#acccodeinput')?.value || '').trim();
+    if (!/^\d{6}$/.test(code)) return toast('Digite os 6 números do código.');
+    const r = await emailApi({ act: 'code-confirm', code });
+    if (r.error) return toast(r.error);
+    S.emailStage = 'idle'; refreshEmailCard();
+    if (r.newCode) showCodeModal(r.newCode, false);
+    toast('🔑 Código da conta trocado! Guarde o novo.');
+  },
   emailremove: async () => {
     if (!confirm('Remover o e-mail de recuperação desta conta?')) return;
     const r = await emailApi({ act: 'remove' });
@@ -5554,6 +5585,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target.id === 'rpass' || e.target.id === 'rpass2') return A.resetset();
   if (e.target.id === 'emailinput') return A.emailsend();
   if (e.target.id === 'emailcode') return A.emailconfirm();
+  if (e.target.id === 'acccodeinput') return A.emailcodeconfirm();
   if (e.target.id === 'codepass') return A.codeunlock();
   if (e.target.id === 'codeline') return A.codegoto({});
   if (e.target.id === 'msg') A.send();

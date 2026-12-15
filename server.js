@@ -5855,13 +5855,19 @@ async function handleCode(u, d) {
 }
 
 // ---------- E-mail: confirmar e-mail da conta e redefinir senha ----------
-// Envia por API HTTPS (o plano grátis do Render bloqueia SMTP). Configure BREVO_API_KEY (ou RESEND_API_KEY) + MAIL_FROM.
-const mailCfg = () => ({
-  from: ((db.mail && db.mail.from) || process.env.MAIL_FROM || '').trim(),
-  name: ((db.mail && db.mail.name) || process.env.MAIL_FROM_NAME || 'UNIVERSO CHAT').trim(),
+// Envia por API HTTPS (o plano grátis do Render bloqueia SMTP). Configure no Render:
+// BREVO_API_KEY (chave da Brevo) + EMAIL_FROM (remetente verificado, ex. "Universo Chat <no-reply@seudominio.com>").
+// MAIL_FROM/MAIL_FROM_NAME antigos continuam valendo; /emailchave e /emailde do Dono também.
+const parseFrom = (s) => { const m = String(s || '').match(/^\s*(.*?)\s*<\s*([^<>\s]+@[^<>\s]+)\s*>\s*$/); return m ? { name: m[1].trim(), email: m[2].trim() } : { name: '', email: String(s || '').trim() }; };
+const mailCfg = () => {
+  const envFrom = parseFrom(process.env.EMAIL_FROM || process.env.MAIL_FROM || '');
+  return {
+  from: ((db.mail && db.mail.from) || envFrom.email).trim(),
+  name: ((db.mail && db.mail.name) || process.env.EMAIL_FROM_NAME || envFrom.name || process.env.MAIL_FROM_NAME || 'UNIVERSO CHAT').trim(),
   brevo: ((db.mail && db.mail.brevo) || process.env.BREVO_API_KEY || '').trim(),
   resend: (process.env.RESEND_API_KEY || '').trim(),
-});
+  };
+};
 const mailConfigured = () => { const m = mailCfg(); return !!m.from && !!(m.brevo || m.resend); };
 const maskEmail = (e) => { if (!e) return ''; const [l, dom] = String(e).split('@'); return (l[0] || '') + '***@' + (dom || ''); };
 const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -5896,7 +5902,7 @@ const mailCodeHash = (salt, code) => crypto.createHash('sha256').update(salt + '
 function mailCodeNew(id, extra = {}) {
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   const salt = crypto.randomBytes(8).toString('hex');
-  mailCodes.set(id, { salt, hash: mailCodeHash(salt, code), exp: Date.now() + 10 * 60 * 1000, tries: 0, ...extra });
+  mailCodes.set(id, { salt, hash: mailCodeHash(salt, code), exp: Date.now() + 15 * 60 * 1000, tries: 0, ...extra });
   return code;
 }
 function mailCodeCheck(id, code) {
@@ -5929,7 +5935,7 @@ async function handleEmail(req, res) {
     if (!rateOk('mailcd:' + u.key, 1, 60000)) return sendJson(res, 200, { error: 'Aguarde 1 minuto para pedir outro código.' });
     if (!rateOk('mailhr:' + u.key, 5, 3600000) || !rateOk('mailip:' + clientIp(req), 10, 900000)) return sendJson(res, 200, { error: 'Muitos pedidos. Tente de novo mais tarde.' });
     const code = mailCodeNew('verify:' + u.key, { email });
-    try { await sendCodeMail(email, 'Confirme seu e-mail — UNIVERSO CHAT', `Olá, ${u.name}! Use este código no jogo para confirmar seu e-mail (vale 10 minutos).`, code, 'Se você não pediu isso, ignore esta mensagem.'); }
+    try { await sendCodeMail(email, 'Confirme seu e-mail — UNIVERSO CHAT', `Olá, ${u.name}! Use este código no jogo para confirmar seu e-mail (vale 15 minutos).`, code, 'Se você não pediu isso, ignore esta mensagem.'); }
     catch (e) { console.error('[email] falha ao enviar confirmação:', e.message); mailCodes.delete('verify:' + u.key); return sendJson(res, 200, { error: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.' }); }
     return sendJson(res, 200, { ok: true });
   }
@@ -5945,31 +5951,74 @@ async function handleEmail(req, res) {
     saveNow(); pushMe(u.key);
     return sendJson(res, 200, { ok: true });
   }
+  // trocar o código da conta estando logado, confirmando pelo e-mail
+  if (act === 'code-send') {
+    if (!mailConfigured()) return sendJson(res, 200, { error: 'O envio de e-mail ainda não foi ativado neste servidor.' });
+    if (!u.email || !u.emailVerified) return sendJson(res, 200, { error: 'Cadastre e confirme um e-mail primeiro.' });
+    if (!rateOk('acccd:' + u.key, 1, 60000)) return sendJson(res, 200, { error: 'Aguarde 1 minuto para pedir outro código.' });
+    if (!rateOk('acchr:' + u.key, 5, 3600000) || !rateOk('mailip:' + clientIp(req), 10, 900000)) return sendJson(res, 200, { error: 'Muitos pedidos. Tente de novo mais tarde.' });
+    const code = mailCodeNew('acccode:' + u.key);
+    try { await sendCodeMail(u.email, 'Trocar o código da sua conta — UNIVERSO CHAT', `Olá, ${u.name}! Use este código no jogo para trocar o código da sua conta (vale 15 minutos). O código antigo para de funcionar na hora.`, code, 'Se não foi você, ignore esta mensagem: o código da sua conta continua o mesmo.'); }
+    catch (e) { console.error('[email] falha ao enviar código de troca:', e.message); mailCodes.delete('acccode:' + u.key); return sendJson(res, 200, { error: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.' }); }
+    return sendJson(res, 200, { ok: true });
+  }
+  if (act === 'code-confirm') {
+    const r = mailCodeCheck('acccode:' + u.key, d.code);
+    if (!r) return sendJson(res, 200, { error: 'Código inválido ou expirado.' });
+    return sendJson(res, 200, { ok: true, newCode: rotateAccountCode(u) });
+  }
   return sendJson(res, 200, { error: 'Ação desconhecida.' });
+}
+
+// Gera um código da conta novo (o antigo para de funcionar na hora, pois o login
+// confere u.code) e avisa na caixa importante, sem mostrar o código novo no aviso.
+function rotateAccountCode(u) {
+  u.code = genLoginCode(); // genLoginCode evita todos os códigos em uso, inclusive o antigo desta conta
+  u.savedAt = Date.now();
+  addMail(u, '🔑 O código da sua conta foi trocado por e-mail. O código antigo não funciona mais. Se não foi você, troque de novo em Menu → Configuração → E-mail de recuperação.', { important: true });
+  saveNow(); pushMe(u.key);
+  console.log(`[codigo] ${u.name} trocou o código da conta por e-mail`);
+  return fmtCode(u.code);
 }
 
 // esqueci a senha (sem login): pedir código -> conferir código -> nova senha
 async function handleReset(req, res) {
   const d = await readJson(req, res, 4000); if (!d) return;
   const act = String(d.act || '');
-  const name = String(d.name || '').trim().slice(0, 32);
-  const findUser = () => Object.values(db.users).find((x) => norm(x.name) === norm(name));
+  const kind = d.kind === 'account' ? 'account' : 'pass'; // account = trocar o código da conta; pass = redefinir a senha
+  const name = String(d.name || '').trim().slice(0, 120); // nome da conta OU e-mail cadastrado
+  const findUser = () => {
+    if (name.includes('@')) {
+      const hits = Object.values(db.users).filter((x) => x.emailVerified && String(x.email || '').toLowerCase() === name.toLowerCase());
+      return hits.length === 1 ? hits[0] : null; // e-mail em várias contas: peça pelo nome (resposta continua genérica)
+    }
+    return Object.values(db.users).find((x) => norm(x.name) === norm(name));
+  };
   if (!rateOk('resetip:' + clientIp(req), 20, 900000)) return sendJson(res, 429, { error: 'Muitas tentativas. Tente de novo em alguns minutos.' });
   if (act === 'request') {
     if (!mailConfigured()) return sendJson(res, 200, { error: 'A recuperação por e-mail ainda não está ativada neste servidor.' });
-    if (!name) return sendJson(res, 200, { error: 'Digite o nome da sua conta.' });
-    const generic = { ok: true, msg: 'Se essa conta tiver um e-mail confirmado, enviamos um código de 6 dígitos (vale 10 minutos). Veja também o spam.' };
-    if (!rateOk('resetcd:' + norm(name), 1, 60000)) return sendJson(res, 200, { error: 'Aguarde 1 minuto para pedir outro código.' });
-    if (!rateOk('resethr:' + norm(name), 5, 3600000)) return sendJson(res, 200, { error: 'Muitos pedidos para essa conta. Tente de novo mais tarde.' });
+    if (!name) return sendJson(res, 200, { error: 'Digite o nome da sua conta ou o e-mail cadastrado.' });
+    const generic = { ok: true, msg: 'Se essa conta tiver um e-mail confirmado, enviamos um código de 6 dígitos (vale 15 minutos). Veja também o spam.' };
+    const bucket = kind === 'account' ? 'accreq' : 'reset';
+    if (!rateOk(bucket + 'cd:' + norm(name), 1, 60000)) return sendJson(res, 200, { error: 'Aguarde 1 minuto para pedir outro código.' });
+    if (!rateOk(bucket + 'hr:' + norm(name), 5, 3600000)) return sendJson(res, 200, { error: 'Muitos pedidos para essa conta. Tente de novo mais tarde.' });
     const u = findUser();
     if (!u || u.banned || !u.email || !u.emailVerified) return sendJson(res, 200, generic);
-    const code = mailCodeNew('reset:' + u.key);
-    try { await sendCodeMail(u.email, 'Código para redefinir sua senha — UNIVERSO CHAT', `Olá, ${u.name}! Use este código no jogo para redefinir sua senha (vale 10 minutos).`, code, 'Se não foi você, ignore esta mensagem: sua senha continua a mesma.'); }
-    catch (e) { console.error('[email] falha ao enviar código de senha:', e.message); mailCodes.delete('reset:' + u.key); return sendJson(res, 200, { error: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.' }); }
+    const mailId = (kind === 'account' ? 'acccode:' : 'reset:') + u.key;
+    const code = mailCodeNew(mailId);
+    try {
+      if (kind === 'account') await sendCodeMail(u.email, 'Trocar o código da sua conta — UNIVERSO CHAT', `Olá, ${u.name}! Use este código no jogo para gerar um código da conta novo (vale 15 minutos). O código antigo para de funcionar na hora.`, code, 'Se não foi você, ignore esta mensagem: o código da sua conta continua o mesmo.');
+      else await sendCodeMail(u.email, 'Código para redefinir sua senha — UNIVERSO CHAT', `Olá, ${u.name}! Use este código no jogo para redefinir sua senha (vale 15 minutos).`, code, 'Se não foi você, ignore esta mensagem: sua senha continua a mesma.');
+    } catch (e) { console.error('[email] falha ao enviar código de recuperação:', e.message); mailCodes.delete(mailId); return sendJson(res, 200, { error: 'Não foi possível enviar o e-mail agora. Tente novamente em instantes.' }); }
     return sendJson(res, 200, generic);
   }
   if (act === 'verify') {
     const u = name ? findUser() : null;
+    if (kind === 'account') {
+      const r = u && !u.banned ? mailCodeCheck('acccode:' + u.key, d.code) : null;
+      if (!r) return sendJson(res, 200, { error: 'Código inválido ou expirado.' });
+      return sendJson(res, 200, { ok: true, name: u.name, newCode: rotateAccountCode(u) });
+    }
     const r = u ? mailCodeCheck('reset:' + u.key, d.code) : null;
     if (!r) return sendJson(res, 200, { error: 'Código inválido ou expirado.' });
     const token = crypto.randomBytes(24).toString('hex');
