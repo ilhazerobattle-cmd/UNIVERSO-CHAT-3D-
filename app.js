@@ -124,7 +124,7 @@ const S = {
   showTopOptions: false, showReportPick: false, repFilter: 'pendente', verFilter: 'pending', verifyDraft: null, profileModal: null,
   songCache: initialSongCache, aiSongs: [], activeSong: BUILTIN_SONGS[0], activeWavUrl: '',
   aiMusicStyle: 'Synthwave Espacial', aiMusicPrompt: '', aiMusicBusy: false, aiMusicErr: '',
-  game: null, showGame: false, rulesOpen: false, authMode: 'create', step: 1, g: 'm', char: 'piloto',
+  game: null, showGame: false, rulesOpen: false, authMode: LS.get('uc_login_notice') ? 'login' : 'create', step: 1, g: 'm', char: 'piloto',
   bagTab: 'chars', genderFilter: 'all', activeEmote: 'idle', showActions: false,
   ball: 'verde', ammo: 'fogo', arma: 'pistola', vara: 'vara_bambu', fishStage: 'idle', fishTimer: null, fishMissTimer: null,
   ratLevel: 'baixo', ratSession: null, ratScore: 0, ratTimer: null, ratBusy: false, ratResult: '',
@@ -492,7 +492,7 @@ async function api(body) {
   try {
     const r = await fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: S.key, ...body }) });
     const d = await r.json();
-    if (d.reset) { LS.del('uc_key'); location.reload(); }
+    if (d.reset) { if (d.error) LS.set('uc_login_notice', d.error); LS.del('uc_key'); location.reload(); }
     return d;
   } catch { const ob = $('#offbtn'); if (ob) ob.hidden = false; return { error: 'Sem internet.' }; }
 }
@@ -1165,7 +1165,9 @@ function resetHtml() {
 function createHtml() {
   if (S.authMode === 'reset') return resetHtml();
   const isLogin = S.authMode === 'login';
+  const loginNotice = LS.get('uc_login_notice');
   return `<div style="text-align:center;margin:16px 0 12px"><h2 style="margin:2px 0;font-size:24px;letter-spacing:2px">🌌 UNIVERSO CHAT</h2><div class="muted">${isLogin ? 'Entre na sua conta salva' : 'Crie seu avatar 3D e entre no universo'}</div></div>
+  ${loginNotice ? `<div class="card" style="border:2px solid #facc15;margin-bottom:10px"><b>${esc(loginNotice)}</b></div>` : ''}
   <div id="preview3d" class="preview3d"></div>
   <button id="offbtn" data-a="offlinedemo" class="sec w" style="margin-bottom:10px" ${navigator.onLine === false ? '' : 'hidden'}>🧪 Sem internet? Testar offline</button>
   <div class="grid" style="margin-bottom:10px"><button data-a="authmode" data-m="create" class="${!isLogin ? '' : 'sec'}">🆕 Criar conta</button><button data-a="authmode" data-m="login" class="${isLogin ? '' : 'sec'}">🔑 Já tenho conta</button></div>
@@ -3915,6 +3917,7 @@ const A = {
     const r = await api({ type: 'login', name: useCode ? '' : ($('#lname')?.value || ''), pass: useCode ? '' : ($('#lpw')?.value || ''), code: ($('#lcode')?.value || '').trim(), key: undefined });
     S.busy = false;
     if (r.error) return toast(r.error);
+    LS.del('uc_login_notice');
     S.key = r.key; LS.set('uc_key', r.key); render(); connect();
   },
   join: async (d) => {

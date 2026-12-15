@@ -111,38 +111,140 @@ const gh = createGithubStore({
   token: process.env.GITHUB_TOKEN, repo: process.env.GITHUB_REPO,
   branch: process.env.GITHUB_BRANCH, path: process.env.GITHUB_DATA_PATH, apiBase: process.env.GITHUB_API_BASE,
 });
-// Junta o backup do GitHub com o que já existe aqui (mantém a versão mais recente de cada conta).
+// ---------- rotação das chaves das contas (invalida chaves vazadas) ----------
+// A chave da conta vazava para outros jogadores (corrigido na proteção contra
+// hackers). Quem pegou uma chave antiga ainda poderia usá-la, então TODAS as
+// contas ganham uma chave nova uma única vez (marcador db.keyRotation) e a
+// chave antiga para de funcionar. Código da conta e senha não mudam: a pessoa
+// entra de novo e recebe a chave nova. Todas as referências internas por
+// chave (amigos, guilda, família, planeta, Correio, denúncias, silenciar/
+// bloquear, códigos, pedidos, tópicos, posts, decoração...) são remapeadas.
+const KEY_ROTATION_V = 1;
+// Campos de texto livre nunca são remapeados: se um texto antigo tiver uma
+// chave velha escrita, ela já não vale nada — trocar pelo valor novo vazaria
+// a chave nova para quem lê o texto.
+const KEY_REMAP_SKIP = new Set(['txt', 'text', 'msg', 'message', 'body', 'caption', 'bio', 'desc', 'description', 'title', 'name', 'authorName', 'fromName', 'toName', 'ownerName', 'leaderName', 'byName', 'reason', 'photo', 'gallery', 'data', 'passHash', 'code', 'pass']);
+function remapKeysDeep(node, map, field = '') {
+  if (!node || typeof node !== 'object') return node;
+  if (Array.isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const v = node[i];
+      if (typeof v === 'string') { if (!KEY_REMAP_SKIP.has(field) && map.has(v)) node[i] = map.get(v); }
+      else remapKeysDeep(v, map, field);
+    }
+    return node;
+  }
+  for (const k of Object.keys(node)) {
+    const v = node[k];
+    if (typeof v === 'string') {
+      if (!KEY_REMAP_SKIP.has(k) && map.has(v)) node[k] = map.get(v);
+    } else if (v && typeof v === 'object') remapKeysDeep(v, map, k);
+    const nk = map.has(k) ? map.get(k) : k;
+    if (nk !== k) { node[nk] = node[k]; delete node[k]; }
+  }
+  return node;
+}
+// Identidade estável da conta entre snapshots: o código da conta (não muda na
+// rotação). Sem código (conta muito antiga), cai para a própria chave.
+const accIdentity = (acc, fallbackKey) => (acc && typeof acc.code === 'string' && acc.code) ? 'code:' + acc.code : 'key:' + (acc?.key || fallbackKey || '');
+function rotateAllAccountKeys() {
+  if ((Number(db.keyRotation?.v) || 0) >= KEY_ROTATION_V) return 0;
+  const map = new Map();
+  for (const acc of [...Object.values(db.users || {}), ...Object.values(db.deletedUsers || {})]) {
+    const old = acc?.key;
+    if (typeof old === 'string' && old && !map.has(old)) map.set(old, crypto.randomUUID());
+  }
+  for (const k of [...Object.keys(db.users || {}), ...Object.keys(db.deletedUsers || {})]) {
+    if (!map.has(k)) map.set(k, crypto.randomUUID());
+  }
+  if (map.size) remapKeysDeep(db, map);
+  for (const [k, acc] of Object.entries(db.users || {})) if (acc && typeof acc === 'object') acc.key = k;
+  for (const [k, acc] of Object.entries(db.deletedUsers || {})) if (acc && typeof acc === 'object') acc.key = k;
+  db.keyRotation = { v: KEY_ROTATION_V, at: Date.now() };
+  return map.size;
+}
+
+// Junta o backup do GitHub com o que já existe aqui (mantém a versão mais
+// recente de cada conta). A mesclagem é pela identidade (código da conta),
+// não só pela chave: um backup anterior à rotação não duplica a conta nem
+// ressuscita a chave vazada — a versão vencedora de um snapshot sem rotação
+// ganha uma chave nova e todas as referências antigas são remapeadas.
 const applyCloud = (cloud) => {
-  const localUsers = db.users || {};
-  const localDeleted = db.deletedUsers || {};
-  db = { ...db, ...cloud };
-  db.users = { ...(cloud.users || {}) };
-  for (const [key, localAcc] of Object.entries(localUsers)) {
-    const cloudAcc = db.users[key];
-    if (!cloudAcc || (Number(localAcc?.savedAt) || 0) > (Number(cloudAcc?.savedAt) || 0)) db.users[key] = localAcc;
-    // A guarda da autoridade do Dono nunca regride numa restauração: se uma das
-    // versões (local ou backup) tem a marca/autoridade guardada/conquistada,
-    // a versão vencedora herda o maior valor das duas.
-    const winner = db.users[key];
-    if (winner && cloudAcc && localAcc) {
-      winner.isOwner = !!winner.isOwner || !!cloudAcc.isOwner || !!localAcc.isOwner;
-      winner.savedCargo = Math.max(validSavedCargo(cloudAcc.savedCargo), validSavedCargo(localAcc.savedCargo));
-      winner.savedVip = !!winner.savedVip || !!cloudAcc.savedVip || !!localAcc.savedVip;
-      winner.earnedCargo = Math.max(Number(cloudAcc.earnedCargo) || 0, Number(localAcc.earnedCargo) || 0);
-      // Estrelas já convertidas em progresso: fica o maior marcador, para a
-      // migração retroativa não creditar a mesma estrela duas vezes.
-      const ps = Math.max(Number(cloudAcc.progressStars) || 0, Number(localAcc.progressStars) || 0);
-      if (cloudAcc.progressStars != null || localAcc.progressStars != null) winner.progressStars = ps;
+  const local = db;
+  const localRot = Number(local.keyRotation?.v) || 0;
+  const cloudRot = Number(cloud.keyRotation?.v) || 0;
+  const rotated = Math.max(localRot, cloudRot) >= KEY_ROTATION_V;
+  db = { ...local, ...cloud };
+  const mergeAccounts = (localMap, cloudMap, stampField) => {
+    const byId = new Map(); // identidade -> { acc, side, stamp, versions }
+    const seenKeys = new Map(); // identidade -> chaves históricas vistas
+    const add = (mapObj, side) => {
+      for (const [k, acc] of Object.entries(mapObj || {})) {
+        if (!acc || typeof acc !== 'object') continue;
+        const id = accIdentity(acc, k);
+        if (!seenKeys.has(id)) seenKeys.set(id, new Set());
+        if (acc.key) seenKeys.get(id).add(acc.key);
+        seenKeys.get(id).add(k);
+        const stamp = Number(acc[stampField]) || 0;
+        const cur = byId.get(id);
+        if (!cur) byId.set(id, { acc, side, stamp, versions: [acc] });
+        else {
+          cur.versions.push(acc);
+          if (stamp > cur.stamp || (stamp === cur.stamp && side === 'local')) { cur.acc = acc; cur.side = side; cur.stamp = stamp; }
+        }
+      }
+    };
+    add(cloudMap, 'cloud');
+    add(localMap, 'local');
+    return { byId, seenKeys };
+  };
+  const usersM = mergeAccounts(local.users, cloud.users, 'savedAt');
+  const deletedM = mergeAccounts(local.deletedUsers, cloud.deletedUsers, 'deletedAt');
+  // Conta ativa não fica também na lixeira (restaurada não ressuscita apagada).
+  for (const id of usersM.byId.keys()) deletedM.byId.delete(id);
+  const finalUsers = {}, finalDeleted = {}, finalKeyById = new Map();
+  const decide = (merged, target) => {
+    for (const [id, { acc, side }] of merged.byId) {
+      const sideRotated = (side === 'local' ? localRot : cloudRot) >= KEY_ROTATION_V;
+      let finalKey = acc.key;
+      // Veio de snapshot anterior à rotação: a chave velha (possivelmente
+      // vazada) nunca volta — ganha uma nova na hora.
+      if (rotated && !sideRotated) finalKey = crypto.randomUUID();
+      if (!finalKey) finalKey = crypto.randomUUID();
+      acc.key = finalKey;
+      target[finalKey] = acc;
+      finalKeyById.set(id, finalKey);
+    }
+  };
+  decide(usersM, finalUsers);
+  decide(deletedM, finalDeleted);
+  // A guarda da autoridade do Dono nunca regride numa restauração: a versão
+  // vencedora herda o maior valor entre as versões da mesma conta.
+  for (const { acc, versions } of usersM.byId.values()) {
+    if (versions.length < 2) continue;
+    acc.isOwner = versions.some((v) => v.isOwner);
+    acc.savedCargo = Math.max(...versions.map((v) => validSavedCargo(v.savedCargo)));
+    acc.savedVip = versions.some((v) => v.savedVip);
+    acc.earnedCargo = Math.max(...versions.map((v) => Number(v.earnedCargo) || 0));
+    // Estrelas já convertidas em progresso: fica o maior marcador, para a
+    // migração retroativa não creditar a mesma estrela duas vezes.
+    if (versions.some((v) => v.progressStars != null)) acc.progressStars = Math.max(...versions.map((v) => Number(v.progressStars) || 0));
+  }
+  db.users = finalUsers;
+  db.deletedUsers = finalDeleted;
+  // Referências a qualquer chave histórica da pessoa apontam para a final.
+  const keyMap = new Map();
+  for (const merged of [usersM, deletedM]) {
+    for (const [id, keys] of merged.seenKeys) {
+      const fk = finalKeyById.get(id);
+      if (!fk) continue;
+      for (const old of keys) if (old && old !== fk) keyMap.set(old, fk);
     }
   }
+  if (keyMap.size) remapKeysDeep(db, keyMap);
+  if (rotated) db.keyRotation = (localRot >= cloudRot ? local.keyRotation : cloud.keyRotation) || { v: KEY_ROTATION_V, at: Date.now() };
+  else delete db.keyRotation;
   for (const u of Object.values(db.users)) { try { normalizeUser(u); } catch { normalizeOwnerAuthority(u); } }
-  db.deletedUsers = { ...(cloud.deletedUsers || {}) };
-  for (const [key, localRec] of Object.entries(localDeleted)) {
-    const cloudRec = db.deletedUsers[key];
-    if (!cloudRec || (Number(localRec?.deletedAt) || 0) > (Number(cloudRec?.deletedAt) || 0)) db.deletedUsers[key] = localRec;
-  }
-  // Conta ativa não fica também na lixeira (restaurada não ressuscita apagada).
-  for (const key of Object.keys(db.deletedUsers)) if (db.users[key]) delete db.deletedUsers[key];
   // Coleções que o backup antigo pode não ter.
   db.orders = Array.isArray(db.orders) ? db.orders : [];
   db.guilds = (db.guilds && typeof db.guilds === 'object') ? db.guilds : {};
@@ -324,6 +426,19 @@ function normalizeUser(u) {
   u.savedAt ||= Date.now();
 }
 for (const u of Object.values(db.users || {})) normalizeUser(u);
+
+// Troca a chave de todas as contas uma única vez (invalida as que vazaram).
+// Roda depois da restauração do backup e antes de salvar/backup de novo,
+// então o backup já nasce com as chaves novas. Sessão aberta com chave
+// antiga cai para a tela de entrada; código e senha continuam os mesmos.
+{
+  const rotatedKeys = rotateAllAccountKeys();
+  if (rotatedKeys) console.log(`[segurança] chave de ${rotatedKeys} conta(s) trocada; chaves antigas invalidadas.`);
+  // Grava o banco já mesclado/rotacionado: um reinício logo em seguida não
+  // volta ao arquivo anterior à rotação nem ao backup antigo.
+  try { fs.writeFileSync(FILE + '.tmp', JSON.stringify(db)); fs.renameSync(FILE + '.tmp', FILE); }
+  catch (e) { console.error('erro ao salvar o banco na partida:', e.message); }
+}
 
 // ---------- divulgação do Discord ----------
 const DISCORD_RE = /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]{2,32}$/i;
@@ -3315,7 +3430,7 @@ function handleAction(d, ip = '') {
   if (d.type === 'create') return create(d);
   if (d.type === 'login') return login(d, ip);
   const k = d.key, u = db.users[k];
-  if (!u) return { error: 'Conta não encontrada.', reset: true };
+  if (!u) return { error: '🔐 Por segurança, entre de novo com seu código da conta ou nome+senha. Nada da sua conta foi apagado.', reset: true };
   if (u.banned) return { error: 'Conta banida.', reset: true };
   if (d.type === 'ping') return { ok: true };
   const o = online.get(k); if (!o) return { error: 'Sem conexão. Reconectando…' };
