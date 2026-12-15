@@ -604,7 +604,7 @@ function refreshPlanetInfo() { const ov = $('#planetinfo'); if (S.infoRoom && ov
 function closePlanetInfo() { const ov = $('#planetinfo'); if (ov) { ov.hidden = true; ov.innerHTML = ''; } S.infoRoom = null; }
 
 function decorPanelHtml() {
-  const shop = S.decorShop || {}, inv = S.me?.decorInv || {}, myName = S.me?.name, myKey = S.key;
+  const shop = S.decorShop || {}, inv = S.me?.decorInv || {}, myName = S.me?.name;
   const here = S.planets.find((x) => x.n === S.room) || {};
   const isOwnerHere = !!here.ownerName && here.ownerName === myName;
   const isMod = (S.me?.cargo || 0) >= 2;
@@ -613,9 +613,9 @@ function decorPanelHtml() {
   const placed = items.length ? items.map((it) => {
     const s = shop[it.kind] || { emoji: '🧩', name: it.kind };
     const driveBtn = it.kind === 'carro'
-      ? (it.driver === myKey ? `<button class="sec" data-a="decordrive" data-id="${it.id}">⏹ Sair do carro</button>` : it.driver ? `<span class="muted">🚗 em uso</span>` : `<button class="sec" data-a="decordrive" data-id="${it.id}">🚗 Dirigir</button>`)
+      ? (it.driverMine ? `<button class="sec" data-a="decordrive" data-id="${it.id}">⏹ Sair do carro</button>` : it.driver ? `<span class="muted">🚗 em uso</span>` : `<button class="sec" data-a="decordrive" data-id="${it.id}">🚗 Dirigir</button>`)
       : '';
-    const canRemove = it.by === myKey || isOwnerHere || isMod;
+    const canRemove = it.byMine || isOwnerHere || isMod;
     return `<div class="drow"><span>${s.emoji} <b>${esc(s.name)}</b> <span class="muted">· por ${esc(it.byName || '?')}</span></span><span class="row">${driveBtn}${canRemove ? `<button class="sec" data-a="decorremove" data-id="${it.id}">🗑️</button>` : ''}</span></div>`;
   }).join('') : '<div class="muted">Ainda não há itens neste planeta.</div>';
   return `<div class="umodal decor-panel" role="dialog" aria-modal="true" aria-label="Decoração do planeta">
@@ -1246,7 +1246,7 @@ function modBox() {
   const isSelf = t.n.toLowerCase() === (S.me?.name || '').toLowerCase();
   const isFriend = (S.me?.friends || []).some((f) => f.name.toLowerCase() === t.n.toLowerCase());
   const g = S.me?.guild;
-  const myRole = g?.leaderKey === S.me?.key ? 'leader' : (g?.officers || []).includes(S.me?.key) ? 'officer' : '';
+  const myRole = (g?.members || []).find((m) => m.name === S.me?.name)?.role || '';
   const inGuild = !!g && (g.members || []).some((m) => m.name.toLowerCase() === t.n.toLowerCase());
   const canInvGuild = !!myRole && !inGuild && !isSelf;
   const canModAct = (S.me?.cargo || 0) >= 2 && (t.cargo || 0) < (S.me?.cargo || 0);
@@ -1414,7 +1414,7 @@ function friendsBodyHtml(u) {
   const friends = u.friends || [];
   const reqHtml = reqs.length ? `<div class="card"><b>📨 Pedidos recebidos (${reqs.length})</b>${reqs.map((r) => `<div class="sitem">
     <div>${r.guildTag ? `<span class="gtag">[${esc(r.guildTag)}]</span>` : ''}<button type="button" class="name-btn" data-a="viewuser" data-n="${esc(r.name)}" style="${nameStyleAttr(r.nameColor, r.cargo)}">${r.vip ? '👑' : ''}${esc(r.name)}</button>${verBadgeHtml(r.verified)}</div>
-    <div class="row"><button data-a="friendaccept" data-k="${esc(r.key)}">✅ Aceitar</button><button class="sec" data-a="friendreject" data-k="${esc(r.key)}">✕</button></div>
+    <div class="row"><button data-a="friendaccept" data-k="${esc(r.name)}">✅ Aceitar</button><button class="sec" data-a="friendreject" data-k="${esc(r.name)}">✕</button></div>
   </div>`).join('')}</div>` : '';
   const listHtml = `<div class="card"><b>👥 Meus amigos (${friends.length})</b>${friends.length ? friends.map((f) => `<div class="sitem">
     <div style="min-width:0">${f.guildTag ? `<span class="gtag">[${esc(f.guildTag)}]</span>` : ''}<button type="button" class="name-btn" data-a="viewuser" data-n="${esc(f.name)}" style="${nameStyleAttr(f.nameColor, f.cargo)}">${f.vip ? '👑' : ''}${esc(f.name)}</button>${verBadgeHtml(f.verified)}<div class="muted">${f.online ? `🟢 Online (${esc(f.room || 'Menu')})` : `⚪ Offline · visto ${ago(f.lastSeen)}`}</div>${f.bio ? `<div class="muted" style="font-size:12px;margin-top:2px">📝 ${esc(f.bio)}</div>` : ''}</div>
@@ -1422,7 +1422,7 @@ function friendsBodyHtml(u) {
       <button class="sec" data-a="viewuser" data-n="${esc(f.name)}" title="Ver informações">🪪</button>
       ${f.online && f.room ? `<button data-a="friendjoin" data-r="${esc(f.room)}">🚀 Ir até</button>` : ''}
       <button class="sec" data-a="mailpick" data-n="${esc(f.name)}">✉️</button>
-      <button class="sec" data-a="friendremove" data-k="${esc(f.key)}">✕</button>
+      <button class="sec" data-a="friendremove" data-k="${esc(f.name)}">✕</button>
     </div>
   </div>`).join('') : '<div class="muted mt">Nenhum amigo ainda. Adicione pelo nome acima ou toque em um avatar no chat 3D!</div>'}</div>`;
   return `<div class="card"><b>➕ Adicionar amigo</b>
@@ -1456,9 +1456,10 @@ function guildBodyHtml(u) {
       <div id="guildlistwrap">${guildListHtml()}</div>
     </div>`;
   }
-  const myKey = u.key;
-  const isLeader = g.leaderKey === myKey;
-  const isOfficer = isLeader || (g.officers || []).includes(myKey);
+  const myName = u.name;
+  const myGuildRole = (g.members || []).find((m) => m.name === myName)?.role || '';
+  const isLeader = myGuildRole === 'leader';
+  const isOfficer = isLeader || myGuildRole === 'officer';
   const chatLines = (g.chat || []).length ? g.chat.map(guildChatLine).join('') : '<div class="muted">Nenhuma mensagem no chat da guilda ainda. Diga oi!</div>';
   return `<div class="card">
     <div class="row between"><div><span class="gtag">[${esc(g.tag)}]</span> <b style="font-size:17px">${esc(g.name)}</b></div><span class="muted">${g.open ? '🌐 Aberta' : '🔒 Só convite'}</span></div>
@@ -1478,14 +1479,14 @@ function guildBodyHtml(u) {
   </div>` : ''}
   <div class="card"><b>👥 Membros (${g.members.length})</b>${g.members.map((m) => {
     const roleBadge = m.role === 'leader' ? '<span class="role-badge leader">👑 Líder</span>' : m.role === 'officer' ? '<span class="role-badge officer">⚔️ Oficial</span>' : '<span class="role-badge">Membro</span>';
-    const canKick = isOfficer && m.key !== myKey && m.role !== 'leader' && (isLeader || m.role !== 'officer');
+    const canKick = isOfficer && m.name !== myName && m.role !== 'leader' && (isLeader || m.role !== 'officer');
     return `<div class="sitem">
       <div style="min-width:0"><button type="button" class="name-btn" data-a="viewuser" data-n="${esc(m.name)}" style="${nameStyleAttr(m.nameColor, m.cargo)}">${m.vip ? '👑' : ''}${esc(m.name)}</button>${verBadgeHtml(m.verified)}${roleBadge}<div class="muted">${m.online ? `🟢 Online (${esc(m.room || 'Menu')})` : '⚪ Offline'}</div></div>
       <div class="row">
-        ${isLeader && m.key !== myKey && m.role === 'member' ? `<button class="sec" data-a="guildmanage" data-act="promote" data-k="${esc(m.key)}" title="Promover a Oficial">⬆️ Oficial</button>` : ''}
-        ${isLeader && m.key !== myKey && m.role === 'officer' ? `<button class="sec" data-a="guildmanage" data-act="demote" data-k="${esc(m.key)}" title="Rebaixar a Membro">⬇️</button>` : ''}
-        ${isLeader && m.key !== myKey ? `<button class="sec" data-a="guildmanage" data-act="transfer" data-k="${esc(m.key)}" title="Transferir liderança">👑</button>` : ''}
-        ${canKick ? `<button class="sec" data-a="guildmanage" data-act="kick" data-k="${esc(m.key)}" title="Expulsar da guilda">🚪</button>` : ''}
+        ${isLeader && m.name !== myName && m.role === 'member' ? `<button class="sec" data-a="guildmanage" data-act="promote" data-k="${esc(m.name)}" title="Promover a Oficial">⬆️ Oficial</button>` : ''}
+        ${isLeader && m.name !== myName && m.role === 'officer' ? `<button class="sec" data-a="guildmanage" data-act="demote" data-k="${esc(m.name)}" title="Rebaixar a Membro">⬇️</button>` : ''}
+        ${isLeader && m.name !== myName ? `<button class="sec" data-a="guildmanage" data-act="transfer" data-k="${esc(m.name)}" title="Transferir liderança">👑</button>` : ''}
+        ${canKick ? `<button class="sec" data-a="guildmanage" data-act="kick" data-k="${esc(m.name)}" title="Expulsar da guilda">🚪</button>` : ''}
       </div>
     </div>`;
   }).join('')}</div>
@@ -1544,11 +1545,11 @@ function staffBodyHtml(u) {
       ${v.bio ? `<div class="muted" style="font-size:12px;margin-top:4px">📝 Bio: ${esc(v.bio)}</div>` : ''}
       ${pUrl ? `<img class="verify-photo" src="${esc(pUrl)}" alt="Foto de verificação de ${esc(v.name)}">` : '<div class="muted mt">Sem foto anexada.</div>'}
       ${v.reviewedBy ? `<div class="muted mt">📋 Analisado por <b>${esc(v.reviewedBy)}</b>${v.note ? ` · Obs: "${esc(v.note)}"` : ''}</div>` : ''}
-      <input type="text" id="vnote-${esc(v.key)}" maxlength="140" placeholder="Observação (ex.: papel UNIVERSO legível)" autocomplete="off" style="margin-top:8px">
+      <input type="text" id="vnote-${esc(v.name)}" maxlength="140" placeholder="Observação (ex.: papel UNIVERSO legível)" autocomplete="off" style="margin-top:8px">
       <div class="row mt">
-        <button data-a="verifyreview" data-k="${esc(v.key)}" data-dec="real">✅ Pessoa Real</button>
-        ${canMarkFake ? `<button class="danger" data-a="verifyreview" data-k="${esc(v.key)}" data-dec="fake">🚫 Fake</button>` : ''}
-        <button class="sec" data-a="verifyreview" data-k="${esc(v.key)}" data-dec="rejected">🔄 Pedir nova foto</button>
+        <button data-a="verifyreview" data-k="${esc(v.name)}" data-dec="real">✅ Pessoa Real</button>
+        ${canMarkFake ? `<button class="danger" data-a="verifyreview" data-k="${esc(v.name)}" data-dec="fake">🚫 Fake</button>` : ''}
+        <button class="sec" data-a="verifyreview" data-k="${esc(v.name)}" data-dec="rejected">🔄 Pedir nova foto</button>
       </div>
     </div>`;
   }).join('') : `<div class="muted mt">${S.verFilter === 'pending' ? 'Nenhuma verificação pendente no momento.' : 'Nenhuma verificação registrada.'}</div>`;
@@ -1589,7 +1590,7 @@ function userSearchResultsHtml() {
   if (!list.length) return `<div class="muted mt">Nenhum jogador encontrado com "${esc(S.userSearch)}".</div>`;
   const u = S.me;
   const g = u?.guild;
-  const isOfficer = !!g && (g.leaderKey === u?.key || (g.officers || []).includes(u?.key));
+  const isOfficer = !!g && ['leader', 'officer'].includes((g.members || []).find((m) => m.name === u?.name)?.role || '');
   return list.map((x) => {
     const friendBtn = x.isFriend
       ? '<span class="muted">🤝 Amigo</span>'
@@ -1831,7 +1832,7 @@ const FAM_REQ_TXT = {
 // Botões ✔ (verde) e ✖ (vermelho) do pedido, só enquanto ele estiver pendente
 function mailFamButtons(fr) {
   if (!fr) return '';
-  const pend = (S.me?.famReqs || []).some((r) => r.from === fr.from && r.type === fr.type);
+  const pend = (S.me?.famReqs || []).some((r) => r.name === fr.from && r.type === fr.type);
   if (!pend) return '<div class="fam-done muted">Pedido já respondido</div>';
   return `<div class="fam-pv"><button type="button" class="fam-ok" title="Aceitar" aria-label="Aceitar" data-a="famrespond" data-f="${esc(fr.from)}" data-t="${esc(fr.type)}" data-y="1">✔</button><button type="button" class="fam-no" title="Recusar" aria-label="Recusar" data-a="famrespond" data-f="${esc(fr.from)}" data-t="${esc(fr.type)}" data-y="0">✖</button></div>`;
 }
@@ -1840,8 +1841,8 @@ function mailFamBar() {
   const f = S.me?.family; if (!f || (!f.spouse && !f.parents?.length && !f.children?.length)) return '';
   return `<div class="card fam-bar"><b>👨‍👩‍👧 Minha família</b>
     ${f.spouse ? `<div class="fam-line"><span>💍 ${esc(f.spouse.name)}</span><button type="button" class="danger" data-a="famdivorce">💔 Encerrar casamento</button></div>` : ''}
-    ${(f.parents || []).map((p) => `<div class="fam-line"><span>🏠 Pai/Mãe: ${esc(p.name)}</span><button type="button" class="danger" data-a="famleave" data-k2="${esc(p.key)}" data-n="${esc(p.name)}">👋 Sair da família</button></div>`).join('')}
-    ${(f.children || []).map((c) => `<div class="fam-line"><span>🧒 Filho(a): ${esc(c.name)}</span><button type="button" class="sec" data-a="famunadopt" data-k2="${esc(c.key)}" data-n="${esc(c.name)}">💔 Desadotar</button></div>`).join('')}
+    ${(f.parents || []).map((p) => `<div class="fam-line"><span>🏠 Pai/Mãe: ${esc(p.name)}</span><button type="button" class="danger" data-a="famleave" data-k2="${esc(p.name)}" data-n="${esc(p.name)}">👋 Sair da família</button></div>`).join('')}
+    ${(f.children || []).map((c) => `<div class="fam-line"><span>🧒 Filho(a): ${esc(c.name)}</span><button type="button" class="sec" data-a="famunadopt" data-k2="${esc(c.name)}" data-n="${esc(c.name)}">💔 Desadotar</button></div>`).join('')}
   </div>`;
 }
 function mailConvos() {
@@ -1857,13 +1858,13 @@ function mailConvos() {
   }
   // Pedidos de família/casamento antigos (sem mensagem no PV) também aparecem na conversa de quem pediu
   for (const r of (Array.isArray(S.me?.famReqs) ? S.me.famReqs : [])) {
-    const covered = (S.me.mail || []).some((m) => m.famReq && m.famReq.from === r.from && m.famReq.type === r.type);
+    const covered = (S.me.mail || []).some((m) => m.famReq && m.famReq.from === r.name && m.famReq.type === r.type);
     if (covered) continue;
     const k = mailKey(r.name);
     let c = map.get(k);
     if (!c) { c = { k, name: r.name, sys: false, msgs: [], unread: 0 }; map.set(k, c); }
     const ts = r.at || Date.now();
-    c.msgs.push({ from: r.name, txt: FAM_REQ_TXT[r.type]?.(r.name) || 'Pedido de família', ts, famReq: { type: r.type, from: r.from } });
+    c.msgs.push({ from: r.name, txt: FAM_REQ_TXT[r.type]?.(r.name) || 'Pedido de família', ts, famReq: { type: r.type, from: r.name } });
     c.msgs.sort((p, q) => (p.ts || 0) - (q.ts || 0));
     if (ts > mailReadTs(k) && !mailMutedName(r.name)) c.unread++;
   }
@@ -4225,7 +4226,7 @@ const A = {
     try {
       const r = await api({ type: 'famrespond', from: d.f, kindReq: d.t, accept: d.y === '1' });
       toast(r.error || r.msg);
-      if (!r.error && S.me?.famReqs) S.me.famReqs = S.me.famReqs.filter((q) => !(q.from === d.f && q.type === d.t));
+      if (!r.error && S.me?.famReqs) S.me.famReqs = S.me.famReqs.filter((q) => !(q.name === d.f && q.type === d.t));
       mailRefresh();
       if (S.profileModal?.name) openUserProfile(S.profileModal.name);
     } finally { S.busy = false; }
@@ -5339,15 +5340,15 @@ function profileModalHtml() {
   const famNone = !fam.spouse && !fam.parents.length && !fam.children.length;
   const reqLabel = { marry: '💍 pediu você em casamento', adopt: '🏠 quer te adotar', beadopted: '🧒 quer ser adotado por você' };
   const famReqBtns = (from, name, type) => `<div class="fam-req"><span><b>${esc(name)}</b> ${reqLabel[type]}</span><span class="row" style="gap:6px"><button type="button" data-a="famrespond" data-f="${esc(from)}" data-t="${type}" data-y="1">✅ Aceitar</button><button type="button" class="sec" data-a="famrespond" data-f="${esc(from)}" data-t="${type}" data-y="0">✖ Recusar</button></span></div>`;
-  const myReqs = p.isSelf ? (S.me?.famReqs || []).map((r) => famReqBtns(r.from, r.name, r.type)).join('') : (fam.got || []).map((t) => famReqBtns(fam.key || '', p.name, t)).join('');
+  const myReqs = p.isSelf ? (S.me?.famReqs || []).map((r) => famReqBtns(r.name, r.name, r.type)).join('') : (fam.got || []).map((t) => famReqBtns(p.name, p.name, t)).join('');
   const famActs = p.isSelf ? [
     fam.spouse ? `<button type="button" class="danger" data-a="famdivorce">💔 Encerrar casamento</button>` : '',
     fam.parents.length ? `<button type="button" class="danger" data-a="famleave">👋 Sair da família</button>` : '',
-    ...fam.children.map((c) => `<button type="button" class="sec" data-a="famunadopt" data-k2="${esc(c.key)}" data-n="${esc(c.name)}">💔 Desadotar ${esc(c.name)}</button>`),
+    ...fam.children.map((c) => `<button type="button" class="sec" data-a="famunadopt" data-k2="${esc(c.name)}" data-n="${esc(c.name)}">💔 Desadotar ${esc(c.name)}</button>`),
   ].join('') : [
     fam.rel === 'spouse' ? `<button type="button" class="danger" data-a="famdivorce">💔 Encerrar casamento</button>` : '',
-    fam.rel === 'parent' ? `<button type="button" class="danger" data-a="famleave" data-k2="${esc(fam.key || '')}" data-n="${esc(p.name)}">👋 Sair da família de ${esc(p.name)}</button>` : '',
-    fam.rel === 'child' ? `<button type="button" class="sec" data-a="famunadopt" data-k2="${esc(fam.key || '')}" data-n="${esc(p.name)}">💔 Desadotar ${esc(p.name)}</button>` : '',
+    fam.rel === 'parent' ? `<button type="button" class="danger" data-a="famleave" data-k2="${esc(p.name)}" data-n="${esc(p.name)}">👋 Sair da família de ${esc(p.name)}</button>` : '',
+    fam.rel === 'child' ? `<button type="button" class="sec" data-a="famunadopt" data-k2="${esc(p.name)}" data-n="${esc(p.name)}">💔 Desadotar ${esc(p.name)}</button>` : '',
     fam.can?.marry ? `<button type="button" data-a="famrequest" data-n="${esc(p.name)}" data-kind="marry">💍 Pedir em casamento</button>` : '',
     fam.can?.adopt ? `<button type="button" class="sec" data-a="famrequest" data-n="${esc(p.name)}" data-kind="adopt">🏠 Adotar</button>` : '',
     fam.can?.beadopted ? `<button type="button" class="sec" data-a="famrequest" data-n="${esc(p.name)}" data-kind="beadopted">🧒 Pedir para ser adotado</button>` : '',
