@@ -39,6 +39,10 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '36', date: '15/12/2026', tag: 'Correção', title: 'Pets com olhos e macaco de verdade', items: [
+    ['👀', 'Arrumamos os pets que estavam sem olhos: agora todos os pets têm olhinhos grandes e brilhantes bem na frente do rosto.'],
+    ['🐵', 'O Macaco Esperto foi refeito igualzinho ao real: rosto bege, orelhas redondas, braços longos e rabo enrolado.'],
+  ] },
   { ver: '35', date: '15/12/2026', tag: 'Novidades', title: 'Pets fofinhos e 8 pets novos', items: [
     ['🐾', 'Todos os pets do jogo ganharam visual novo fofinho: cabeção, olhinhos grandes brilhantes e bochecha rosada. Quem já tinha pet continua com ele, só mais bonito!'],
     ['🐲', '8 pets novos na Loja de Pets: Dragão Bebê, Axolote Rosa, Capivara Fofa, Raposa Estelar, Coruja Cósmica, Pinguim Gelinho, Gato Astronauta e Robôzinho Pet.'],

@@ -27,12 +27,15 @@ function leg(length, radius, mat, x, y, z) {
 }
 
 // Olhos chibi: grandes, pretos e brilhantes, com pontinho de luz (design fofinho aprovado).
+// Correção 15/12: olho bem pra FORA da cabeça, com fundo branco atrás — antes vários pets
+// ficavam sem olho visível (olho enterrado na cabeça, na juba/máscara ou sumindo no pelo escuro).
 function eyes(group, x, y, zSpread, r = 0.035) {
-  const R = r * 1.55;
+  const R = r * 1.7, fx = x + R * 0.85; // centro do olho pra frente da superfície da cabeça
   for (const s of [-1, 1]) {
-    group.add(ball(R, dark(), x, y, s * zSpread, 0.75, 1.15, 1));
-    group.add(ball(R * 0.34, eyeWhite(), x + R * 0.55, y + R * 0.42, s * zSpread + R * 0.3));
-    group.add(ball(R * 0.16, eyeWhite(), x + R * 0.6, y - R * 0.35, s * zSpread - R * 0.25));
+    group.add(ball(R * 1.18, eyeWhite(), fx - R * 0.35, y, s * zSpread, 0.7, 1.18, 1.05)); // fundo branco (contraste)
+    group.add(ball(R, dark(), fx, y, s * zSpread, 0.8, 1.18, 1));
+    group.add(ball(R * 0.36, eyeWhite(), fx + R * 0.55, y + R * 0.45, s * zSpread + R * 0.3));
+    group.add(ball(R * 0.17, eyeWhite(), fx + R * 0.6, y - R * 0.38, s * zSpread - R * 0.25));
   }
 }
 // Bochecha rosada fofa, dos dois lados da carinha.
@@ -278,7 +281,8 @@ function rex() {
   head.add(ball(0.19, mat, 0, 0, 0, 1.22, 0.92, 0.95)); // cabeção chibi
   head.add(ball(0.09, skin(0x65a30d), 0.18, -0.03, 0, 1.8, 0.7, 0.8));
   for (const s of [-1, 1]) {
-    head.add(ball(0.042, dark(), 0.13, 0.06, s * 0.1, 0.75, 1.15, 1)); head.add(ball(0.014, eyeWhite(), 0.16, 0.085, s * 0.1 + 0.012));
+    head.add(ball(0.058, eyeWhite(), 0.155, 0.065, s * 0.1, 0.7, 1.18, 1.05));
+    head.add(ball(0.05, dark(), 0.185, 0.065, s * 0.1, 0.8, 1.18, 1)); head.add(ball(0.017, eyeWhite(), 0.218, 0.095, s * 0.1 + 0.014));
     head.add(part(new THREE.ConeGeometry(0.015, 0.035, 6), bone(), 0.24, -0.06, s * 0.04).rotateZ(Math.PI));
   }
   blush(head, 0.14, -0.03, 0.14, 0.038);
@@ -373,9 +377,11 @@ function beast(o) {
   head.add(snout);
   head.add(ball(0.026 * S * hs, dark(), 0.1 * S * hs + sl, -0.008 * S * hs, 0, 1.2, 0.9, 1)); // focinho/nariz
   for (const s of [-1, 1]) {
-    head.add(ball(0.034 * S * hs, dark(), 0.085 * S * hs, 0.035 * S * hs, s * 0.07 * S * hs, 0.75, 1.15, 1)); // olhão chibi
-    head.add(ball(0.02 * S * hs, eyeMat, 0.098 * S * hs, 0.035 * S * hs, s * 0.07 * S * hs));
-    head.add(ball(0.011 * S * hs, eyeWhite(), 0.108 * S * hs, 0.055 * S * hs, s * 0.07 * S * hs + 0.01 * S));
+    // Olhão chibi bem pra fora do crânio, com fundo branco (antes ficava enterrado: lobo/dragão/cavalo sem olho)
+    head.add(ball(0.046 * S * hs, eyeWhite(), 0.1 * S * hs, 0.04 * S * hs, s * 0.072 * S * hs, 0.7, 1.18, 1.05));
+    head.add(ball(0.04 * S * hs, dark(), 0.122 * S * hs, 0.04 * S * hs, s * 0.072 * S * hs, 0.8, 1.18, 1));
+    head.add(ball(0.022 * S * hs, eyeMat, 0.14 * S * hs, 0.04 * S * hs, s * 0.072 * S * hs));
+    head.add(ball(0.013 * S * hs, eyeWhite(), 0.15 * S * hs, 0.062 * S * hs, s * 0.072 * S * hs + 0.012 * S));
     const ear = part(new THREE.ConeGeometry(0.045 * S * hs, (o.earLen ?? 0.1) * S, 10), coat, -0.03 * S * hs, 0.13 * S * hs, s * 0.07 * S * hs);
     ear.rotation.z = -0.25; ear.rotation.x = s * 0.2; head.add(ear);
   }
@@ -548,6 +554,73 @@ function robotPet() {
   return root;
 }
 
+// Macaco Esperto refeito 15/12 igualzinho ao real (pedido do Gilberto): pelo marrom,
+// rosto e focinho bege em formato de coração, orelhas redondas dos lados, olhos grandes
+// com brilho, narinas, boca, barriga clara, braços longos, rabo comprido enrolado, mãos e pés.
+function monkey() {
+  const root = new THREE.Group();
+  const fur = skin(0x8a5a33, 0.85), furDark = skin(0x6b4423, 0.85);
+  const face = skin(0xf0d3ac, 0.7), bellyMat = skin(0xe8c496, 0.8);
+  // Corpo e barriga clara
+  const body = ball(0.2, fur, 0, 0.32, 0, 0.95, 1.12, 0.9);
+  root.add(body, ball(0.15, bellyMat, 0.105, 0.29, 0, 0.78, 1.22, 0.82));
+  // Cabeça
+  const head = new THREE.Group(); head.position.set(0.02, 0.66, 0); root.add(head);
+  head.add(ball(0.215, fur, 0, 0, 0, 1, 0.96, 1.02));
+  head.add(ball(0.07, furDark, -0.02, 0.2, 0, 1.1, 0.55, 1.1)); // topetinho de pelo
+  // Rosto bege em coração: duas bochechas + testa clara
+  head.add(ball(0.13, face, 0.1, 0.045, 0, 0.95, 0.82, 1.18));
+  for (const sd of [-1, 1]) head.add(ball(0.085, face, 0.11, -0.045, sd * 0.085, 0.95, 0.95, 0.95));
+  // Focinho bege projetado, narinas e boca
+  head.add(ball(0.095, face, 0.17, -0.085, 0, 1.05, 0.72, 1.12));
+  for (const sd of [-1, 1]) head.add(ball(0.016, dark(), 0.255, -0.06, sd * 0.032, 0.7, 0.9, 1));
+  const mouth = part(new THREE.TorusGeometry(0.045, 0.009, 8, 20, Math.PI), skin(0x7c4a2d, 0.6), 0.245, -0.1, 0);
+  mouth.rotation.set(0, Math.PI / 2, Math.PI); head.add(mouth); // sorrisinho
+  // Sobrancelha de pelo sobre os olhos, igual macaco de verdade
+  head.add(ball(0.09, furDark, 0.13, 0.13, 0, 0.8, 0.42, 1.55));
+  eyes(head, 0.14, 0.045, 0.082, 0.032);
+  blush(head, 0.16, -0.05, 0.15, 0.032);
+  // Orelhas redondas dos lados, com parte de dentro bege
+  for (const sd of [-1, 1]) {
+    head.add(ball(0.085, fur, -0.02, 0.02, sd * 0.215, 0.55, 1, 1));
+    head.add(ball(0.055, face, 0.005, 0.02, sd * 0.235, 0.45, 0.85, 0.85));
+  }
+  // Braços longos dos lados, com mãozinhas bege
+  const arms = [];
+  for (const sd of [-1, 1]) {
+    const arm = new THREE.Group(); arm.position.set(0.02, 0.46, sd * 0.19); root.add(arm); arms.push(arm);
+    const seg = part(new THREE.CapsuleGeometry(0.045, 0.24, 6, 12), fur, 0, -0.16, sd * 0.03);
+    seg.rotation.x = sd * 0.18; arm.add(seg);
+    arm.add(ball(0.055, face, 0.01, -0.34, sd * 0.07, 1, 0.85, 1)); // mão
+    for (let f = -1; f <= 1; f++) arm.add(ball(0.018, face, 0.055, -0.37, sd * 0.07 + f * 0.032, 1.5, 0.7, 0.8)); // dedinhos
+  }
+  // Perninhas com pés bege e dedinhos
+  const legsM = [];
+  for (const sd of [-1, 1]) {
+    const L = new THREE.Group(); L.position.set(0.02, 0.16, sd * 0.1);
+    L.add(part(new THREE.CapsuleGeometry(0.055, 0.08, 6, 12), fur, 0, -0.07, 0));
+    L.userData.phase = sd > 0 ? Math.PI : 0; root.add(L); legsM.push(L);
+    root.add(ball(0.06, face, 0.09, 0.028, sd * 0.1, 1.6, 0.45, 1.05)); // pé
+    for (let f = -1; f <= 1; f++) root.add(ball(0.017, face, 0.17, 0.025, sd * 0.1 + f * 0.034, 1.4, 0.7, 0.85));
+  }
+  // Rabo comprido enrolado, saindo atrás e subindo do lado (visível de frente)
+  const tail = new THREE.Group(); tail.position.set(-0.15, 0.26, 0.1); root.add(tail);
+  for (let i = 0; i < 28; i++) {
+    const t = i / 27, a = t * Math.PI * 2.6;
+    tail.add(ball(0.032 - t * 0.01, fur, -0.16 + Math.cos(a) * 0.11 * (1 - t * 0.35), -0.08 + t * 0.42, 0.1 + Math.sin(a) * 0.11 * (1 - t * 0.35)));
+  }
+  root.userData.update = (t, dt = 0, walk = 0) => {
+    root.userData.stride = (root.userData.stride || 0) + dt * 9 * walk;
+    const ph = root.userData.stride;
+    legsM.forEach((L) => { L.rotation.z = Math.sin(ph + L.userData.phase) * 0.45 * walk; });
+    arms.forEach((a, i) => { a.rotation.z = Math.sin(ph + (i ? Math.PI : 0)) * 0.4 * walk + Math.sin(t * 2 + i * Math.PI) * 0.06; });
+    root.position.y = Math.abs(Math.sin(ph)) * 0.025 * walk;
+    tail.rotation.y = Math.sin(t * 2.2) * 0.18;
+    head.rotation.z = Math.sin(t * 1.5) * 0.05;
+  };
+  return root;
+}
+
 const SPECIES = {
   '🐺': () => quadruped({ body: 0x64748b, belly: 0xe2e8f0, ear: 0x475569, tailUp: true, tailLen: 0.26, snout: 0.12 }),
   '🐕': () => quadruped({ body: 0xd97706, belly: 0xfef3c7, bodyScale: 0.78, legLen: 0.11, legR: 0.045, headScale: 1.1, longEars: false, earLen: 0.1, tailLen: 0.12, tailR: 0.035, tailUp: true }),
@@ -565,7 +638,7 @@ const SPECIES = {
   '🐲': () => quadruped({ body: 0xb91c1c, belly: 0xfca5a5, wings: 0x7f1d1d, horns: true, tailLen: 0.4, tailR: 0.055, tailUp: true, snout: 0.18, bodyScale: 1.15, legLen: 0.22 }),
   '🦁': () => quadruped({ body: 0xd4a04a, belly: 0xf5deb3, legs: 0xc08a3a, ear: 0xb9782e, maneBall: 0xb45309, tailUp: true, tailLen: 0.32, tipColor: 0xb45309, bodyScale: 1.08, legLen: 0.2, snout: 0.12 }),
   '🐯': () => quadruped({ body: 0xf97316, belly: 0xfef3c7, ear: 0x111827, stripes: true, tailUp: true, tailLen: 0.32, tipColor: 0x111827, bodyScale: 1.05, legLen: 0.2, snout: 0.12 }),
-  '🐵': () => quadruped({ body: 0x92400e, belly: 0xd6a36f, ear: 0xb45309, headScale: 1.2, legLen: 0.14, legR: 0.045, bodyScale: 0.95, tailUp: true, tailLen: 0.5, tailR: 0.03, snout: 0.04 }),
+  '🐵': () => monkey(),
   '🪶✨': () => phoenix(),
   '🐎✨': () => quadruped({ body: 0xe2e8f0, belly: 0xf8fafc, legs: 0xcbd5e1, ear: 0xcbd5e1, legLen: 0.3, legR: 0.05, bodyScale: 1.15, snout: 0.16, tailLen: 0.3, tailR: 0.05, tail: 0x93c5fd, tipColor: 0x60a5fa, mane: 0x60a5fa }),
   '🦉🌙': () => bird({ kind: 'owl' }),
