@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '35', date: '15/12/2026', tag: 'Novidades', title: 'Pets fofinhos e 8 pets novos', items: [
+    ['🐾', 'Todos os pets do jogo ganharam visual novo fofinho: cabeção, olhinhos grandes brilhantes e bochecha rosada. Quem já tinha pet continua com ele, só mais bonito!'],
+    ['🐲', '8 pets novos na Loja de Pets: Dragão Bebê, Axolote Rosa, Capivara Fofa, Raposa Estelar, Coruja Cósmica, Pinguim Gelinho, Gato Astronauta e Robôzinho Pet.'],
+    ['💎', 'Cada pet novo custa 0,99 UniGema, igual aos outros pets da loja. Comprar já equipa e ele te segue nos planetas.'],
+  ] },
   { ver: '34', date: '15/12/2026', tag: 'Novidades', title: 'Trajes, acessórios e penteados novos', items: [
     ['🎭', '6 trajes novos na Loja → Trajes: Astronauta Galáctico, Pirata do Espaço, Ninja Neon, Rei Cósmico, Rainha das Estrelas e Jogador do Brasil.'],
     ['✨', '6 acessórios novos na Loja → Acessórios: Asas de Anjo, Asas de Dragão, Óculos Neon, Chapéu de Bruxo, Fone Gamer RGB e Mochila Foguete.'],
@@ -172,6 +177,15 @@ const UG_SHOP = {
     pet_leao: { name: 'Leão Dourado', emoji: '🦁', price: 0.99 },
     pet_tigre: { name: 'Tigre Real', emoji: '🐯', price: 0.99 },
     pet_macaco: { name: 'Macaco Esperto', emoji: '🐵', price: 0.99 },
+    // Pets novos 15/12 (design fofinho aprovado pelo Gilberto)
+    pet_dragao_bebe: { name: 'Dragão Bebê', emoji: '🐲💜', price: 0.99 },
+    pet_axolote_rosa: { name: 'Axolote Rosa', emoji: '🦎🌸', price: 0.99 },
+    pet_capivara_fofa: { name: 'Capivara Fofa', emoji: '🦫🍊', price: 0.99 },
+    pet_raposa_estelar: { name: 'Raposa Estelar', emoji: '🦊✨', price: 0.99 },
+    pet_coruja_cosmica: { name: 'Coruja Cósmica', emoji: '🦉🌌', price: 0.99 },
+    pet_pinguim_gelinho: { name: 'Pinguim Gelinho', emoji: '🐧🧣', price: 0.99 },
+    pet_gato_astronauta: { name: 'Gato Astronauta', emoji: '🐱🚀', price: 0.99 },
+    pet_robozinho: { name: 'Robôzinho Pet', emoji: '🤖💙', price: 0.99 },
     // Montarias/companheiros exclusivos do Baú VIP (não aparecem na Loja).
     pet_vip_dragao_estelar: { name: 'Dragão Estelar', emoji: '🐲⭐', price: 0, exclusive: true },
     pet_vip_fenix_cosmica: { name: 'Fênix Cósmica', emoji: '🪶🌌', price: 0, exclusive: true },

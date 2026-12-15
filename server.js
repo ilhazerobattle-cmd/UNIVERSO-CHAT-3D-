@@ -1484,6 +1484,15 @@ const UG_SHOP = {
     pet_tigre: { name: 'Tigre Real', emoji: '🐯', price: 0.99, tier: 'raro' },
     pet_macaco: { name: 'Macaco Esperto', emoji: '🐵', price: 0.99, tier: 'raro' },
     pet_corgi_estelar: { name: 'Corgi Estelar', emoji: '🐕', price: 0.99, tier: 'super épico' },
+    // Pets novos 15/12 (design fofinho aprovado pelo Gilberto)
+    pet_dragao_bebe: { name: 'Dragão Bebê', emoji: '🐲💜', price: 0.99, tier: 'super épico' },
+    pet_axolote_rosa: { name: 'Axolote Rosa', emoji: '🦎🌸', price: 0.99, tier: 'super épico' },
+    pet_capivara_fofa: { name: 'Capivara Fofa', emoji: '🦫🍊', price: 0.99, tier: 'super épico' },
+    pet_raposa_estelar: { name: 'Raposa Estelar', emoji: '🦊✨', price: 0.99, tier: 'super épico' },
+    pet_coruja_cosmica: { name: 'Coruja Cósmica', emoji: '🦉🌌', price: 0.99, tier: 'super épico' },
+    pet_pinguim_gelinho: { name: 'Pinguim Gelinho', emoji: '🐧🧣', price: 0.99, tier: 'super épico' },
+    pet_gato_astronauta: { name: 'Gato Astronauta', emoji: '🐱🚀', price: 0.99, tier: 'super épico' },
+    pet_robozinho: { name: 'Robôzinho Pet', emoji: '🤖💙', price: 0.99, tier: 'super épico' },
   },
   planeta: {
     planeta_cristal: { name: 'Planeta Cristal', emoji: '💎', price: 0.99 },
