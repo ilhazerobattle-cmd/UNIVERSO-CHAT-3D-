@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '41', date: '16/12/2026', tag: 'Novidades', title: 'Salão VIP: Palácio nas Nuvens', items: [
+    ['👑', 'O Salão VIP virou o Palácio nas Nuvens: salão de mármore branco e ouro, colunas e arcos altos, lustres de cristal brilhando e cortinas brancas.'],
+    ['🌌', 'No fundo tem uma varanda aberta pro espaço, com nuvens embaixo e um planeta azul no céu estrelado. O tapete vermelho leva até o trono dourado.'],
+    ['🪽', 'Os comandos VIP continuam os mesmos: /vip voar, /vip trono, /vip fogos, /vip chuvaouro, /vip dança, /vip foto e /vip tapete. Digita /vip ajuda para ver a lista.'],
+  ] },
   { ver: '40', date: '16/12/2026', tag: 'Novidades', title: 'Salão VIP novo e comandos VIP', items: [
     ['👑', 'O Salão VIP ganhou cenário novo bonito: ilha flutuante dourada, palácio branco e ouro, tapete vermelho, trono dourado, pontes de cristal, cachoeira nas nuvens e piscina turquesa.'],
     ['🪽', 'Comandos VIP novos no chat do planeta: /vip voar, /vip trono, /vip fogos, /vip chuvaouro, /vip dança, /vip foto e /vip tapete. Digita /vip ajuda para ver a lista.'],
