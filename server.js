@@ -1560,7 +1560,7 @@ const BAUS_ITENS = {
     ['aura', 'aura_ciclone'],
   ],
 };
-// Itens comuns NOVOS do baú comum (baú da hora): 24 itens exclusivos dele,
+// Itens comuns NOVOS do baú comum (baú da hora): 48 itens exclusivos dele (24 + 24 do Patch 37),
 // para não ficar repetindo os mesmos presentes. O sorteio só entrega item que
 // o jogador ainda NÃO tem; quando já tem todos, vira Cosmos (ver openChest).
 const BAU_COMUM_ITENS = [
@@ -1588,8 +1588,33 @@ const BAU_COMUM_ITENS = [
   ['pet', 'pet_bau_coelhinho_neve'],
   ['pet', 'pet_bau_raposinha_folha'],
   ['pet', 'pet_bau_pandinha_bambu'],
+  // +24 itens NOVOS (Patch 37): baú comum sem repetir presente.
+  ['roupa', 'roupa_bau2_hoodie_nebulosa'],
+  ['roupa', 'roupa_bau2_camiseta_planeta'],
+  ['roupa', 'roupa_bau2_jaqueta_cometa'],
+  ['roupa', 'roupa_bau2_vestido_estrela'],
+  ['roupa', 'roupa_bau2_conjunto_praia'],
+  ['roupa', 'roupa_bau2_pijama_lua'],
+  ['acessorio', 'chapeu_bau2_sorvete'],
+  ['acessorio', 'oculos_bau2_estrela'],
+  ['acessorio', 'mochila_bau2_nave'],
+  ['acessorio', 'asas_bau2_abelha'],
+  ['acessorio', 'mascara_bau2_panda'],
+  ['acessorio', 'coroa_bau2_flores'],
+  ['aura', 'aura_bau2_coracoes'],
+  ['aura', 'aura_bau2_folhas'],
+  ['aura', 'aura_bau2_neve_dourada'],
+  ['aura', 'aura_bau2_borboletas'],
+  ['aura', 'aura_bau2_brilhos'],
+  ['aura', 'aura_bau2_arcoiris_vivo'],
+  ['pet', 'pet_bau2_tartaruga_estrela'],
+  ['pet', 'pet_bau2_esquilo_nebulosa'],
+  ['pet', 'pet_bau2_coala_lua'],
+  ['pet', 'pet_bau2_ourico_brilhante'],
+  ['pet', 'pet_bau2_guaxinim_cometa'],
+  ['pet', 'pet_bau2_cervo_floresta'],
 ];
-const BAU_COMUM_ITEM_CHANCE = 0.6; // 60% de chance de vir 1 item comum novo que ainda não tem
+const BAU_COMUM_ITEM_CHANCE = 1; // Patch 37: sempre 1 item novo que ainda não tem (sem repetir presente)
 const BAU_COMUM_IDS = BAU_COMUM_ITENS.map(([, id]) => id);
 const BAUS_ITENS_CHANCE = 0.5; // 50% de chance de vir 1 item exclusivo por abertura do baú do evento
 const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
@@ -1747,7 +1772,7 @@ function grantCosmeticReward(u, kind, id, details, rarity) {
   }
   return null;
 }
-const ownsCosmeticId = (u, id) => u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.id === 'pet:' + id || x.outfitId === id || x.accId === id || x.auraId === id);
+const ownsCosmeticId = (u, id) => u.char === id || u.outfit === id || u.traje === id || u.acc === id || u.aura === id || u.penteado === id || u.items.some((x) => x.id === 'roupa:' + id || x.id === 'acessorio:' + id || x.id === 'aura:' + id || x.id === 'pet:' + id || x.id === 'traje:' + id || x.id === 'penteado:' + id || x.id === 'char:' + id || x.outfitId === id || x.accId === id || x.auraId === id || x.trajeId === id || x.penteadoId === id || x.charId === id);
 // Sorteia 1 item exclusivo do baú que o jogador ainda não tem; null se já tem todos.
 function openBauEventItem(u, kind, details) {
   const pool = (BAUS_ITENS[kind] || []).filter(([, id]) => !ownsCosmeticId(u, id));
@@ -1782,7 +1807,7 @@ const TRADE_MAX_OPEN = 5;
 const pieceTxt = (id) => { const it = COLECOES[COL_ID].items.find((x) => x[0] === id); return it ? `${it[2]} ${it[3]}` : id; };
 
 // Sorteia uma peça pela raridade (pesos). Prefere peças que o jogador ainda não tem.
-function pieceByWeights(u, pesos, details) {
+function pieceByWeights(u, pesos, details, semRepetir = false) {
   const col = COLECOES[COL_ID];
   if (!col) return null;
   // Quem já trocou a coleção continua ganhando peças normalmente: a troca é
@@ -1796,6 +1821,7 @@ function pieceByWeights(u, pesos, details) {
   const doRar = col.items.filter((it) => it[1] === rar);
   const faltaRar = doRar.filter((it) => !bag[it[0]]);
   const faltam = col.items.filter((it) => !bag[it[0]]);
+  if (semRepetir && !faltam.length) return null; // coleção completa: baú comum não repete peça, vira Cosmos
   const pool = faltaRar.length ? faltaRar : faltam.length ? faltam : doRar;
   const [id, raridade, em, nm] = pick(pool);
   bag[id] = (bag[id] || 0) + 1;
@@ -1974,7 +2000,7 @@ function openChest(u, details = []) {
   rewardDetail(details, 'cosmos', 'cosmos', `${c} Cosmos`, '🪙', '#f59e0b', '');
   // Roupa do baú: só cai a que o jogador ainda não tem (nada de repetir
   // presente); se já tem todas as do gênero dele, vira Cosmos.
-  const roupasFaltam = CLOTHES[u.g === 'f' ? 'f' : 'm'].filter(([, , oid]) => !ownsCosmeticId(u, oid));
+  const roupasFaltam = [...CLOTHES[u.g === 'f' ? 'f' : 'm'], ['Moletom Galáctico', '#0891b2', 'roupa_galactica'], ['Armadura Carmesim', '#be123c', 'roupa_carmesim'], ['Jaqueta Cyber Neon', '#06b6d4', 'roupa_neon'], ['Manto Real Imperial', '#7c3aed', 'roupa_imperial']].filter(([, , oid]) => !ownsCosmeticId(u, oid));
   if (roupasFaltam.length) {
     const [cn, cc, oid] = pick(roupasFaltam);
     if (addItem(u, { id: 'roupa:' + oid, type: 'roupa', outfitId: oid, name: cn, color: cc })) { out.push(`👕 ${cn}`); rewardDetail(details, 'roupa', oid, cn, '👕', cc, ''); }
@@ -1997,7 +2023,7 @@ function openChest(u, details = []) {
     const r = Math.random(); const tier = r < 0.7 ? 'raro' : r < 0.95 ? 'épico' : 'lendário';
     // Pet do baú: só cai emoji que o jogador ainda não tem; se já tem todos
     // daquele nível, tenta os outros níveis antes de desistir (sem repetir).
-    const petsFaltam = [...PETS[tier], ...Object.values(PETS).flat()].filter((em, i, a) => a.indexOf(em) === i && !u.items.some((x) => x.id === 'pet:' + em));
+    const petsFaltam = [...PETS[tier], ...Object.values(PETS).flat()].filter((em, i, a) => a.indexOf(em) === i && !u.items.some((x) => x.id === 'pet:' + em || (x.type === 'pet' && [...String(x.emoji || '')][0] === [...em][0])));
     if (petsFaltam.length) {
       const em = pick(petsFaltam.slice(0, Math.max(1, petsFaltam.filter((e2) => PETS[tier].includes(e2)).length)));
       if (addItem(u, { id: 'pet:' + em, type: 'pet', name: `Pet ${tier}`, emoji: em, tier })) { out.push(`${em} Pet ${tier}`); rewardDetail(details, 'pet', 'pet:' + em, `Pet ${tier}`, em, '#f472b6', tier); }
@@ -2005,7 +2031,7 @@ function openChest(u, details = []) {
   }
   if (Math.random() < 0.25) out.push(rollReward(u, details));
   if (Math.random() < 0.18) { const aur = openChestRewardAura(u, details); if (aur) out.push(aur); }
-  if (Math.random() < COLEC_DROP_CHANCE) { const pc = dropColecPiece(u, details); if (pc) out.push(`🧩 ${pc}`); }
+  if (Math.random() < COLEC_DROP_CHANCE) { const pc = pieceByWeights(u, PESOS_COMUM, details, true); if (pc) out.push(`🧩 ${pc}`); else { grant(u, 'coins', 50); out.push('🪙 +50 Cosmos (coleção completa, sem repetir peça)'); rewardDetail(details, 'cosmos', 'cosmos', '50 Cosmos (coleção completa)', '🪙', '#f59e0b', ''); } }
   if (Math.random() < FURACAO_DROP_CHANCE) { u.inv.bau_furacao = (u.inv.bau_furacao || 0) + 1; out.push('🌪️ Baú Furacão!'); rewardDetail(details, 'bau', 'bau_furacao', 'Baú Furacão', '🌪️', '#38bdf8', 'Baú'); }
   for (const [bk, bs] of Object.entries(BAUS_NOVOS)) if (Math.random() < bs.chance) { u.inv[bk] = (u.inv[bk] || 0) + 1; out.push(`${bs.emoji} ${bs.name}!`); rewardDetail(details, 'bau', bk, bs.name, bs.emoji, '#f59e0b', 'Baú do evento'); }
   return out;
@@ -2087,6 +2113,12 @@ const COSMETICS = {
     roupa_bau_vestido_limao: { name: 'Vestido Limão', color: '#a3e635', price: 100 },
     roupa_bau_calca_confete: { name: 'Calça Confete', color: '#38bdf8', price: 90 },
     roupa_bau_botas_pocinha: { name: 'Botas de Pocinha', color: '#0ea5e9', price: 85 },
+    roupa_bau2_hoodie_nebulosa: { name: 'Hoodie Nebulosa', color: '#7c3aed', price: 110 },
+    roupa_bau2_camiseta_planeta: { name: 'Camiseta Planeta', color: '#06b6d4', price: 95 },
+    roupa_bau2_jaqueta_cometa: { name: 'Jaqueta Cometa', color: '#f97316', price: 115 },
+    roupa_bau2_vestido_estrela: { name: 'Vestido Estrela', color: '#facc15', price: 115 },
+    roupa_bau2_conjunto_praia: { name: 'Conjunto Praia Cósmica', color: '#2dd4bf', price: 100 },
+    roupa_bau2_pijama_lua: { name: 'Pijama da Lua', color: '#818cf8', price: 90 },
     roupa_vip_manto_aurora_imperial: { name: 'Manto Aurora Imperial', color: '#0f766e', price: 350 },
     roupa_vip_armadura_cristal_lunar: { name: 'Armadura Cristal Lunar', color: '#a5f3fc', price: 400 },
     roupa_vip_vestido_cometa: { name: 'Vestido Cometa', color: '#6366f1', price: 350 },
@@ -2226,6 +2258,12 @@ const COSMETICS = {
     asas_bau_borboleta: { name: 'Asas de Borboleta', emoji: '🦋', color: '#c084fc', price: 130 },
     mascara_bau_gatinho: { name: 'Máscara Gatinho', emoji: '🐱', color: '#f9a8d4', price: 90 },
     pingente_bau_estrela: { name: 'Pingente Estrela', emoji: '📿', color: '#facc15', price: 95 },
+    chapeu_bau2_sorvete: { name: 'Chapéu Sorvete', emoji: '🍦', color: '#f9a8d4', price: 95 },
+    oculos_bau2_estrela: { name: 'Óculos Estrela', emoji: '⭐', color: '#facc15', price: 90 },
+    mochila_bau2_nave: { name: 'Mochila Nave', emoji: '🚀', color: '#22d3ee', price: 120 },
+    asas_bau2_abelha: { name: 'Asas de Abelha', emoji: '🐝', color: '#facc15', price: 140 },
+    mascara_bau2_panda: { name: 'Máscara Panda', emoji: '🐼', color: '#f8fafc', price: 95 },
+    coroa_bau2_flores: { name: 'Coroa de Flores', emoji: '🌸', color: '#f472b6', price: 120 },
     coroa_vip_safira_real: { name: 'Coroa Safira Real', emoji: '👑', color: '#2563eb', price: 350 },
     asas_vip_aurora_boreal: { name: 'Asas Aurora Boreal', emoji: '🪽', color: '#34d399', price: 350 },
     asas_vip_fenix_azul: { name: 'Asas Fênix Azul', emoji: '🪽', color: '#38bdf8', price: 350 },
@@ -2306,6 +2344,12 @@ const COSMETICS = {
     aura_bau_vagalumes: { name: 'Aura Vagalumes', emoji: '✨', color: '#a3e635', price: 110 },
     aura_bau_nuvem: { name: 'Aura Nuvem Fofa', emoji: '☁️', color: '#e0f2fe', price: 105 },
     aura_bau_arcoiris: { name: 'Aura Arco-Íris', emoji: '🌈', color: '#fb7185', price: 120 },
+    aura_bau2_coracoes: { name: 'Aura Corações', emoji: '💖', color: '#ec4899', price: 120 },
+    aura_bau2_folhas: { name: 'Aura Folhas do Vento', emoji: '🍃', color: '#4ade80', price: 110 },
+    aura_bau2_neve_dourada: { name: 'Aura Neve Dourada', emoji: '❄️', color: '#fbbf24', price: 125 },
+    aura_bau2_borboletas: { name: 'Aura Borboletas Lilás', emoji: '🦋', color: '#c084fc', price: 125 },
+    aura_bau2_brilhos: { name: 'Aura Brilhos Ciano', emoji: '✨', color: '#22d3ee', price: 115 },
+    aura_bau2_arcoiris_vivo: { name: 'Aura Arco-Íris Vivo', emoji: '🌈', color: '#fb7185', price: 130 },
     aura_vip_borboletas_douradas: { name: 'Aura Borboletas Douradas', emoji: '🦋', color: '#facc15', price: 350 },
     aura_vip_oceano_celestial: { name: 'Aura Oceano Celestial', emoji: '🌊', color: '#0ea5e9', price: 350 },
     aura_vip_fenix_renascida: { name: 'Aura Fênix Renascida', emoji: '🔥', color: '#f97316', price: 350 },
@@ -2330,6 +2374,12 @@ const COSMETICS = {
     pet_bau_coelhinho_neve: { name: 'Coelhinho de Neve', emoji: '🐰❄️', color: '#bae6fd', price: 120 },
     pet_bau_raposinha_folha: { name: 'Raposinha da Folha', emoji: '🦊🍃', color: '#f97316', price: 130 },
     pet_bau_pandinha_bambu: { name: 'Pandinha do Bambu', emoji: '🐼🎋', color: '#86efac', price: 130 },
+    pet_bau2_tartaruga_estrela: { name: 'Tartaruga Estrela', emoji: '🐢✨', color: '#22c55e', price: 130 },
+    pet_bau2_esquilo_nebulosa: { name: 'Esquilo Nebulosa', emoji: '🐿️🌌', color: '#a855f7', price: 130 },
+    pet_bau2_coala_lua: { name: 'Coala da Lua', emoji: '🐨🌙', color: '#94a3b8', price: 130 },
+    pet_bau2_ourico_brilhante: { name: 'Ouriço Brilhante', emoji: '🦔✨', color: '#f59e0b', price: 130 },
+    pet_bau2_guaxinim_cometa: { name: 'Guaxinim Cometa', emoji: '🦝☄️', color: '#64748b', price: 140 },
+    pet_bau2_cervo_floresta: { name: 'Cervo da Floresta', emoji: '🦌🍃', color: '#65a30d', price: 140 },
     pet_vip_unicornio_aurora: { name: 'Unicórnio Aurora', emoji: '🦄🌈', color: '#f9a8d4', price: 350 },
     pet_vip_lobo_aurora: { name: 'Lobo Aurora', emoji: '🐺🌈', color: '#34d399', price: 350 },
     pet_vip_dragao_cristal: { name: 'Dragão Cristal', emoji: '🐉💎', color: '#67e8f9', price: 350 },
@@ -4864,6 +4914,9 @@ function handleAction(d, ip = '') {
             role: xg.leaderKey === x.key ? 'leader' : (xg.officers || []).includes(x.key) ? 'officer' : 'member',
             membersCount: (xg.members || []).length,
           } : null,
+          ownedIds: [...new Set([...(x.items || []).flatMap((it) => [it.id, it.outfitId, it.accId, it.auraId, it.trajeId, it.penteadoId, it.charId].filter(Boolean).map((v) => String(v).includes(':') ? String(v).split(':').slice(1).join(':') : v)), x.char, x.outfit, x.traje, x.acc, x.aura, x.penteado].filter(Boolean))],
+          ownedPetEmojis: [...new Set((x.items || []).filter((it) => it.type === 'pet').map((it) => it.emoji).filter(Boolean))],
+          emailProtected: x.key === k ? !!(x.email && x.emailVerified) : null,
           isSelf: x.key === k,
           isFriend: (u.friends || []).includes(x.key),
           reqSent: (x.friendReqs || []).includes(k),

@@ -681,6 +681,13 @@ const SPECIES = {
   '🐧🧣': () => bird({ kind: 'penguin', scarf: true }),
   '🐱🚀': () => astroCat(),
   '🤖💙': () => robotPet(),
+  // Pets novos do baú comum (Patch 37)
+  '🐢✨': () => quadruped({ body: 0x22c55e, belly: 0xdcfce7, ear: 0x15803d, bodyScale: 0.95, legLen: 0.11, legR: 0.05, tailLen: 0.08, headScale: 1.05, tipColor: 0xfacc15 }),
+  '🐿️🌌': () => quadruped({ body: 0xa855f7, belly: 0xf3e8ff, ear: 0x7c3aed, earLen: 0.12, tailLen: 0.38, tailR: 0.07, tailUp: true, tipColor: 0xfacc15, bodyScale: 0.82, legLen: 0.13 }),
+  '🐨🌙': () => quadruped({ body: 0x94a3b8, belly: 0xf1f5f9, ear: 0x64748b, earLen: 0.13, bodyScale: 0.95, legLen: 0.14, headScale: 1.15, tailLen: 0.05, tailR: 0.05 }),
+  '🦔✨': () => quadruped({ body: 0xf59e0b, belly: 0xfffbeb, ear: 0xb45309, spikes: true, bodyScale: 0.85, legLen: 0.1, headScale: 1.05, tailLen: 0.05, tipColor: 0xfacc15 }),
+  '🦝☄️': () => quadruped({ body: 0x64748b, belly: 0xe2e8f0, ear: 0x334155, mask: true, earLen: 0.1, tailLen: 0.34, tailR: 0.06, tailUp: true, tipColor: 0x22d3ee, bodyScale: 0.9, legLen: 0.14 }),
+  '🦌🍃': () => quadruped({ body: 0x65a30d, belly: 0xecfccb, ear: 0x365314, horns: true, legLen: 0.3, legR: 0.045, bodyScale: 1.02, snout: 0.14, tailLen: 0.14, tailUp: true, tipColor: 0x4ade80 }),
 };
 
 // Pets com arte própria: a imagem vira um sprite redondo (as bordas somem) que flutua e fica sempre de frente para a câmera.

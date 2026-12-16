@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '37', date: '15/12/2026', tag: 'Novidades', title: 'Minha info nova e baú sem repetir', items: [
+    ['👤', 'A Minha info ficou nova, igual ao design: foto, autoridade, amigos, fotos, Editar e Proteger a conta.'],
+    ['🎒', 'Rolando a Minha info pra baixo você vê TODOS os itens do jogo, com ✓ no que já tem.'],
+    ['🎁', '24 itens novos no baú comum (48 no total) e agora toda abertura entrega item que você ainda não tem — sem repetir presente!'],
+  ] },
   { ver: '36', date: '15/12/2026', tag: 'Correção', title: 'Pets com olhos e macaco de verdade', items: [
     ['👀', 'Arrumamos os pets que estavam sem olhos: agora todos os pets têm olhinhos grandes e brilhantes bem na frente do rosto.'],
     ['🐵', 'O Macaco Esperto foi refeito igualzinho ao real: rosto bege, orelhas redondas, braços longos e rabo enrolado.'],
@@ -206,6 +211,12 @@ const UG_SHOP = {
     pet_bau_coelhinho_neve: { name: 'Coelhinho de Neve', emoji: '🐰❄️', price: 0, exclusive: true },
     pet_bau_raposinha_folha: { name: 'Raposinha da Folha', emoji: '🦊🍃', price: 0, exclusive: true },
     pet_bau_pandinha_bambu: { name: 'Pandinha do Bambu', emoji: '🐼🎋', price: 0, exclusive: true },
+    pet_bau2_tartaruga_estrela: { name: 'Tartaruga Estrela', emoji: '🐢✨', price: 0, exclusive: true },
+    pet_bau2_esquilo_nebulosa: { name: 'Esquilo Nebulosa', emoji: '🐿️🌌', price: 0, exclusive: true },
+    pet_bau2_coala_lua: { name: 'Coala da Lua', emoji: '🐨🌙', price: 0, exclusive: true },
+    pet_bau2_ourico_brilhante: { name: 'Ouriço Brilhante', emoji: '🦔✨', price: 0, exclusive: true },
+    pet_bau2_guaxinim_cometa: { name: 'Guaxinim Cometa', emoji: '🦝☄️', price: 0, exclusive: true },
+    pet_bau2_cervo_floresta: { name: 'Cervo da Floresta', emoji: '🦌🍃', price: 0, exclusive: true },
     pet_vip_unicornio_aurora: { name: 'Unicórnio Aurora', emoji: '🦄🌈', price: 0, exclusive: true },
     pet_vip_lobo_aurora: { name: 'Lobo Aurora', emoji: '🐺🌈', price: 0, exclusive: true },
     pet_vip_dragao_cristal: { name: 'Dragão Cristal', emoji: '🐉💎', price: 0, exclusive: true },
@@ -290,6 +301,12 @@ const CATALOG = {
     roupa_bau_vestido_limao: { id: 'roupa_bau_vestido_limao', name: 'Vestido Limão', g: 'u', color: '#a3e635', price: 100, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
     roupa_bau_calca_confete: { id: 'roupa_bau_calca_confete', name: 'Calça Confete', g: 'u', color: '#38bdf8', price: 90, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
     roupa_bau_botas_pocinha: { id: 'roupa_bau_botas_pocinha', name: 'Botas de Pocinha', g: 'u', color: '#0ea5e9', price: 85, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    roupa_bau2_hoodie_nebulosa: { id: 'roupa_bau2_hoodie_nebulosa', name: 'Hoodie Nebulosa', g: 'u', color: '#7c3aed', price: 110, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    roupa_bau2_camiseta_planeta: { id: 'roupa_bau2_camiseta_planeta', name: 'Camiseta Planeta', g: 'u', color: '#06b6d4', price: 95, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    roupa_bau2_jaqueta_cometa: { id: 'roupa_bau2_jaqueta_cometa', name: 'Jaqueta Cometa', g: 'u', color: '#f97316', price: 115, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    roupa_bau2_vestido_estrela: { id: 'roupa_bau2_vestido_estrela', name: 'Vestido Estrela', g: 'u', color: '#facc15', price: 115, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    roupa_bau2_conjunto_praia: { id: 'roupa_bau2_conjunto_praia', name: 'Conjunto Praia Cósmica', g: 'u', color: '#2dd4bf', price: 100, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    roupa_bau2_pijama_lua: { id: 'roupa_bau2_pijama_lua', name: 'Pijama da Lua', g: 'u', color: '#818cf8', price: 90, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
     roupa_vip_manto_aurora_imperial: { id: 'roupa_vip_manto_aurora_imperial', name: 'Manto Aurora Imperial', g: 'u', color: '#0f766e', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
     roupa_vip_armadura_cristal_lunar: { id: 'roupa_vip_armadura_cristal_lunar', name: 'Armadura Cristal Lunar', g: 'u', color: '#a5f3fc', price: 400, exclusive: true, desc: 'Exclusivo do Baú VIP' },
     roupa_vip_vestido_cometa: { id: 'roupa_vip_vestido_cometa', name: 'Vestido Cometa', g: 'u', color: '#6366f1', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
@@ -420,6 +437,12 @@ const CATALOG = {
     asas_bau_borboleta: { id: 'asas_bau_borboleta', name: 'Asas de Borboleta', price: 130, emoji: '🦋', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
     mascara_bau_gatinho: { id: 'mascara_bau_gatinho', name: 'Máscara Gatinho', price: 90, emoji: '🐱', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
     pingente_bau_estrela: { id: 'pingente_bau_estrela', name: 'Pingente Estrela', price: 95, emoji: '📿', exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    chapeu_bau2_sorvete: { id: 'chapeu_bau2_sorvete', name: 'Chapéu Sorvete', price: 95, emoji: '🍦', exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    oculos_bau2_estrela: { id: 'oculos_bau2_estrela', name: 'Óculos Estrela', price: 90, emoji: '⭐', exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    mochila_bau2_nave: { id: 'mochila_bau2_nave', name: 'Mochila Nave', price: 120, emoji: '🚀', exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    asas_bau2_abelha: { id: 'asas_bau2_abelha', name: 'Asas de Abelha', price: 140, emoji: '🐝', exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    mascara_bau2_panda: { id: 'mascara_bau2_panda', name: 'Máscara Panda', price: 95, emoji: '🐼', exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    coroa_bau2_flores: { id: 'coroa_bau2_flores', name: 'Coroa de Flores', price: 120, emoji: '🌸', exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
     coroa_vip_safira_real: { id: 'coroa_vip_safira_real', name: 'Coroa Safira Real', price: 350, emoji: '👑', exclusive: true, desc: 'Exclusivo do Baú VIP' },
     asas_vip_aurora_boreal: { id: 'asas_vip_aurora_boreal', name: 'Asas Aurora Boreal', price: 350, emoji: '🪽', exclusive: true, desc: 'Exclusivo do Baú VIP' },
     asas_vip_fenix_azul: { id: 'asas_vip_fenix_azul', name: 'Asas Fênix Azul', price: 350, emoji: '🪽', exclusive: true, desc: 'Exclusivo do Baú VIP' },
@@ -493,6 +516,12 @@ const CATALOG = {
     aura_bau_vagalumes: { id: 'aura_bau_vagalumes', name: 'Aura Vagalumes', emoji: '✨', color: '#a3e635', price: 110, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
     aura_bau_nuvem: { id: 'aura_bau_nuvem', name: 'Aura Nuvem Fofa', emoji: '☁️', color: '#e0f2fe', price: 105, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
     aura_bau_arcoiris: { id: 'aura_bau_arcoiris', name: 'Aura Arco-Íris', emoji: '🌈', color: '#fb7185', price: 120, exclusive: true, desc: 'Exclusivo do baú comum: só cai no baú da hora' },
+    aura_bau2_coracoes: { id: 'aura_bau2_coracoes', name: 'Aura Corações', emoji: '💖', color: '#ec4899', price: 120, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    aura_bau2_folhas: { id: 'aura_bau2_folhas', name: 'Aura Folhas do Vento', emoji: '🍃', color: '#4ade80', price: 110, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    aura_bau2_neve_dourada: { id: 'aura_bau2_neve_dourada', name: 'Aura Neve Dourada', emoji: '❄️', color: '#fbbf24', price: 125, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    aura_bau2_borboletas: { id: 'aura_bau2_borboletas', name: 'Aura Borboletas Lilás', emoji: '🦋', color: '#c084fc', price: 125, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    aura_bau2_brilhos: { id: 'aura_bau2_brilhos', name: 'Aura Brilhos Ciano', emoji: '✨', color: '#22d3ee', price: 115, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
+    aura_bau2_arcoiris_vivo: { id: 'aura_bau2_arcoiris_vivo', name: 'Aura Arco-Íris Vivo', emoji: '🌈', color: '#fb7185', price: 130, exclusive: true, desc: 'NOVO do baú comum: só cai no baú da hora, sem repetir' },
     aura_vip_borboletas_douradas: { id: 'aura_vip_borboletas_douradas', name: 'Aura Borboletas Douradas', emoji: '🦋', color: '#facc15', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
     aura_vip_oceano_celestial: { id: 'aura_vip_oceano_celestial', name: 'Aura Oceano Celestial', emoji: '🌊', color: '#0ea5e9', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
     aura_vip_fenix_renascida: { id: 'aura_vip_fenix_renascida', name: 'Aura Fênix Renascida', emoji: '🔥', color: '#f97316', price: 350, exclusive: true, desc: 'Exclusivo do Baú VIP' },
@@ -3067,7 +3096,7 @@ function chestBoxHtml(u) {
   ${wait > 0
     ? `<div class="umodal-warn">⏳ O próximo baú grátis abre em <b>${wait} min</b>.</div>${has ? `<button data-a="chest" class="w mt">🎁 Abrir agora (usa 1 baú ou chave)</button>` : ''}`
     : `<button data-a="chest" class="w">🎁 Abrir baú da hora (grátis)</button>`}
-  <div class="muted mt">🎁 <b>24 itens novos do baú comum</b> (roupas, acessórios, auras e pets) — o baú só entrega item que você ainda não tem, sem repetir presente!</div>
+  <div class="muted mt">🎁 <b>48 itens do baú comum</b> (24 novos agora: roupas, acessórios, auras e pets) — toda abertura entrega 1 item que você ainda não tem, sem repetir presente!</div>
   <div class="muted mt"><b>🎄 Trajes de inverno — só no baú:</b></div>
   <div class="muted" style="line-height:1.7">${CHEST_WINTER_LIST.map(([n, p]) => `👕 ${n} — <b>${p}%</b>`).join('<br>')}<br>Chance total de cair um deles: <b>12%</b> por baú (só cai o que você ainda não tem).</div>
   ${vipChestHtml(u, 'menu')}`;
@@ -5302,6 +5331,20 @@ const A = {
     render();
     setTimeout(() => $('#menuprofile')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 40);
   },
+  profileprotect: () => {
+    closeUserProfile();
+    S.tab = 'menu'; S.menuView = 'configuracao';
+    render();
+    setTimeout(() => $('#emailbox')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  },
+  profilephotos: () => {
+    closeUserProfile();
+    S.tab = 'social'; S.socialTab = 'feed';
+    render();
+  },
+  profiletoggleall: () => {
+    if (S.profileModal) { S.profileModal.showAll = !S.profileModal.showAll; renderProfileModal(); }
+  },
   profilemod: async (d) => {
     const pm = S.profileModal;
     if (!pm?.profile) return;
@@ -5376,6 +5419,34 @@ function syncModal3D() {
       vip: p.vip, outfit: p.outfit, traje: p.traje, penteado: p.penteado, acc: p.acc, aura: p.aura, pet: p.pet,
     });
   }
+}
+
+// Todos os itens do jogo (catálogo real) para a Minha info, embaixo.
+function allItemsCatalogHtml(p) {
+  const owned = new Set(p.ownedIds || []);
+  const ownedPets = new Set(p.ownedPetEmojis || []);
+  const cats = [
+    ['🧑 Personagens', Object.values(CATALOG.chars), '🧑'],
+    ['🎭 Trajes', Object.values(CATALOG.trajes), '🎭'],
+    ['👕 Roupas', Object.values(CATALOG.outfits), '👕'],
+    ['✨ Acessórios', Object.values(CATALOG.accessories), '✨'],
+    ['💇 Penteados', Object.values(CATALOG.penteados), '💇'],
+    ['🐾 Pets', Object.entries(UG_SHOP.pet).map(([id, v]) => ({ id, ...v })), '🐾'],
+    ['🌌 Auras', Object.values(CATALOG.auras), '🌌'],
+    ['🏅 Coleção', Object.values(CATALOG.colecao || {}), '🏅'],
+  ];
+  let total = 0, have = 0;
+  const secs = cats.map(([title, items, def]) => {
+    const chips = items.map((it) => {
+      total++;
+      const has = owned.has(it.id) || (it.emoji && ownedPets.has(it.emoji));
+      if (has) have++;
+      return `<span class="mi-item${has ? ' has' : ''}" title="${esc(it.name)}">${has ? '✓ ' : ''}${esc(it.emoji || def)} ${esc(it.name)}</span>`;
+    }).join('');
+    const nHave = items.filter((it) => owned.has(it.id) || (it.emoji && ownedPets.has(it.emoji))).length;
+    return `<details class="mi-cat" open><summary>${title} <small>${nHave}/${items.length}</small></summary><div class="mi-grid">${chips}</div></details>`;
+  }).join('');
+  return `<div class="umodal-section mi-allitems"><div class="umodal-stitle">🎒 Todos os itens do jogo <small>${have}/${total} seus</small></div><div class="muted" style="margin-bottom:8px">✓ = já tem. Role para ver tudo que existe no Universo Chat.</div>${secs}</div>`;
 }
 function profileModalHtml() {
   const pm = S.profileModal;
@@ -5453,25 +5524,50 @@ function profileModalHtml() {
       ${myReqs}
       ${famActs ? `<div class="row mt" style="flex-wrap:wrap;gap:8px">${famActs}</div>` : ''}
     </div>`;
-  return `<div class="umodal fj" role="dialog" aria-modal="true" aria-label="Informações de ${esc(p.name)}">
-    <div class="umodal-handle"></div>
-    <div class="umodal-head">
-      <span class="umodal-kicker">👤 Ficha do Jogador</span>
-      <button type="button" class="umodal-close" data-a="closeprofile" aria-label="Fechar">✕</button>
+  const showAll = !!pm.showAll;
+  const regDate = new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  const authName = (p.cargo || 0) === 0 ? 'Novato' : p.cargoName;
+  return `<div class="umodal fj mi" role="dialog" aria-modal="true" aria-label="Informações de ${esc(p.name)}">
+    <div class="mi-top">
+      <div class="mi-logo">UNIVERSO<br><span>CHAT 3D</span></div>
+      <div class="mi-tab">👤 ${p.isSelf ? 'Minha info' : 'Info do jogador'}</div>
+      <button type="button" class="mi-x" data-a="closeprofile" aria-label="Fechar">✕</button>
     </div>
-    <div class="umodal-hero">
-      <div id="umodal3d" class="umodal-3d"><div class="umodal-3d-hint">Gire o avatar 3D</div></div>
-      <div class="umodal-id">
-        ${p.photo?.avatar ? `<img class="umodal-photo" src="${photoSrc(p.name, 'avatar', p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="avatar" alt="Foto de ${esc(p.name)}">` : ''}
-        <div class="umodal-name">
-          ${p.guild ? `<span class="gtag">[${esc(p.guild.tag)}]</span>` : ''}<span class="fj-cargo">[${esc(p.cargoName)}]</span><span style="${nameStyleAttr(p.nameColor, p.cargo)}">${p.vip ? '👑' : ''}${esc(p.name)}</span>${verText}
-        </div>
-        <div class="umodal-meta">
-          <span class="fj-crown">👑</span> <strong>${esc(p.cargoName)}</strong>${p.vip ? ' · <strong>VIP</strong>' : ''} · ${p.g === 'f' ? 'Feminino' : 'Masculino'} · ${statusLine}
-        </div>
+    <div class="mi-main">
+      <div class="mi-avatar">
+        <div id="umodal3d" class="umodal-3d"><div class="umodal-3d-hint">Gire o avatar 3D</div></div>
+        ${p.photo?.avatar ? `<img class="mi-photo" src="${photoSrc(p.name, 'avatar', p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="avatar" alt="Foto de ${esc(p.name)}">` : ''}
+        ${p.isSelf ? '<button type="button" class="mi-cam" data-a="profileedit" aria-label="Editar foto">📷</button>' : ''}
+      </div>
+      <div class="mi-id">
+        <div class="mi-name"><span style="${nameStyleAttr(p.nameColor, p.cargo)}">${p.vip ? '👑' : ''}${esc(p.name)}</span>${p.verifyStatus === 'real' ? '<span class="mi-ver" title="Pessoa Real">✔</span>' : ''}</div>
+        <div class="mi-seal">⭐ ${esc(authName)}${p.stars ? ` · ${p.stars}⭐` : ''} <span>👥 ${p.friendsCount}</span></div>
+        <div class="mi-sub">${p.bio ? esc(p.bio) : 'Nome não informado'}</div>
+        <div class="mi-sub">📍 Cidade não informada</div>
+        <div class="mi-sub">${statusLine}</div>
         ${p.prison ? `<div class="umodal-warn">🔒 Preso por ${esc(p.prison.by || 'Moderação')}: ${esc(p.prison.reason)}</div>` : ''}
       </div>
+      <div class="mi-counts">
+        <div class="mi-count"><span>👥</span><b>${p.friendsCount}</b><small>Amigos</small></div>
+        <button type="button" class="mi-count" data-a="profilephotos"><span>📷</span><b>${p.photo?.gallery || 0}</b><small>Fotos</small></button>
+      </div>
     </div>
+    ${verText && p.verifyStatus !== 'real' ? `<div class="mi-verrow">${verText}</div>` : ''}
+    ${p.isSelf ? `<div class="mi-btns">
+      <button type="button" class="mi-edit" data-a="profileedit">✏️ Editar</button>
+      <button type="button" class="mi-protect" data-a="profileprotect">🛡️ Proteger a conta${p.emailProtected ? ' ✅' : '<em class="mi-bang">!</em>'}</button>
+    </div>` : ''}
+    <div class="mi-auth">
+      <div class="mi-auth-title">⭐ ${esc(authName)} <span>›</span></div>
+      <div class="mi-auth-pills"><span>🏆 ${(p.ownedIds || []).length} item(ns) na mochila</span><span>⭐ ${p.stars} estrela(s) de autoridade</span></div>
+      <div class="mi-bigstar">☆</div>
+    </div>
+    <div class="mi-lines">
+      <div>⚧ Sexo: <b>${p.g === 'f' ? 'Feminino' : 'Masculino'}</b></div>
+      <div>📅 Data de registro: <b>${regDate}</b><button type="button" class="mi-showall" data-a="profiletoggleall">${showAll ? 'Mostrar menos ▴' : 'Mostrar tudo ▾'}</button></div>
+    </div>
+    <button type="button" class="mi-photos" data-a="profilephotos">📷 ${p.photo?.gallery || 0} foto(s) <span>›</span></button>
+    ${showAll ? `
     ${p.photo?.gallery ? `<div class="umodal-section"><div class="umodal-stitle">📷 Fotos</div><div class="photo-grid">${Array.from({ length: p.photo.gallery }, (_, i) => `<div class="photo-th"><img src="${photoSrc(p.name, i, p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="${i}" alt=""></div>`).join('')}</div></div>` : ''}
     ${p.isSelf ? `<div class="umodal-bio-edit"><textarea id="pbio" maxlength="160" rows="2" placeholder="Escreva sua biografia (até 160 letras)">${esc(p.bio || '')}</textarea><div class="row" style="gap:8px;margin-top:6px"><button type="button" data-a="profilebiosave">💾 Salvar bio</button><button type="button" class="sec" data-a="profilebioclear">🧹 Limpar</button></div></div>` : `<div class="umodal-bio ${p.bio ? '' : 'empty'}">${p.bio ? `⭐ ${esc(p.bio)}` : 'Este jogador ainda não adicionou uma biografia pessoal.'}</div>`}
     <div class="umodal-stats">
@@ -5505,6 +5601,8 @@ function profileModalHtml() {
         <div class="umodal-rec"><span>🐭 Acertar o Rato</span><b>${Math.max(p.best?.rato?.baixo || 0, p.best?.rato?.medio || 0, p.best?.rato?.alto || 0)}</b></div>
       </div>
     </div>
+    ` : ''}
+    ${allItemsCatalogHtml(p)}
     ${pm.showGift && !p.isSelf && S.me ? `<div class="umodal-section" id="giftbox-profile">${giftHtml(S.me, p.name)}</div>` : ''}
     ${pm.showReport && !p.isSelf ? `<div class="umodal-section">
       <div class="row">
