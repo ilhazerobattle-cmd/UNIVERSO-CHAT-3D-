@@ -39,9 +39,14 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '38', date: '15/12/2026', tag: 'Novidades', title: 'Minha info com foto no meio e álbum de fotos', items: [
+    ['📸', 'A Minha info ficou tipo o design: amigos de um lado, foto redonda grande no meio e fotos do outro.'],
+    ['🖼️', 'Logo embaixo de Proteger a conta tem o álbum de fotos, com as fotos aparecendo de verdade.'],
+    ['👀', 'Rolando pra baixo: contadores de amigos, pets, itens, visitas e fotos, e atalhos para Visitantes, Favoritos, Comentários, Jogos, Casamentos e mais.'],
+  ] },
   { ver: '37', date: '15/12/2026', tag: 'Novidades', title: 'Minha info nova e baú sem repetir', items: [
     ['👤', 'A Minha info ficou nova, igual ao design: foto, autoridade, amigos, fotos, Editar e Proteger a conta.'],
-    ['🎒', 'Rolando a Minha info pra baixo você vê TODOS os itens do jogo, com ✓ no que já tem.'],
+    ['🎁', 'Rolando a Minha info pra baixo você vê só os itens dos baús, com ✓ no que já tem — item de loja não entra.'],
     ['🎁', '24 itens novos no baú comum (48 no total) e agora toda abertura entrega item que você ainda não tem — sem repetir presente!'],
   ] },
   { ver: '36', date: '15/12/2026', tag: 'Correção', title: 'Pets com olhos e macaco de verdade', items: [
@@ -5345,6 +5350,25 @@ const A = {
   profiletoggleall: () => {
     if (S.profileModal) { S.profileModal.showAll = !S.profileModal.showAll; renderProfileModal(); }
   },
+  profilealbum: () => {
+    document.getElementById('mi-album')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  profilegoto: (d) => {
+    const k = d.k;
+    if (k === 'casamentos' || k === 'mais') {
+      if (S.profileModal) { S.profileModal.showAll = true; renderProfileModal(); }
+      setTimeout(() => document.querySelector(k === 'casamentos' ? '.mi-family' : '.mi-allitems')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      return;
+    }
+    closeUserProfile();
+    if (k === 'visitantes') { S.tab = 'menu'; S.menuView = null; render(); setTimeout(() => $('#menuviews')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }
+    else if (k === 'favoritos') { S.tab = 'menu'; S.menuView = 'colecoes'; render(); }
+    else if (k === 'comentarios') { S.tab = 'social'; S.socialTab = 'topics'; render(); }
+    else if (k === 'gostos') { S.tab = 'social'; S.socialTab = 'feed'; render(); }
+    else if (k === 'jogos') { S.tab = 'planets'; render(); }
+    else if (k === 'amigos') { S.tab = 'social'; S.socialTab = 'friends'; render(); }
+    else { S.tab = 'menu'; render(); }
+  },
   profilemod: async (d) => {
     const pm = S.profileModal;
     if (!pm?.profile) return;
@@ -5421,32 +5445,25 @@ function syncModal3D() {
   }
 }
 
-// Todos os itens do jogo (catálogo real) para a Minha info, embaixo.
+// Só itens de BAÚS na Minha info, embaixo (pedido do Gilberto: nada de item
+// de loja). O catálogo vem do servidor (chestItems), por baú.
 function allItemsCatalogHtml(p) {
   const owned = new Set(p.ownedIds || []);
   const ownedPets = new Set(p.ownedPetEmojis || []);
-  const cats = [
-    ['🧑 Personagens', Object.values(CATALOG.chars), '🧑'],
-    ['🎭 Trajes', Object.values(CATALOG.trajes), '🎭'],
-    ['👕 Roupas', Object.values(CATALOG.outfits), '👕'],
-    ['✨ Acessórios', Object.values(CATALOG.accessories), '✨'],
-    ['💇 Penteados', Object.values(CATALOG.penteados), '💇'],
-    ['🐾 Pets', Object.entries(UG_SHOP.pet).map(([id, v]) => ({ id, ...v })), '🐾'],
-    ['🌌 Auras', Object.values(CATALOG.auras), '🌌'],
-    ['🏅 Coleção', Object.values(CATALOG.colecao || {}), '🏅'],
-  ];
+  const groups = Array.isArray(p.chestItems) ? p.chestItems : [];
   let total = 0, have = 0;
-  const secs = cats.map(([title, items, def]) => {
+  const secs = groups.map((g) => {
+    const items = g.items || [];
     const chips = items.map((it) => {
       total++;
-      const has = owned.has(it.id) || (it.emoji && ownedPets.has(it.emoji));
+      const has = owned.has(it.id) || owned.has(String(it.id).replace(/^pet:/, '')) || (it.emoji && ownedPets.has(it.emoji));
       if (has) have++;
-      return `<span class="mi-item${has ? ' has' : ''}" title="${esc(it.name)}">${has ? '✓ ' : ''}${esc(it.emoji || def)} ${esc(it.name)}</span>`;
+      return `<span class="mi-item${has ? ' has' : ''}" title="${esc(it.name)}">${has ? '✓ ' : ''}${esc(it.emoji || '🎁')} ${esc(it.name)}</span>`;
     }).join('');
-    const nHave = items.filter((it) => owned.has(it.id) || (it.emoji && ownedPets.has(it.emoji))).length;
-    return `<details class="mi-cat" open><summary>${title} <small>${nHave}/${items.length}</small></summary><div class="mi-grid">${chips}</div></details>`;
+    const nHave = items.filter((it) => owned.has(it.id) || owned.has(String(it.id).replace(/^pet:/, '')) || (it.emoji && ownedPets.has(it.emoji))).length;
+    return `<details class="mi-cat" open><summary>${esc(g.title)} <small>${nHave}/${items.length}</small></summary><div class="mi-grid">${chips}</div></details>`;
   }).join('');
-  return `<div class="umodal-section mi-allitems"><div class="umodal-stitle">🎒 Todos os itens do jogo <small>${have}/${total} seus</small></div><div class="muted" style="margin-bottom:8px">✓ = já tem. Role para ver tudo que existe no Universo Chat.</div>${secs}</div>`;
+  return `<div class="umodal-section mi-allitems"><div class="umodal-stitle">🎁 Itens dos baús <small>${have}/${total} seus</small></div><div class="muted" style="margin-bottom:8px">✓ = já tem. Só itens que caem nos baús — item de loja não entra aqui.</div>${secs}</div>`;
 }
 function profileModalHtml() {
   const pm = S.profileModal;
@@ -5518,7 +5535,7 @@ function profileModalHtml() {
     fam.can?.beadopted ? `<button type="button" class="sec" data-a="famrequest" data-n="${esc(p.name)}" data-kind="beadopted">🧒 Pedir para ser adotado</button>` : '',
     ...(fam.sent || []).map((t) => `<button type="button" class="sec" disabled>⏳ Pedido enviado (${t === 'marry' ? 'casamento' : 'adoção'})</button>`),
   ].join('');
-  const familySection = `<div class="umodal-section">
+  const familySection = `<div class="umodal-section mi-family">
       <div class="umodal-stitle">👨‍👩‍👧 Família</div>
       ${famNone ? `<div class="muted">${p.isSelf ? 'Você ainda não tem família.' : 'Sem família ainda.'}</div>` : `<div class="umodal-kv-list">${famRows}</div>`}
       ${myReqs}
@@ -5527,48 +5544,69 @@ function profileModalHtml() {
   const showAll = !!pm.showAll;
   const regDate = new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
   const authName = (p.cargo || 0) === 0 ? 'Novato' : p.cargoName;
+  const galleryN = p.photo?.gallery || 0;
+  const albumHtml = `<div class="mi-album" id="mi-album">
+      <div class="mi-album-head"><span>🖼️ Álbum de fotos</span><small>${galleryN} foto(s)</small></div>
+      ${galleryN || p.isSelf ? `<div class="photo-grid mi-album-grid">${Array.from({ length: galleryN }, (_, i) => `<div class="photo-th"><img src="${photoSrc(p.name, i, p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="${i}" alt="Foto ${i + 1} de ${esc(p.name)}" loading="lazy"></div>`).join('')}${p.isSelf && galleryN < 4 ? `<button type="button" class="photo-th photo-add mi-album-add" data-a="photopick" data-s="gallery" aria-label="Adicionar foto ao álbum">➕<small>Adicionar foto</small></button>` : ''}</div>` : '<div class="muted">Nenhuma foto no álbum ainda.</div>'}
+    </div>`;
+  const countersHtml = `<div class="mi-counters">
+      <button type="button" class="mi-counter" data-a="profilegoto" data-k="amigos"><b>${p.friendsCount}</b><small>Amigos</small></button>
+      <div class="mi-counter"><b>${p.petsCount ?? (p.ownedPetEmojis || []).length}</b><small>Pets</small></div>
+      <div class="mi-counter"><b>${p.itemsCount ?? (p.ownedIds || []).length}</b><small>Itens</small></div>
+      <button type="button" class="mi-counter" data-a="profilegoto" data-k="visitantes"><b>${p.profileViewsTotal || 0}</b><small>Visitas</small></button>
+      <button type="button" class="mi-counter" data-a="profilealbum"><b>${galleryN}</b><small>Fotos</small></button>
+    </div>
+    <div class="mi-gifts">🎁 ${p.itemsCount ?? (p.ownedIds || []).length} presente(s) e item(ns) na mochila</div>
+    <div class="mi-shortcuts">
+      ${p.isSelf ? '<button type="button" data-a="profilegoto" data-k="visitantes"><span>👁️</span>Visitantes</button>' : ''}
+      <button type="button" data-a="profilegoto" data-k="favoritos"><span>⭐</span>Favoritos</button>
+      <button type="button" data-a="profilegoto" data-k="comentarios"><span>💬</span>Comentários</button>
+      <button type="button" data-a="profilegoto" data-k="jogos"><span>🎮</span>Jogos</button>
+      <button type="button" data-a="profilegoto" data-k="casamentos"><span>💍</span>Casamentos</button>
+      <button type="button" data-a="profilegoto" data-k="gostos"><span>❤️</span>Gostos</button>
+      <button type="button" data-a="profilegoto" data-k="mais"><span>•••</span>Mais</button>
+    </div>`;
   return `<div class="umodal fj mi" role="dialog" aria-modal="true" aria-label="Informações de ${esc(p.name)}">
     <div class="mi-top">
       <div class="mi-logo">UNIVERSO<br><span>CHAT 3D</span></div>
       <div class="mi-tab">👤 ${p.isSelf ? 'Minha info' : 'Info do jogador'}</div>
       <button type="button" class="mi-x" data-a="closeprofile" aria-label="Fechar">✕</button>
     </div>
-    <div class="mi-main">
-      <div class="mi-avatar">
+    <div class="mi-hero">
+      <button type="button" class="mi-side" data-a="profilegoto" data-k="amigos"><b>${p.friendsCount}</b><small>amigos</small></button>
+      <div class="mi-avatar mi-avatar-round">
         <div id="umodal3d" class="umodal-3d"><div class="umodal-3d-hint">Gire o avatar 3D</div></div>
-        ${p.photo?.avatar ? `<img class="mi-photo" src="${photoSrc(p.name, 'avatar', p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="avatar" alt="Foto de ${esc(p.name)}">` : ''}
-        ${p.isSelf ? '<button type="button" class="mi-cam" data-a="profileedit" aria-label="Editar foto">📷</button>' : ''}
+        ${p.photo?.avatar ? `<img class="mi-photo-main" src="${photoSrc(p.name, 'avatar', p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="avatar" alt="Foto de ${esc(p.name)}">` : ''}
+        ${p.isSelf ? '<button type="button" class="mi-cam" data-a="photopick" data-s="avatar" aria-label="Colocar ou trocar foto de perfil">📷</button>' : ''}
       </div>
-      <div class="mi-id">
-        <div class="mi-name"><span style="${nameStyleAttr(p.nameColor, p.cargo)}">${p.vip ? '👑' : ''}${esc(p.name)}</span>${p.verifyStatus === 'real' ? '<span class="mi-ver" title="Pessoa Real">✔</span>' : ''}</div>
-        <div class="mi-seal">⭐ ${esc(authName)}${p.stars ? ` · ${p.stars}⭐` : ''} <span>👥 ${p.friendsCount}</span></div>
-        <div class="mi-sub">${p.bio ? esc(p.bio) : 'Nome não informado'}</div>
-        <div class="mi-sub">📍 Cidade não informada</div>
-        <div class="mi-sub">${statusLine}</div>
-        ${p.prison ? `<div class="umodal-warn">🔒 Preso por ${esc(p.prison.by || 'Moderação')}: ${esc(p.prison.reason)}</div>` : ''}
-      </div>
-      <div class="mi-counts">
-        <div class="mi-count"><span>👥</span><b>${p.friendsCount}</b><small>Amigos</small></div>
-        <button type="button" class="mi-count" data-a="profilephotos"><span>📷</span><b>${p.photo?.gallery || 0}</b><small>Fotos</small></button>
-      </div>
+      <button type="button" class="mi-side" data-a="profilealbum"><b>${galleryN}</b><small>foto(s)</small></button>
+    </div>
+    <div class="mi-id mi-id-center">
+      <div class="mi-name"><span style="${nameStyleAttr(p.nameColor, p.cargo)}">${p.vip ? '👑' : ''}${esc(p.name)}</span>${p.verifyStatus === 'real' ? '<span class="mi-ver" title="Pessoa Real">✔</span>' : ''}</div>
+      <div class="mi-seal">⭐ ${esc(authName)}${p.stars ? ` · ${p.stars}⭐` : ''} <span>👥 ${p.friendsCount}</span></div>
+      <div class="mi-sub">${p.bio ? esc(p.bio) : 'Nome não informado'}</div>
+      <div class="mi-sub">📍 Cidade não informada</div>
+      <div class="mi-rel"><span>${p.guild ? `🛡️ [${esc(p.guild.tag)}] ${esc(p.guild.name)}` : 'Sem guilda'}</span><span>${fam.spouse ? `💍 ${esc(fam.spouse.name)}` : (p.g === 'f' ? 'Solteira' : 'Solteiro')}</span></div>
+      <div class="mi-sub">${statusLine}</div>
+      ${p.prison ? `<div class="umodal-warn">🔒 Preso por ${esc(p.prison.by || 'Moderação')}: ${esc(p.prison.reason)}</div>` : ''}
     </div>
     ${verText && p.verifyStatus !== 'real' ? `<div class="mi-verrow">${verText}</div>` : ''}
-    ${p.isSelf ? `<div class="mi-btns">
+    ${p.isSelf ? `<div class="mi-btns mi-btns-stack">
       <button type="button" class="mi-edit" data-a="profileedit">✏️ Editar</button>
       <button type="button" class="mi-protect" data-a="profileprotect">🛡️ Proteger a conta${p.emailProtected ? ' ✅' : '<em class="mi-bang">!</em>'}</button>
     </div>` : ''}
+    ${albumHtml}
     <div class="mi-auth">
       <div class="mi-auth-title">⭐ ${esc(authName)} <span>›</span></div>
       <div class="mi-auth-pills"><span>🏆 ${(p.ownedIds || []).length} item(ns) na mochila</span><span>⭐ ${p.stars} estrela(s) de autoridade</span></div>
       <div class="mi-bigstar">☆</div>
     </div>
+    <div class="mi-bio-line">${p.bio ? esc(p.bio) : 'Conte sobre você aqui'}</div>
     <div class="mi-lines">
       <div>⚧ Sexo: <b>${p.g === 'f' ? 'Feminino' : 'Masculino'}</b></div>
       <div>📅 Data de registro: <b>${regDate}</b><button type="button" class="mi-showall" data-a="profiletoggleall">${showAll ? 'Mostrar menos ▴' : 'Mostrar tudo ▾'}</button></div>
     </div>
-    <button type="button" class="mi-photos" data-a="profilephotos">📷 ${p.photo?.gallery || 0} foto(s) <span>›</span></button>
     ${showAll ? `
-    ${p.photo?.gallery ? `<div class="umodal-section"><div class="umodal-stitle">📷 Fotos</div><div class="photo-grid">${Array.from({ length: p.photo.gallery }, (_, i) => `<div class="photo-th"><img src="${photoSrc(p.name, i, p.photo.v)}" data-a="photoview" data-n="${esc(p.name)}" data-i="${i}" alt=""></div>`).join('')}</div></div>` : ''}
     ${p.isSelf ? `<div class="umodal-bio-edit"><textarea id="pbio" maxlength="160" rows="2" placeholder="Escreva sua biografia (até 160 letras)">${esc(p.bio || '')}</textarea><div class="row" style="gap:8px;margin-top:6px"><button type="button" data-a="profilebiosave">💾 Salvar bio</button><button type="button" class="sec" data-a="profilebioclear">🧹 Limpar</button></div></div>` : `<div class="umodal-bio ${p.bio ? '' : 'empty'}">${p.bio ? `⭐ ${esc(p.bio)}` : 'Este jogador ainda não adicionou uma biografia pessoal.'}</div>`}
     <div class="umodal-stats">
       <div class="umodal-stat"><span>Estrelas</span><b>⭐ ${p.stars}</b></div>
@@ -5602,6 +5640,7 @@ function profileModalHtml() {
       </div>
     </div>
     ` : ''}
+    ${countersHtml}
     ${allItemsCatalogHtml(p)}
     ${pm.showGift && !p.isSelf && S.me ? `<div class="umodal-section" id="giftbox-profile">${giftHtml(S.me, p.name)}</div>` : ''}
     ${pm.showReport && !p.isSelf ? `<div class="umodal-section">

@@ -2544,6 +2544,26 @@ function openChestRewardAura(u, details) {
   return grantCosmeticReward(u, 'aura', id, details, '');
 }
 
+// Catálogo SÓ de itens de baús para a Minha info (pedido do Gilberto: nada de
+// item de loja na lista; item que cai em baú e também vende na loja fica,
+// no grupo "também caem no baú comum").
+function chestItemsCatalog() {
+  const item = ([kind, id]) => {
+    const s = COSMETICS[kind]?.[id] || {};
+    return { id, kind, name: s.name || id, emoji: s.emoji || (kind === 'roupa' ? '👕' : kind === 'pet' ? '🐾' : kind === 'aura' ? '🌌' : '✨') };
+  };
+  const auraPool = Object.keys(COSMETICS.aura).filter((id) => !RANKING_PRIZE_IDS.includes(id) && id !== COLEC_LENDARIO_ID && !BAU_VIP_IDS.includes(id) && !CHEST_EVENT_IDS.includes(id) && !BAU_COMUM_IDS.includes(id) && !RAT_ITEM_IDS.includes(id) && !CALENDAR_ITEM_IDS.includes(id));
+  const roupasBau = [...CLOTHES.m, ...CLOTHES.f, ['Moletom Galáctico', '#0891b2', 'roupa_galactica'], ['Armadura Carmesim', '#be123c', 'roupa_carmesim'], ['Jaqueta Cyber Neon', '#06b6d4', 'roupa_neon'], ['Manto Real Imperial', '#7c3aed', 'roupa_imperial']].map(([, , id]) => ['roupa', id]);
+  const petsBau = Object.entries(PETS).flatMap(([tier, ems]) => ems.map((em) => ({ id: 'pet:' + em, kind: 'pet', name: `Pet ${tier}`, emoji: em })));
+  return [
+    { title: '🎁 Baú comum', items: BAU_COMUM_ITENS.map(item) },
+    { title: '❄️ Trajes de inverno do baú', items: CHEST_WINTER_IDS.map((id) => item(['roupa', id])) },
+    ...Object.entries(BAUS_ITENS).map(([k, items]) => ({ title: `${BAUS_NOVOS[k]?.emoji || '🎁'} ${BAUS_NOVOS[k]?.name || k}`, items: items.map(item) })),
+    { title: '👑 Baú VIP', items: BAU_VIP_ITENS.map(item) },
+    { title: '🎁 Também caem no baú comum', items: [...roupasBau.map(item), ...petsBau, ...auraPool.map((id) => item(['aura', id]))] },
+  ];
+}
+
 // Baú VIP: recompensas melhores que o baú da hora — Cosmos em quantidade
 // maior, estrelas, chance de UniGema, peça(s) da coleção garantida(s) e
 // chance de item exclusivo do conjunto VIP novo.
@@ -4916,6 +4936,9 @@ function handleAction(d, ip = '') {
           } : null,
           ownedIds: [...new Set([...(x.items || []).flatMap((it) => [it.id, it.outfitId, it.accId, it.auraId, it.trajeId, it.penteadoId, it.charId].filter(Boolean).map((v) => String(v).includes(':') ? String(v).split(':').slice(1).join(':') : v)), x.char, x.outfit, x.traje, x.acc, x.aura, x.penteado].filter(Boolean))],
           ownedPetEmojis: [...new Set((x.items || []).filter((it) => it.type === 'pet').map((it) => it.emoji).filter(Boolean))],
+          chestItems: chestItemsCatalog(),
+          petsCount: (x.items || []).filter((it) => it.type === 'pet').length,
+          itemsCount: (x.items || []).length,
           emailProtected: x.key === k ? !!(x.email && x.emailVerified) : null,
           isSelf: x.key === k,
           isFriend: (u.friends || []).includes(x.key),
