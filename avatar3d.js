@@ -210,8 +210,19 @@ const CHAR_THEMES = {
 // mesma cor do chat/perfil/ranking — antes 0..6 usavam nome/cor diferentes).
 const CARGO_COLORS = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c', '#a855f7', '#f97316', '#7dd3fc', '#fb923c', '#0ea5e9', '#ef4444', '#e879f9', '#22ffcc'];
 const CARGO_NAMES = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura', 'Galáxia Cósmica', 'Fogo Vivo', 'Gelo Cristal', 'Pôr do Sol', 'Oceano Profundo', 'Lava Vulcânica', 'Holográfico', 'Neon Pulsante'];
-// Autoridades especiais 11..18: plaquinha e nome em gradiente.
+// TODAS as autoridades: plaquinha e nome em gradiente próprio, cada uma diferente.
 const CARGO_GRAD = {
+  0: 'linear-gradient(90deg,#64748b,#cbd5e1,#94a3b8)', // Viajante: cinza-azulado→prata
+  1: 'linear-gradient(90deg,#15803d,#22c55e,#6ee7b7)', // Sentinela: verde→menta
+  2: 'linear-gradient(90deg,#0369a1,#06b6d4,#a5f3fc)', // Comandante: ciano→azul claro
+  3: 'linear-gradient(90deg,#7e22ce,#a855f7,#e9d5ff)', // Arconte: roxo→lilás
+  4: 'linear-gradient(90deg,#b45309,#f59e0b,#fde68a)', // Celestial: âmbar→dourado claro
+  5: 'linear-gradient(90deg,#be185d,#ec4899,#f9a8d4)', // Arquiteto: rosa→magenta
+  6: 'linear-gradient(90deg,#991b1b,#ef4444,#fbbf24,#fff7cc)', // Dono: vermelho→ouro real
+  7: 'linear-gradient(90deg,#cbd5e1,#ffffff,#e2e8f0,#ffffff)', // Branca: branco→prata cintilante
+  8: 'linear-gradient(90deg,#52525b,#18181b,#a1a1aa)', // Preta: preto→cinza fumê (legível)
+  9: 'linear-gradient(90deg,#172554,#2563eb,#93c5fd)', // Azul Escuro: azul→noite profunda
+  10: 'linear-gradient(90deg,#7c2d12,#ea580c,#fbbf24)', // Laranja Escura: queimado→âmbar escuro
   11: 'linear-gradient(90deg,#a855f7,#3b82f6,#ec4899)',
   12: 'linear-gradient(90deg,#ef4444,#f97316,#facc15)',
   13: 'linear-gradient(90deg,#38bdf8,#bae6fd,#ffffff)',
@@ -1054,17 +1065,17 @@ const AUTH_THEMES = [
 
 // ---------- Aura de autoridade: chamas/fumaça animadas atrás do personagem (estilo Galaxy Chat) ----------
 const FLAME_THEMES = [
-  null, // 0 Viajante: sem aura
-  { core: '#eafff0', mid: '#22c55e', out: '#064e2b', smoke: '#04210f', size: 1.55, tongues: 9, ember: 0x86efac },   // 1 Sentinela
-  { core: '#e6fdff', mid: '#06b6d4', out: '#0b3a70', smoke: '#04182e', size: 1.7, tongues: 11, ember: 0x67e8f9 },  // 2 Comandante
-  { core: '#f6e6ff', mid: '#a855f7', out: '#3b0764', smoke: '#14032a', size: 1.85, tongues: 12, ember: 0xd8b4fe }, // 3 Arconte
-  { core: '#fffbe0', mid: '#f59e0b', out: '#7c2d12', smoke: '#2a0e04', size: 2.0, tongues: 14, ember: 0xfde047 },  // 4 Celestial
-  { core: '#e6f4ff', mid: '#ec4899', out: '#1e3a8a', smoke: '#0b0f33', size: 2.15, tongues: 16, ember: 0x38bdf8 }, // 5 Arquiteto
-  { core: '#fff3c4', mid: '#ef4444', out: '#2a0000', smoke: '#0a0000', size: 2.4, tongues: 18, ember: 0xfbbf24 },  // 6 Dono
-  { core: '#ffffff', mid: '#e2e8f0', out: '#94a3b8', smoke: '#475569', size: 2.55, tongues: 20, ember: 0xffffff }, // 7 Branca
-  { core: '#111111', mid: '#27272a', out: '#000000', smoke: '#000000', size: 2.7, tongues: 22, ember: 0x9ca3af }, // 8 Preta (fumaça negra + brasas cinzentas)
-  { core: '#dbeafe', mid: '#1e40af', out: '#172554', smoke: '#0f172a', size: 2.85, tongues: 24, ember: 0x60a5fa }, // 9 Azul Escuro
-  { core: '#ffedd5', mid: '#c2410c', out: '#7c2d12', smoke: '#431407', size: 3.0, tongues: 26, ember: 0xf97316 }, // 10 Laranja Escura
+  { core: '#e2e8f0', mid: '#94a3b8', out: '#334155', smoke: '#1e293b', size: 1.35, tongues: 7, ember: 0xcbd5e1, fx: 'poeira', fxB: '#e2e8f0', fxC: '#64748b' }, // 0 Viajante: poeira estelar suave
+  { core: '#eafff0', mid: '#22c55e', out: '#064e2b', smoke: '#04210f', size: 1.55, tongues: 9, ember: 0x86efac, fx: 'folhas', fxB: '#6ee7b7', fxC: '#15803d' },   // 1 Sentinela
+  { core: '#e6fdff', mid: '#06b6d4', out: '#0b3a70', smoke: '#04182e', size: 1.7, tongues: 11, ember: 0x67e8f9, fx: 'comando', fxB: '#a5f3fc', fxC: '#0369a1' },  // 2 Comandante
+  { core: '#f6e6ff', mid: '#a855f7', out: '#3b0764', smoke: '#14032a', size: 1.85, tongues: 12, ember: 0xd8b4fe, fx: 'arcana', fxB: '#e9d5ff', fxC: '#7e22ce' }, // 3 Arconte
+  { core: '#fffbe0', mid: '#f59e0b', out: '#7c2d12', smoke: '#2a0e04', size: 2.0, tongues: 14, ember: 0xfde047, fx: 'celestial', fxB: '#fde68a', fxC: '#b45309' },  // 4 Celestial
+  { core: '#e6f4ff', mid: '#ec4899', out: '#1e3a8a', smoke: '#0b0f33', size: 2.15, tongues: 16, ember: 0xf9a8d4, fx: 'arquiteto', fxB: '#f9a8d4', fxC: '#be185d' }, // 5 Arquiteto
+  { core: '#fff3c4', mid: '#ef4444', out: '#2a0000', smoke: '#0a0000', size: 2.4, tongues: 18, ember: 0xfbbf24, fx: 'dono', fxB: '#fbbf24', fxC: '#991b1b' },  // 6 Dono
+  { core: '#ffffff', mid: '#e2e8f0', out: '#94a3b8', smoke: '#475569', size: 2.55, tongues: 20, ember: 0xffffff, fx: 'branca', fxB: '#e2e8f0', fxC: '#94a3b8' }, // 7 Branca
+  { core: '#111111', mid: '#27272a', out: '#000000', smoke: '#000000', size: 2.7, tongues: 22, ember: 0x9ca3af, fx: 'preta', fxB: '#52525b', fxC: '#000000' }, // 8 Preta (fumaça negra + brasas cinzentas)
+  { core: '#dbeafe', mid: '#1e40af', out: '#172554', smoke: '#0f172a', size: 2.85, tongues: 24, ember: 0x60a5fa, fx: 'azulnoite', fxB: '#93c5fd', fxC: '#172554' }, // 9 Azul Escuro
+  { core: '#ffedd5', mid: '#c2410c', out: '#7c2d12', smoke: '#431407', size: 3.0, tongues: 26, ember: 0xf97316, fx: 'brasas', fxB: '#fbbf24', fxC: '#7c2d12' }, // 10 Laranja Escura
   // Especiais 11..18: aura própria do elemento (fx), nada de bolinha.
   { core: '#c084fc', mid: '#a855f7', out: '#1e1b4b', smoke: '#170b33', size: 3.05, tongues: 10, ember: 0xe879f9, fx: 'galaxia', fxB: '#38bdf8', fxC: '#ec4899' }, // 11 Galáxia Cósmica
   { core: '#fff7cc', mid: '#f97316', out: '#991b1b', smoke: '#2a0a04', size: 3.05, tongues: 26, ember: 0xfacc15, fx: 'fogo' }, // 12 Fogo Vivo
@@ -1222,6 +1233,83 @@ function flameCanvas(th, frame) {
         c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
       }
       c.shadowBlur = 0;
+    } else if (th.fx === 'poeira') { // poeira estelar suave (Viajante)
+      for (let i = 0; i < 30; i++) { const x = cx + (rnd()-0.5)*R*1.8, y = cy + (rnd()-0.55)*R*1.7, s2 = 2+rnd()*5;
+        c.globalAlpha = 0.35+rnd()*0.5; c.fillStyle = i%3 ? B : '#ffffff';
+        c.beginPath(); c.moveTo(x,y-s2); c.quadraticCurveTo(x,y,x+s2,y); c.quadraticCurveTo(x,y,x,y+s2); c.quadraticCurveTo(x,y,x-s2,y); c.quadraticCurveTo(x,y,x,y-s2); c.fill(); }
+      c.globalAlpha = 0.5; c.strokeStyle = B; c.lineWidth = 3; c.setLineDash([4,9]); c.lineDashOffset = -ph*40;
+      c.beginPath(); c.arc(cx, cy, R*0.72, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
+    } else if (th.fx === 'folhas') { // folhas subindo (Sentinela)
+      for (let i = 0; i < 16; i++) { const x = cx + (rnd()-0.5)*R*1.6 + Math.sin(ph*6+i)*10, y = cy + R*0.75 - ((rnd()+ph)%1)*R*1.6, s2 = 7+rnd()*9, a = rnd()*Math.PI*2 + ph*3;
+        c.save(); c.translate(x,y); c.rotate(a); c.globalAlpha = 0.9; c.fillStyle = i%2 ? th.mid : B;
+        c.beginPath(); c.moveTo(0,-s2); c.quadraticCurveTo(s2*0.8,0,0,s2); c.quadraticCurveTo(-s2*0.8,0,0,-s2); c.fill();
+        c.strokeStyle = C; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0,-s2); c.lineTo(0,s2); c.stroke(); c.restore(); }
+    } else if (th.fx === 'comando') { // anéis de comando + chevrons (Comandante)
+      for (let ring = 0; ring < 3; ring++) { const r = R*(0.45+ring*0.22)*(1+Math.sin(ph*Math.PI*2+ring)*0.04);
+        c.globalAlpha = 0.9-ring*0.18; c.strokeStyle = [th.mid,B,C][ring]; c.lineWidth = 6-ring; c.shadowColor = th.mid; c.shadowBlur = 10;
+        c.setLineDash([26,12]); c.lineDashOffset = (ring%2?-1:1)*ph*70; c.beginPath(); c.arc(cx,cy,r,0,Math.PI*2); c.stroke(); }
+      c.setLineDash([]); c.shadowBlur = 0;
+      for (let i = 0; i < 3; i++) { const y = cy - R*0.55 + i*16; c.globalAlpha = 0.95; c.strokeStyle = B; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(cx-22,y+10); c.lineTo(cx,y-8); c.lineTo(cx+22,y+10); c.stroke(); }
+    } else if (th.fx === 'arcana') { // névoa arcana + runas (Arconte)
+      for (let i = 0; i < 10; i++) { const ang = i/10*Math.PI*2 + ph*Math.PI*2, r = R*0.72, x = cx+Math.cos(ang)*r, y = cy+Math.sin(ang)*r*0.92;
+        c.save(); c.translate(x,y); c.rotate(ang+Math.PI/2); c.globalAlpha = 0.95; c.strokeStyle = i%2?B:th.mid; c.lineWidth = 3; c.shadowColor = th.mid; c.shadowBlur = 9;
+        c.strokeRect(-7,-7,14,14); c.beginPath(); c.moveTo(0,-10); c.lineTo(0,10); c.moveTo(-6,0); c.lineTo(6,0); c.stroke(); c.restore(); }
+      c.shadowBlur = 0; c.globalAlpha = 0.65; c.strokeStyle = C; c.lineWidth = 3;
+      c.beginPath(); for (let i=0;i<=6;i++){ const a=i/6*Math.PI*2+ph; const x=cx+Math.cos(a)*R*0.5, y=cy+Math.sin(a)*R*0.46; if(i===0)c.moveTo(x,y); else c.lineTo(x,y);} c.stroke();
+    } else if (th.fx === 'celestial') { // raios de sol + penas de luz (Celestial)
+      for (let i = 0; i < 10; i++) { const ang = i/10*Math.PI*2 + ph*0.6, r0=R*0.4, len=R*(i%2?0.36:0.55);
+        const bx=cx+Math.cos(ang)*r0, by=cy+Math.sin(ang)*r0, tx=cx+Math.cos(ang)*(r0+len), ty=cy+Math.sin(ang)*(r0+len);
+        const px=-Math.sin(ang)*7, py=Math.cos(ang)*7; c.globalAlpha=0.85; c.fillStyle=i%2?th.mid:B;
+        c.beginPath(); c.moveTo(bx+px,by+py); c.lineTo(tx,ty); c.lineTo(bx-px,by-py); c.closePath(); c.fill(); }
+      for (let i = 0; i < 8; i++) { const x=cx+(rnd()-0.5)*R*1.5, y=cy+R*0.6-((rnd()+ph)%1)*R*1.4;
+        c.save(); c.translate(x,y); c.rotate((rnd()-0.5)*1.2); c.globalAlpha=0.9; c.fillStyle='#fffbe0';
+        c.beginPath(); c.moveTo(0,-13); c.quadraticCurveTo(7,0,0,13); c.quadraticCurveTo(-7,0,0,-13); c.fill(); c.restore(); }
+    } else if (th.fx === 'arquiteto') { // cristais/blocos de construção (Arquiteto)
+      for (let i = 0; i < 10; i++) { const ang=i/10*Math.PI*2 - ph*Math.PI*2, r=R*0.74, x=cx+Math.cos(ang)*r, y=cy+Math.sin(ang)*r*0.92, s2=10+(i%3)*4;
+        c.save(); c.translate(x,y); c.rotate(ph*Math.PI*2+i); c.globalAlpha=0.92; c.fillStyle=i%2?th.mid:B; c.shadowColor=th.mid; c.shadowBlur=8;
+        c.beginPath(); c.moveTo(0,-s2); c.lineTo(s2*0.7,0); c.lineTo(0,s2); c.lineTo(-s2*0.7,0); c.closePath(); c.fill();
+        c.fillStyle='#ffffff'; c.globalAlpha=0.8; c.beginPath(); c.moveTo(0,-s2); c.lineTo(s2*0.7,0); c.lineTo(0,0); c.closePath(); c.fill(); c.restore(); }
+      c.shadowBlur=0; c.globalAlpha=0.6; c.strokeStyle=B; c.lineWidth=3; c.setLineDash([8,7]); c.lineDashOffset=ph*50;
+      c.strokeRect(cx-R*0.48, cy-R*0.44, R*0.96, R*0.88); c.setLineDash([]);
+    } else if (th.fx === 'dono') { // coroa dourada + chamas reais (Dono, o mais imponente)
+      const cw=R*1.05, chh=R*0.52, x0=cx-cw/2, y0=cy-R*0.92;
+      const grd=c.createLinearGradient(x0,y0,x0,y0+chh); grd.addColorStop(0,'#fff7cc'); grd.addColorStop(0.55,B); grd.addColorStop(1,'#b45309');
+      c.globalAlpha=0.98; c.fillStyle=grd; c.shadowColor=B; c.shadowBlur=18; c.beginPath();
+      c.moveTo(x0,y0+chh); c.lineTo(x0,y0+chh*0.35); c.lineTo(x0+cw*0.25,y0+chh*0.72); c.lineTo(cx,y0); c.lineTo(x0+cw*0.75,y0+chh*0.72); c.lineTo(x0+cw,y0+chh*0.35); c.lineTo(x0+cw,y0+chh); c.closePath(); c.fill();
+      c.shadowBlur=0; c.fillStyle=C; c.fillRect(x0,y0+chh*0.82,cw,chh*0.18);
+      [[cx,y0-4,9],[x0+4,y0+chh*0.3,7],[x0+cw-4,y0+chh*0.3,7]].forEach(([x,y,r])=>{ c.fillStyle='#fff7cc'; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); });
+      [[0.3,'#ef4444'],[0.5,'#38bdf8'],[0.7,'#22c55e']].forEach(([k,col])=>{ c.fillStyle=col; c.beginPath(); c.arc(x0+cw*k,y0+chh*0.62,6,0,Math.PI*2); c.fill(); });
+      for (let i=0;i<22;i++){ const x=cx+(rnd()-0.5)*R*1.8, y=cy+(rnd()-0.6)*R*1.6; c.globalAlpha=0.6+rnd()*0.4; c.fillStyle=i%2?B:'#ffffff';
+        c.beginPath(); c.arc(x,y,1.8+rnd()*2.6,0,Math.PI*2); c.fill(); }
+    } else if (th.fx === 'branca') { // luz branca + neve brilhante (Branca)
+      const wg=c.createRadialGradient(cx,cy,0,cx,cy,R*0.85); wg.addColorStop(0,'#ffffffcc'); wg.addColorStop(0.6,'#e2e8f066'); wg.addColorStop(1,'#ffffff00');
+      c.globalAlpha=1; c.fillStyle=wg; c.beginPath(); c.arc(cx,cy,R*0.85,0,Math.PI*2); c.fill();
+      for (let i=0;i<20;i++){ const x=cx+(rnd()-0.5)*R*1.7, y=cy-R*0.85+((rnd()+ph)%1)*R*1.65, s2=3+rnd()*6;
+        c.globalAlpha=0.85; c.strokeStyle='#ffffff'; c.lineWidth=2; c.shadowColor=B; c.shadowBlur=6;
+        for(let k=0;k<3;k++){const a2=k*Math.PI/3+ph; c.beginPath(); c.moveTo(x-Math.cos(a2)*s2,y-Math.sin(a2)*s2); c.lineTo(x+Math.cos(a2)*s2,y+Math.sin(a2)*s2); c.stroke();} }
+      c.shadowBlur=0;
+    } else if (th.fx === 'preta') { // fumaça escura densa (Preta)
+      for (let i=0;i<16;i++){ const x=cx+(rnd()-0.5)*R*1.45, y=cy+R*0.55-((rnd()+ph*0.7)%1)*R*1.5, r=R*(0.18+rnd()*0.24);
+        const g=c.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,'rgba(10,10,12,0.85)'); g.addColorStop(0.7,'rgba(39,39,42,0.45)'); g.addColorStop(1,'rgba(0,0,0,0)');
+        c.globalAlpha=1; c.fillStyle=g; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+      for (let i=0;i<12;i++){ const x=cx+(rnd()-0.5)*R*1.5, y=cy+(rnd()-0.6)*R*1.5; c.globalAlpha=0.5+rnd()*0.5; c.fillStyle=B;
+        c.beginPath(); c.arc(x,y,1.5+rnd()*2.2,0,Math.PI*2); c.fill(); }
+    } else if (th.fx === 'azulnoite') { // chamas azuis da noite + lua (Azul Escuro)
+      c.globalAlpha=0.95; c.fillStyle=B; c.shadowColor=th.mid; c.shadowBlur=14;
+      c.beginPath(); c.arc(cx+R*0.55,cy-R*0.62,R*0.2,0,Math.PI*2); c.fill();
+      c.shadowBlur=0; c.globalCompositeOperation='destination-out'; c.globalAlpha=1;
+      c.beginPath(); c.arc(cx+R*0.66,cy-R*0.7,R*0.18,0,Math.PI*2); c.fill(); c.globalCompositeOperation='lighter';
+      for (let i=0;i<24;i++){ const x=cx+(rnd()-0.5)*R*1.8, y=cy+(rnd()-0.6)*R*1.65, s2=2+rnd()*4.5;
+        c.globalAlpha=0.45+rnd()*0.55; c.fillStyle=i%3?'#ffffff':B;
+        c.beginPath(); c.moveTo(x,y-s2); c.quadraticCurveTo(x,y,x+s2,y); c.quadraticCurveTo(x,y,x,y+s2); c.quadraticCurveTo(x,y,x-s2,y); c.quadraticCurveTo(x,y,x,y-s2); c.fill(); }
+    } else if (th.fx === 'brasas') { // brasas incandescentes subindo (Laranja Escura)
+      for (let i=0;i<34;i++){ const x=cx+(rnd()-0.5)*R*1.6+Math.sin(ph*7+i)*8, y=cy+R*0.8-((rnd()+ph)%1)*R*1.75, r=2+rnd()*5;
+        c.globalAlpha=0.55+rnd()*0.45; c.fillStyle=['#fbbf24','#f97316','#ea580c','#fff7cc'][i%4]; c.shadowColor='#f97316'; c.shadowBlur=9;
+        c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+      c.shadowBlur=0;
+      for (let i=0;i<7;i++){ const x=cx+(i/6-0.5)*R*1.2, y0=cy+R*0.62, len=R*(0.3+rnd()*0.35);
+        c.globalAlpha=0.8; c.strokeStyle=C; c.lineWidth=5; c.beginPath(); c.moveTo(x,y0); c.quadraticCurveTo(x+10,y0-len*0.6,x-6,y0-len); c.stroke(); }
     }
     c.globalAlpha = 1;
   }
@@ -1257,8 +1345,7 @@ function emberTexture() {
 function buildAuthorityBackGroup(m) {
   if (m.showAuth === false) return null;
   const cargo = Math.min(18, Math.max(0, Number(m.cargo) || 0));
-  if (cargo === 0) return null;
-  const th = FLAME_THEMES[cargo];
+  const th = FLAME_THEMES[cargo]; if (!th) return null;
   const assets = flameAssets(cargo);
   const group = new THREE.Group();
   group.position.set(0, 0.48, -0.28);

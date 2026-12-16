@@ -27,8 +27,19 @@ const load3DAll = () => Promise.all([
 
 const $ = (s) => document.querySelector(s);
 const COR = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c', '#a855f7', '#f97316', '#7dd3fc', '#fb923c', '#0ea5e9', '#ef4444', '#e879f9', '#22ffcc'];
-// Autoridades especiais 11..18: nome em gradiente/efeito (não cor sólida).
+// TODAS as autoridades: nome em gradiente/efeito próprio, cada uma diferente.
 const AUTH_GRAD = {
+  0: 'linear-gradient(90deg,#64748b,#cbd5e1,#94a3b8)', // Viajante: cinza-azulado→prata
+  1: 'linear-gradient(90deg,#15803d,#22c55e,#6ee7b7)', // Sentinela: verde→menta
+  2: 'linear-gradient(90deg,#0369a1,#06b6d4,#a5f3fc)', // Comandante: ciano→azul claro
+  3: 'linear-gradient(90deg,#7e22ce,#a855f7,#e9d5ff)', // Arconte: roxo→lilás
+  4: 'linear-gradient(90deg,#b45309,#f59e0b,#fde68a)', // Celestial: âmbar→dourado claro
+  5: 'linear-gradient(90deg,#be185d,#ec4899,#f9a8d4)', // Arquiteto: rosa→magenta
+  6: 'linear-gradient(90deg,#991b1b,#ef4444,#fbbf24,#fff7cc)', // Dono: vermelho→ouro real
+  7: 'linear-gradient(90deg,#cbd5e1,#ffffff,#e2e8f0,#ffffff)', // Branca: branco→prata cintilante
+  8: 'linear-gradient(90deg,#52525b,#18181b,#a1a1aa)', // Preta: preto→cinza fumê (legível)
+  9: 'linear-gradient(90deg,#172554,#2563eb,#93c5fd)', // Azul Escuro: azul→noite profunda
+  10: 'linear-gradient(90deg,#7c2d12,#ea580c,#fbbf24)', // Laranja Escura: queimado→âmbar escuro
   11: 'linear-gradient(90deg,#a855f7,#3b82f6,#ec4899)', // Galáxia Cósmica
   12: 'linear-gradient(90deg,#ef4444,#f97316,#facc15)', // Fogo Vivo
   13: 'linear-gradient(90deg,#38bdf8,#bae6fd,#ffffff)', // Gelo Cristal
@@ -54,6 +65,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '43', date: '16/12/2026', tag: 'Novidades', title: 'Todas as autoridades com efeito e aura própria', items: [
+    ['✨', 'Agora TODAS as autoridades têm nome em gradiente e aura própria, cada uma diferente: Viajante com poeira estelar, Sentinela com folhas, Comandante com anéis, Arconte com névoa arcana, Celestial com raios de sol e Arquiteto com cristais.'],
+    ['👑', 'O Dono ganhou o efeito mais imponente: vermelho→ouro real com coroa. Branca cintila, Preta tem fumaça escura, Azul Escuro chamas da noite e Laranja Escura brasas.'],
+    ['⭐', 'Ninguém perde nada: estrelas e autoridades continuam iguais, só o visual ficou especial pra todo mundo!'],
+  ] },
   { ver: '42', date: '16/12/2026', tag: 'Novidades', title: '8 autoridades especiais com efeito e aura própria', items: [
     ['🌌', 'Novas autoridades acima da Laranja Escura, com nome em gradiente: Galáxia Cósmica (1.800⭐), Fogo Vivo (2.400⭐), Gelo Cristal (3.200⭐), Pôr do Sol (4.200⭐) e Oceano Profundo (5.500⭐).'],
     ['🌋', 'E mais: Lava Vulcânica (7.200⭐), Holográfico arco-íris (9.500⭐) e Neon Pulsante (12.500⭐), a autoridade máxima nova.'],
@@ -582,7 +598,7 @@ let lastTypingSent = 0, typingStopTimer = null, typingActive = false;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeColor = (c, fb = '#e2e8f0') => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c : fb);
 const nameStyleAttr = (color, cargo = 0) => {
-  if (!color && AUTH_GRAD[cargo]) return authGradStyle(cargo); // especial: gradiente (cor personalizada continua mandando)
+  if (!color && AUTH_GRAD[cargo]) return authGradStyle(cargo); // gradiente da autoridade (cor personalizada continua mandando)
   const c = safeColor(color, COR[cargo || 0]);
   return color ? `color:${c};text-shadow:0 0 8px ${c}55` : `color:${c}`;
 };
@@ -2750,17 +2766,17 @@ function menuVerifyHtml(u) {
          : (savedPhoto ? `<img class="verify-photo" src="${esc(savedPhoto)}" alt="Última foto enviada">` : '')}`}`;
 }
 const AUTH_DESC = [
-  'Anel estelar sutil atrás das costas (aparece a partir de 1 ⭐)',
-  'Anel Sentinela esmeralda + 2 lâminas de guarda atrás do personagem',
-  'Halo duplo ciano + 4 lâminas energéticas de Comandante',
-  'Selo rúnico hexagonal violeta + asas arcanas e núcleo cristalino',
-  'Halo solar dourado + 6 raios celestiais atrás do personagem',
-  'Mandala cósmica dupla magenta/ciano + 6 lâminas prismáticas',
-  'Resplendor Supremo do Dono: coroa solar vermelho-ouro + 8 lâminas reais',
-  'Aura branca radiante + halo de luz pura atrás do personagem',
-  'Fumaça negra densa + brasas cinzentas atrás do personagem',
-  'Chamas azul-escuras profundas + brasas azuis atrás do personagem',
-  'Chamas laranja-escuras intensas + brasas incandescentes atrás do personagem',
+  '🧭 Viajante: nome cinza-azulado→prata e poeira estelar suave atrás do personagem',
+  '🍃 Sentinela: nome verde→menta e folhas/energia verde subindo atrás do personagem',
+  '🎖️ Comandante: nome ciano→azul claro e anéis de comando atrás do personagem',
+  '🔮 Arconte: nome roxo→lilás e névoa arcana com runas atrás do personagem',
+  '☀️ Celestial: nome âmbar→dourado e raios de sol atrás do personagem',
+  '💎 Arquiteto: nome rosa→magenta e cristais de construção brilhando atrás do personagem',
+  '👑 Dono: nome vermelho→ouro real e coroa dourada com chamas reais atrás do personagem',
+  '🤍 Branca: nome branco→prata cintilante e luz branca com neve brilhante atrás do personagem',
+  '🖤 Preta: nome preto→cinza fumê e fumaça escura atrás do personagem',
+  '🌌 Azul Escuro: nome azul→noite profunda e chamas azuis escuras atrás do personagem',
+  '🔥 Laranja Escura: nome laranja queimado→âmbar e brasas subindo atrás do personagem',
   '🌌 Galáxia Cósmica: névoa roxa/azul/rosa com estrelas girando atrás do personagem (1.800⭐)',
   '🔥 Fogo Vivo: chamas vivas vermelho→laranja→amarelo subindo atrás do personagem (2.400⭐)',
   '❄️ Gelo Cristal: cristais de gelo e flocos brilhando atrás do personagem (3.200⭐)',
@@ -2848,7 +2864,7 @@ function menuBagHtml(u, section = bagSection()) {
     const progress = next != null && need
       ? `<div class="mt"><b>${c === 6 ? `Autoridade conquistada: <span style="${authGradStyle(u.earnedCargo || 0)}">${esc(CARGOS[u.earnedCargo || 0])}</span> · ` : ''}Próxima autoridade: <span style="${authGradStyle(next)}">${esc(CARGOS[next])}</span> — ${pct}%</b></div>
          <div style="height:10px;background:rgba(148,163,184,.25);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pct}%;background:${nextBg};transition:width .4s"></div></div>
-         <div class="muted mt" style="font-size:12px">Chegue a 100% jogando (boliche, zumbi, pesca, canhão, futebol, caverna, fugas) e com estrelas (1 estrela = 10 pontos). Dá para subir por todas as autoridades jogando, até Neon Pulsante — as especiais têm nome em gradiente e aura do elemento! ⭐ ${u.stars || 0} estrela(s).</div>`
+         <div class="muted mt" style="font-size:12px">Chegue a 100% jogando (boliche, zumbi, pesca, canhão, futebol, caverna, fugas) e com estrelas (1 estrela = 10 pontos). Dá para subir por todas as autoridades jogando, até Neon Pulsante — todas as autoridades têm nome em gradiente e aura própria, cada uma diferente! ⭐ ${u.stars || 0} estrela(s).</div>`
       : `<div class="muted mt">🏆 Autoridade máxima conquistada! 🔥 Sua aura de chamas animadas aparece atrás do personagem.</div>`;
     body = `<div class="bio-box">
       <div class="row between"><b>🔥 Aura de autoridade: <span style="${authGradStyle(c)}">${esc(CARGOS[c])}</span></b><span class="st-pill ${shown ? 'on' : 'off'}">${shown ? 'VISÍVEL' : 'OCULTO'}</span></div>
