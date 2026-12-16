@@ -3360,6 +3360,7 @@ export function mountPreview(container, initialMember) {
       animMode = mode || 'idle';
       animBar.querySelectorAll('.pv-pose').forEach((b) => b.classList.toggle('on', b.dataset.pose === animMode));
     },
+
     dispose() {
       stopLoop();
       ro.disconnect();
@@ -3587,7 +3588,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   function applyPlanetTheme(t, name = '', forced = 'auto') {
     novatoRoom = t === 'chat' && isNovatoName(name);
     const auto = !forced || forced === 'auto';
-    const namedKey = auto ? (t === 'chat' ? namedPlanetKey(name) : null) : (SCENE_NAMED.includes(forced) ? forced : null);
+    const namedKey = auto ? (t === 'vip' ? 'vip' : (t === 'chat' ? namedPlanetKey(name) : null)) : (SCENE_NAMED.includes(forced) ? forced : null);
     const useNamed = !!namedKey;
     // Planetas de chat padrão usam o cenário rico (o mesmo da sala Novato).
     const useNovato = auto ? (t === 'chat' && !useNamed) : forced === 'novato';
@@ -3600,7 +3601,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
       batepapo: { bg: 0x08153a, floor: 0x14234c, rim: 0x43d9ff, glow: 0x8b7bff, rough: .35, metal: .55 },
       voidx: { bg: 0x10051f, floor: 0x21102f, rim: 0xb34cff, glow: 0x5c20a8, rough: .4, metal: .5 },
       raiodesol: { bg: 0x164a73, floor: 0x8bba91, rim: 0xffdc69, glow: 0x39c7c2, rough: .8, metal: .1 },
-      vip: { bg: 0x100b20, floor: 0x21152a, rim: 0xffc84a, glow: 0xe8a5b5, rough: .25, metal: .7 },
+      vip: { bg: 0x2a1454, floor: 0xd9b36a, rim: 0xffc84a, glow: 0xffc84a, rough: .4, metal: .45 },
     };
     const th = (useNamed ? namedThemes[namedKey] : null) || PLANET_THEMES[useNovato ? 'novato' : (useAurora ? 'aurora' : (auto ? t : 'chat'))] || PLANET_THEMES.chat;
     scene.background = new THREE.Color(th.bg);
@@ -3608,7 +3609,8 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     floorMat.roughness = th.rough ?? 0.75;
     floorMat.metalness = th.metal ?? 0.18;
     rimMat.color.setHex(th.rim);
-    controls.maxDistance = useNovato ? 13 : (useAurora ? 12 : 10.5);
+    controls.maxDistance = useNovato ? 13 : (useAurora ? 12 : (namedKey === 'vip' ? 13 : 10.5));
+    if (namedKey === 'vip') { camera.position.set(controls.target.x, 4.9, controls.target.z + 8.4); }
     if (useNovato && !novato) {
       try {
         novato = buildNovatoScene({ light: isSoftwareGl, park: !novatoRoom });
@@ -3814,7 +3816,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
           disposeObjectTree(ent.mesh);
           ent.mesh = safeMesh(m);
           attachSup(ent.mesh, m);
-          ent.mesh.position.set(ent.x, 0, ent.z);
+          ent.mesh.position.set(ent.x, (ent.flyY || 0) + (ent.vipFly ? Math.sin(elapsed * 2.4 + ent.x) * .09 : 0), ent.z);
           ent.mesh.rotation.y = ent.ry;
           ent.mesh.userData.memberName = m.name;
           scene.add(ent.mesh);
@@ -3983,6 +3985,76 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   });
   ro.observe(container);
 
+
+  // ---------- Efeitos dos comandos VIP (/vip voar, fogos, chuvaouro...) ----------
+  const vipParticles = []; // {mesh, vx,vy,vz, life, spin}
+  const vipCoinGeo = () => new THREE.CylinderGeometry(.11,.11,.035,14);
+  function vipSpawn(mesh, vel, life, spin = 0) {
+    scene.add(mesh);
+    vipParticles.push({ mesh, vx: vel[0], vy: vel[1], vz: vel[2], life, spin });
+    if (vipParticles.length > 260) { const old = vipParticles.shift(); scene.remove(old.mesh); disposeObjectTree(old.mesh); }
+  }
+  function vipFogos() {
+    const cores = [0xff4d6d, 0xffc84a, 0x4dd8ff, 0x9d72ff, 0x51e88a];
+    for (let b = 0; b < 3; b++) {
+      const cx = (Math.random() - .5) * 7, cy = 5.2 + Math.random() * 1.6, cz = -3.5 + (Math.random() - .5) * 4;
+      const mat = new THREE.MeshBasicMaterial({ color: cores[b % cores.length], transparent: true, opacity: 1 });
+      for (let i = 0; i < 26; i++) {
+        const a = Math.random() * Math.PI * 2, e = Math.acos(Math.random() * 2 - 1), sp = 1.5 + Math.random() * 1.1;
+        const m = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), mat);
+        m.position.set(cx, cy, cz);
+        vipSpawn(m, [Math.sin(e) * Math.cos(a) * sp, Math.cos(e) * sp, Math.sin(e) * Math.sin(a) * sp], 1.5 + Math.random() * .5);
+      }
+    }
+  }
+  function vipChuvaOuro(ent) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffc84a, metalness: .85, roughness: .25, emissive: 0x8a570e, emissiveIntensity: .6 });
+    for (let i = 0; i < 42; i++) {
+      const m = new THREE.Mesh(vipCoinGeo(), mat);
+      m.position.set(ent.x + (Math.random() - .5) * 3.4, 3.4 + Math.random() * 1.8, ent.z + (Math.random() - .5) * 3.4);
+      m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+      vipSpawn(m, [(Math.random() - .5) * .3, -(1.1 + Math.random() * .8), (Math.random() - .5) * .3], 3.2, 6 + Math.random() * 6);
+    }
+  }
+  function vipBrilho(ent) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 1 });
+    for (let i = 0; i < 22; i++) {
+      const a = i / 22 * Math.PI * 2;
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(.07), mat);
+      m.position.set(ent.x + Math.cos(a) * .62, .25 + Math.random() * 1.3, ent.z + Math.sin(a) * .62);
+      vipSpawn(m, [Math.cos(a) * .35, .8 + Math.random() * .5, Math.sin(a) * .35], 1.6, 5);
+    }
+  }
+  function vipTapeteMesh() {
+    const g = new THREE.Group();
+    const red = new THREE.Mesh(new THREE.BoxGeometry(1.15, .05, 2.1), new THREE.MeshStandardMaterial({ color: 0xb3122e, roughness: .6 }));
+    red.position.y = .045; g.add(red);
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe8ad39, metalness: .7, roughness: .3 });
+    for (const x of [-.63, .63]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.11, .06, 2.1), goldMat); b.position.set(x, .05, 0); g.add(b); }
+    return g;
+  }
+  function updateVipFx(dt) {
+    for (let i = vipParticles.length - 1; i >= 0; i--) {
+      const pt = vipParticles[i];
+      pt.life -= dt;
+      if (pt.life <= 0) { scene.remove(pt.mesh); disposeObjectTree(pt.mesh); vipParticles.splice(i, 1); continue; }
+      pt.vy -= dt * 1.15; // gravidade leve: fogos caem devagar, moeda flutua
+      pt.mesh.position.x += pt.vx * dt;
+      pt.mesh.position.y = Math.max(.08, pt.mesh.position.y + pt.vy * dt);
+      pt.mesh.position.z += pt.vz * dt;
+      if (pt.spin) { pt.mesh.rotation.x += pt.spin * dt; pt.mesh.rotation.y += pt.spin * .7 * dt; }
+      if (pt.mesh.material && pt.mesh.material.transparent && pt.life < .6) pt.mesh.material.opacity = Math.max(0, pt.life / .6);
+    }
+    for (const ent of avatars.values()) {
+      const alvo = ent.vipFly ? 1.55 : 0;
+      ent.flyY = (ent.flyY || 0) + (alvo - (ent.flyY || 0)) * Math.min(1, dt * 2.6);
+      if (ent.vipTapete) {
+        ent.vipTapete.position.set(ent.x, 0, ent.z);
+        ent.vipTapete.rotation.y = ent.ry;
+      }
+    }
+  }
+
   const proj = new THREE.Vector3();
   // Câmera seguindo o seu personagem: câmera e alvo andam junto com o seu avatar,
   // então você continua podendo girar e dar zoom sem perder a posição.
@@ -4006,6 +4078,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     updateBot(dt);
     if (scenery) scenery.update(dt, elapsed);
     if (namedScenery) namedScenery.scene.update(dt, elapsed);
+    updateVipFx(dt);
 
 
 
@@ -4099,7 +4172,7 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     }
     camera.updateMatrixWorld(true);
     for (const ent of avatars.values()) {
-      proj.set(ent.x, ent.mesh.userData.supGroup ? 2.2 : 1.56, ent.z).project(camera);
+      proj.set(ent.x, (ent.mesh.userData.supGroup ? 2.2 : 1.56) + (ent.flyY || 0), ent.z).project(camera);
       // Atrás da câmera o proj.z passa de 1 e o x/y inverte: esconde só nesse caso.
       // Fora do enquadramento lateral, o nome fica preso na borda — a pessoa
       // nunca some por completo, dá pra saber pra que lado ela está.
@@ -4182,6 +4255,23 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         }
       }
     },
+    vipFx(name, action, on) {
+      const ent = avatars.get(name);
+      if (action === 'fogos') { vipFogos(); return; }
+      if (!ent) return;
+      if (action === 'voar') ent.vipFly = !!on;
+      else if (action === 'tapete') {
+        if (on && !ent.vipTapete) { ent.vipTapete = vipTapeteMesh(); scene.add(ent.vipTapete); }
+        if (!on && ent.vipTapete) { scene.remove(ent.vipTapete); disposeObjectTree(ent.vipTapete); ent.vipTapete = null; }
+      }
+      else if (action === 'chuvaouro') vipChuvaOuro(ent);
+      else if (action === 'danca' || action === 'foto') vipBrilho(ent);
+      else if (action === 'trono') {
+        ent.x = 0; ent.z = -3.05; ent.tx = 0; ent.tz = -3.05; ent.try = 0; ent.ry = 0;
+        ent.vipFly = false;
+        vipBrilho(ent);
+      }
+    },
     triggerEmote(name, emote = 'wave', persistent = false) {
       const ent = avatars.get(name);
       if (!ent) return;
@@ -4213,6 +4303,9 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
         disposeObjectTree(ent.mesh);
         ent.lbl.remove();
       }
+      for (const ent of avatars.values()) if (ent.vipTapete) { scene.remove(ent.vipTapete); disposeObjectTree(ent.vipTapete); }
+      for (const pt of vipParticles) { scene.remove(pt.mesh); disposeObjectTree(pt.mesh); }
+      vipParticles.length = 0;
       avatars.clear();
       if (novato) { scene.remove(novato.group); novato.dispose(); novato = null; }
       if (scenery) { scene.remove(scenery.group); scenery.dispose(); scenery = null; }

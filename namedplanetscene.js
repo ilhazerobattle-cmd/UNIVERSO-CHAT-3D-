@@ -9,7 +9,7 @@ const palettes = {
   batepapo: { sky: 0x08153a, floor: 0x14234c, glow: 0x43d9ff, accent: 0x8b7bff },
   voidx: { sky: 0x10051f, floor: 0x21102f, glow: 0xb34cff, accent: 0x5c20a8 },
   raiodesol: { sky: 0x164a73, floor: 0x8bba91, glow: 0xffdc69, accent: 0x39c7c2 },
-  vip: { sky: 0x100b20, floor: 0x21152a, glow: 0xffc84a, accent: 0xe8a5b5 },
+  vip: { sky: 0x2a1454, floor: 0xd9b36a, glow: 0xffc84a, accent: 0x7c3aed },
 };
 
 function disposeTree(root) {
@@ -179,21 +179,81 @@ export function buildNamedPlanetScene(key) {
       anim.push((dt,t)=>{orb.position.y=3+i%2+Math.sin(t+i)*.35;});
     }
   } else if(key==='vip'){
-    // Salão VIP: colunas, lustre, trono e tapete central.
-    const black=std(0x171522,.22,.78), gold=std(0xe8ad39,.28,.75,0x8a570e), red=std(0x8d1838,.45,.25);
-    box(7,.16,10,red,[0,.035,-1.2]);
-    for(const x of [-4.4,4.4]) for(const z of [-5,-1,3]){
-      add(new THREE.CylinderGeometry(.3,.42,4.1,16),gold,[x,2,z]);
+    // Salão VIP novo (design aprovado pelo Gilberto): ilha flutuante dourada,
+    // palácio branco e ouro, tapete vermelho até o trono, pontes de cristal,
+    // cachoeira nas nuvens, piscina turquesa, palmeiras e postes dourados.
+    const gold=std(0xe8ad39,.28,.75,0x8a570e), goldLight=std(0xf6d27a,.35,.6,0x7a4d08),
+      white=std(0xf8f4e8,.5,.08), red=std(0xb3122e,.55,.1), rock=std(0x8a6a4a,.95,.02),
+      crystal=new THREE.MeshStandardMaterial({color:0x9be7ff,roughness:.1,metalness:.2,transparent:true,opacity:.55,emissive:0x2a7fa8,emissiveIntensity:.5}),
+      waterMat=new THREE.MeshStandardMaterial({color:0x22c8d8,roughness:.12,metalness:.35,transparent:true,opacity:.85});
+    // Ilha flutuante: cone de rocha embaixo do palco + nuvens ao redor.
+    const island=add(new THREE.ConeGeometry(5.4,4.6,10),rock,[0,-2.55,0]); island.rotation.x=Math.PI;
+    add(new THREE.CylinderGeometry(4.75,5.1,.5,48),goldLight,[0,-.32,0]);
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI*2/10, cloud=add(new THREE.SphereGeometry(.9+(i%3)*.35,12,10),
+        new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.85}),
+        [Math.cos(a)*8.5,-2.6-(i%2)*.7,Math.sin(a)*8.5]);
+      cloud.scale.y=.45;
+      anim.push((dt,t)=>{cloud.position.y=-2.6-(i%2)*.7+Math.sin(t*.6+i)*.18;});
     }
-    const throne=box(1.45,1.65,.65,red,[0,1.05,-5.2]);
-    box(1.8,.22,.85,gold,[0,.25,-5.2]);
-    box(1.5,.18,.2,gold,[0,1.95,-5.2]);
-    const crown=add(new THREE.ConeGeometry(.65,.7,5),gold,[0,2.55,-5.2]);
-    crown.rotation.y=Math.PI/5;
-    const chandelier=add(new THREE.TorusGeometry(2.1,.13,12,80),basic(0xffc84a),[0,5.2,-1]); chandelier.rotation.x=Math.PI/2;
-    const chandelier2=add(new THREE.TorusGeometry(1.3,.1,10,80),basic(0xffe6a1),[0,5.5,-1]); chandelier2.rotation.x=Math.PI/2;
-    anim.push((dt,t)=>{chandelier.rotation.z+=dt*.12;chandelier2.rotation.z-=dt*.16;});
-    for(const x of [-3.3,3.3]) box(.12,.12,7,gold,[x,.18,-1]);
+    // Tapete vermelho do nascimento até o trono + bordas douradas.
+    box(1.7,.07,7.6,red,[0,.04,-.1]);
+    for(const x of [-.95,.95]) box(.14,.09,7.6,gold,[x,.05,-.1]);
+    // Trono dourado no centro do fundo (o /vip trono senta aqui).
+    box(1.7,.28,1.05,gold,[0,.14,-3.65]);
+    box(1.25,.22,.8,red,[0,.4,-3.6]);
+    box(1.35,1.9,.28,red,[0,1.35,-3.98]);
+    box(1.6,.22,.34,gold,[0,2.4,-3.98]);
+    for(const x of [-.78,.78]){ box(.24,.85,.85,gold,[x,.72,-3.62]); add(new THREE.SphereGeometry(.19,12,10),gold,[x,1.28,-3.35]); }
+    const crown=add(new THREE.ConeGeometry(.55,.65,5),gold,[0,2.95,-3.98]); crown.rotation.y=Math.PI/5;
+    add(new THREE.OctahedronGeometry(.24),basic(0xff4d6d),[0,2.02,-3.8]);
+    // Palácio branco e ouro ao fundo.
+    box(11,2.9,1.1,white,[0,1.45,-8.6]);
+    box(12,.45,1.5,gold,[0,3.1,-8.6]);
+    const dome=add(new THREE.SphereGeometry(1.8,24,16,0,Math.PI*2,0,Math.PI/2),gold,[0,3.3,-8.6]);
+    add(new THREE.ConeGeometry(.24,.9,8),gold,[0,5.45,-8.6]);
+    for(const x of [-4.6,-2.3,2.3,4.6]){
+      const d2=add(new THREE.SphereGeometry(.8,18,12,0,Math.PI*2,0,Math.PI/2),gold,[x,3.3,-8.6]);
+      add(new THREE.CylinderGeometry(.3,.38,3.1,12),white,[x,1.55,-7.85]);
+      box(.8,1.3,.14,std(0xffd77c,.3,.1,0xffb83d),[x,1.5,-8.0]);
+    }
+    box(2.0,2.4,.16,gold,[0,1.2,-8.0]);
+    // Pontes de cristal pras ilhotas dos lados.
+    for(const side of [-1,1]){
+      const bridge=box(4.6,.16,1.25,crystal,[side*6.9,.05,-1.2]);
+      for(const dz of [-.68,.68]) box(4.6,.3,.1,crystal,[side*6.9,.28,-1.2+dz]);
+      const isle=add(new THREE.ConeGeometry(2.1,2.2,9),rock,[side*10.6,-1.25,-1.2]); isle.rotation.x=Math.PI;
+      add(new THREE.CylinderGeometry(2.05,2.2,.34,32),goldLight,[side*10.6,-.18,-1.2]);
+      add(new THREE.OctahedronGeometry(.55),crystal,[side*10.6,.85,-1.2]);
+      anim.push((dt,t)=>{bridge.material.opacity=.45+.14*Math.sin(t*1.6+side);});
+    }
+    // Piscina infinita turquesa (direita) e cachoeira caindo nas nuvens (esquerda).
+    const pool=add(new THREE.CylinderGeometry(1.85,1.95,.3,36),white,[6.1,.02,3.1]);
+    const poolWater=add(new THREE.CircleGeometry(1.62,36),waterMat,[6.1,.19,3.1]); poolWater.rotation.x=-Math.PI/2;
+    anim.push((dt,t)=>{poolWater.position.y=.19+Math.sin(t*1.8)*.02;});
+    const falls=[];
+    for(let i=0;i<5;i++){
+      const f=box(.34,3.4,.08,new THREE.MeshBasicMaterial({color:0x7fe3ff,transparent:true,opacity:.55}),[-5.6+i*.42,-1.5,3.4]);
+      falls.push(f);
+    }
+    box(2.4,.3,.7,white,[-4.76,.18,3.4]);
+    anim.push((dt,t)=>{falls.forEach((f,i)=>{f.position.y=-1.5+Math.sin(t*2.4+i*1.3)*.22;f.material.opacity=.4+.25*Math.abs(Math.sin(t*1.7+i));});});
+    // Palmeiras e postes dourados com luz.
+    const trunk=std(0x80512c,.9,.05), leaves=std(0x1f9d55,.85,.05);
+    for(const [x,z] of [[-3.9,2.9],[3.9,2.9],[-3.9,-3.1],[3.9,-3.1]]){
+      add(new THREE.CylinderGeometry(.11,.2,2.5,8),trunk,[x,1.05,z]);
+      for(let j=0;j<5;j++){
+        const leaf=add(new THREE.ConeGeometry(.15,1.45,5),leaves,[x+Math.cos(j*1.26)*.45,2.4,z+Math.sin(j*1.26)*.45]);
+        leaf.rotation.z=Math.cos(j*1.26)*.85; leaf.rotation.x=Math.sin(j*1.26)*.85;
+      }
+      add(new THREE.SphereGeometry(.15,10,8),gold,[x+.18,2.12,z+.12]);
+    }
+    for(const [x,z] of [[-2.2,3.3],[2.2,3.3],[-2.2,-2.6],[2.2,-2.6]]){
+      add(new THREE.CylinderGeometry(.07,.1,1.7,8),gold,[x,.85,z]);
+      add(new THREE.SphereGeometry(.24,14,12),new THREE.MeshBasicMaterial({color:0xffe9a8}),[x,1.85,z]);
+    }
+    const chandelier=add(new THREE.TorusGeometry(1.7,.1,10,64),basic(0xffc84a),[0,5.1,-1]); chandelier.rotation.x=Math.PI/2;
+    anim.push((dt,t)=>{chandelier.rotation.z+=dt*.14;crown.rotation.y+=dt*.25;});
   }
   // Cada planeta usa apenas seus elementos 3D próprios; os fundos sazonais antigos
   // foram removidos para não esconder nem substituir o cenário permanente.

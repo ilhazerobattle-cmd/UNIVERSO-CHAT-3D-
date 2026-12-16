@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '40', date: '16/12/2026', tag: 'Novidades', title: 'Salão VIP novo e comandos VIP', items: [
+    ['👑', 'O Salão VIP ganhou cenário novo bonito: ilha flutuante dourada, palácio branco e ouro, tapete vermelho, trono dourado, pontes de cristal, cachoeira nas nuvens e piscina turquesa.'],
+    ['🪽', 'Comandos VIP novos no chat do planeta: /vip voar, /vip trono, /vip fogos, /vip chuvaouro, /vip dança, /vip foto e /vip tapete. Digita /vip ajuda para ver a lista.'],
+    ['✨', 'Os efeitos aparecem para todo mundo que está no planeta. Quem não é VIP recebe aviso e nada acontece.'],
+  ] },
   { ver: '39', date: '15/12/2026', tag: 'Correção', title: 'Ninguém mais invisível nos planetas', items: [
     ['👀', 'Arrumamos o bug dos usuários invisíveis: quem entra no planeta nasce pertinho do centro, na frente de todo mundo, com o nome aparecendo.'],
     ['🪐', 'Trocou de planeta, trocou de traje, penteado, pet ou aura: o personagem continua aparecendo para os outros.'],
@@ -862,6 +867,10 @@ function connect() {
         syncEmoteBar();
       }
     }
+  });
+  es.addEventListener('vipfx', (e) => {
+    const d = JSON.parse(e.data);
+    if (stage3d && S.tab === 'room' && d?.name && stage3d.vipFx) stage3d.vipFx(d.name, d.action, !!d.on);
   });
   es.addEventListener('discord', (e) => { S.discord = JSON.parse(e.data).url; });
   es.addEventListener('topics', (e) => {

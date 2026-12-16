@@ -2748,6 +2748,7 @@ const HELP_USER = [
   '/denunciar <nome> <motivo> — Denuncia um jogador',
   '/g <mensagem> — Fala no chat privado da guilda',
   '/sentar /dancar /acenar /aplaudir /dormir /meditar /rir /girar /maosdadas /beijar /parar — Ações 3D',
+  '/vip ajuda — Comandos VIP do Salão VIP (voar, trono, fogos, chuvaouro, dança, foto, tapete)',
 ];
 const HELP_MOD = [
   '/mod — Lista só os comandos de Moderadores',
@@ -3091,6 +3092,64 @@ function command(k, u, text) {
     addMail(t, `🎖️ Sua autoridade agora é ${CARGOS[n]}.`); save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
     return reply(`${t.name} agora é ${CARGOS[n]}.`);
   }
+
+  // --- Comandos VIP do Salão VIP (/vip voar, /vip trono, ...) ---
+  // Não confundir com o /vip <nome> da staff (ativar/remover VIP), que continua abaixo.
+  const VIP_SUB = ['voar','trono','fogos','chuvaouro','danca','foto','tapete','ajuda','comandos'];
+  if (c === 'vip' && (!a[0] || VIP_SUB.includes(norm(a[0])))) {
+    const sub = norm(a[0]) || 'ajuda';
+    const sala = online.get(k)?.room;
+    if (sub === 'ajuda' || sub === 'comandos') {
+      return reply(['👑 COMANDOS VIP (no Salão VIP e nos planetas):',
+        '/vip voar — Voa pelo planeta (digita de novo para descer)',
+        '/vip trono — Senta no trono dourado do Salão VIP',
+        '/vip fogos — Solta fogos no céu para todo mundo ver',
+        '/vip chuvaouro — Chuva de moedas douradas (só visual, não dá moeda)',
+        '/vip dança — Dança VIP com brilho',
+        '/vip foto — Pose VIP para foto',
+        '/vip tapete — Tapete vermelho segue você (digita de novo para tirar)',
+        '/vip ajuda — Mostra esta lista'].join('\n'));
+    }
+    if (!u.vip && r < R.MOD) return reply('👑 Esse comando é só para VIP. Você ainda não é VIP — fala com o Dono para virar VIP e usar os comandos do Salão VIP.');
+    if (!sala) return reply('Entre em um planeta primeiro para usar os comandos VIP.');
+    const o = online.get(k);
+    o.vipCd ||= {};
+    const cd = (nome, ms) => {
+      const falta = (o.vipCd[nome] || 0) + ms - Date.now();
+      if (falta > 0) { reply(`⏳ Espera ${Math.ceil(falta / 1000)}s para usar /vip ${nome} de novo.`); return false; }
+      o.vipCd[nome] = Date.now(); return true;
+    };
+    const fx = (action, on) => { for (const ok of online.values()) if (ok.room === sala) send(ok.res, 'vipfx', { name: u.name, action, on: !!on }); };
+    const emote = (kind, persistent) => {
+      o.action = { emote: kind, persistent, until: persistent ? 0 : Date.now() + 2800 };
+      for (const ok of online.values()) if (ok.room === sala) send(ok.res, 'emote', { name: u.name, emote: kind, persistent });
+    };
+    if (sub === 'voar') {
+      o.vipFly = !o.vipFly;
+      fx('voar', o.vipFly);
+      return reply(o.vipFly ? '🪽 Você está voando! Digita /vip voar de novo para descer com segurança.' : '🛬 Você desceu do voo.');
+    }
+    if (sub === 'tapete') {
+      o.vipTapete = !o.vipTapete;
+      fx('tapete', o.vipTapete);
+      return reply(o.vipTapete ? '🔴 Tapete vermelho ativado: ele te segue pelo planeta.' : 'Tapete vermelho retirado.');
+    }
+    if (sub === 'trono') {
+      o.vipFly = false; fx('voar', false);
+      o.pos = { x: 0, z: -3.05, ry: 0 };
+      pushMove(sala, u.name, o.pos, u);
+      fx('trono', true);
+      emote('sit', true);
+      say(sala, null, `👑 ${u.name} sentou no trono dourado do Salão VIP!`, true);
+      return;
+    }
+    if (sub === 'fogos') { if (!cd('fogos', 15000)) return; fx('fogos', true); say(sala, null, `🎆 ${u.name} soltou fogos no céu!`, true); return; }
+    if (sub === 'chuvaouro') { if (!cd('chuvaouro', 15000)) return; fx('chuvaouro', true); return reply('🪙 Chuva de ouro! (só visual — não cai moeda de verdade)'); }
+    if (sub === 'danca') { fx('danca', true); emote('dance', true); return reply('💃 Dança VIP! Digita /parar para parar.'); }
+    if (sub === 'foto') { if (!cd('foto', 5000)) return; fx('foto', true); emote('cheer', false); return reply('📸 Pose VIP! Agora tira o print.'); }
+    return;
+  }
+
   if (c === 'vip') {
     if (!need(R.SOB)) return; const t = target(); if (!t) return;
     const off = norm(a[1]) === 'off';
