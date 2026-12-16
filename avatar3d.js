@@ -1348,23 +1348,30 @@ function buildAuthorityBackGroup(m) {
   const th = FLAME_THEMES[cargo]; if (!th) return null;
   const assets = flameAssets(cargo);
   const group = new THREE.Group();
-  group.position.set(0, 0.48, -0.28);
+  // Autoridade ENVOLTA do personagem (energia estilo Dragon Ball): a chama/efeito
+  // cerca o corpo inteiro — atrás, dos lados e uma camada leve na frente —
+  // com o personagem no meio. Mesmas texturas cacheadas, custo leve.
+  group.position.set(0, 0.48, 0);
   const size = th.size;
   const geo = new THREE.PlaneGeometry(size, size);
   const mk = (map, additive, opacity) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
   const fxK = th.fx && th.fx !== 'fogo' ? 0.7 : 1; // especial: elemento aparece, chama vira fundo
-  const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], false, 0.7 * fxK)); smoke.position.set(0, 0.2, -0.04); smoke.scale.setScalar(1.08);
-  const fireBack = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.9 * fxK)); fireBack.position.set(0, 0.2, -0.02); fireBack.scale.setScalar(1.0);
-  const fireFront = new THREE.Mesh(geo, mk(assets.fire[0], true, 0.95 * fxK)); fireFront.position.set(0, 0.2, 0); fireFront.scale.setScalar(0.82);
-  group.add(smoke, fireBack, fireFront);
+  const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], false, 0.7 * fxK)); smoke.position.set(0, 0.2, -0.34); smoke.scale.setScalar(1.08);
+  const fireBack = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.9 * fxK)); fireBack.position.set(0, 0.2, -0.3); fireBack.scale.setScalar(1.0);
+  const fireFront = new THREE.Mesh(geo, mk(assets.fire[0], true, 0.95 * fxK)); fireFront.position.set(0, 0.2, -0.24); fireFront.scale.setScalar(0.82);
+  // laterais + frente leve: fecha a energia em volta do corpo
+  const sideL = new THREE.Mesh(geo, mk(assets.fire[2], true, 0.55 * fxK)); sideL.position.set(-0.3, 0.18, -0.02); sideL.rotation.y = 1.05; sideL.scale.setScalar(0.8);
+  const sideR = new THREE.Mesh(geo, mk(assets.fire[3], true, 0.55 * fxK)); sideR.position.set(0.3, 0.18, -0.02); sideR.rotation.y = -1.05; sideR.scale.setScalar(0.8);
+  const frontWrap = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.3 * fxK)); frontWrap.position.set(0, 0.12, 0.34); frontWrap.scale.setScalar(0.72);
+  group.add(smoke, fireBack, fireFront, sideL, sideR, frontWrap);
 
   // brasas subindo
   const motes = [];
   const emberMat = new THREE.SpriteMaterial({ map: emberTexture(), color: th.ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const n = Math.min(26, 5 + cargo * 2); // teto leve pro Moto G9 mesmo nas especiais
   for (let i = 0; i < n; i++) {
-    const sp = new THREE.Sprite(emberMat.clone()); sp.position.z = -0.06; group.add(sp);
-    motes.push({ sp, off: i / n, x: (((i * 37) % 100) / 100 - 0.5) * size * 0.55, sp_: 0.16 + (i % 4) * 0.05, s: 0.05 + (i % 3) * 0.025 });
+    const sp = new THREE.Sprite(emberMat.clone()); group.add(sp);
+    motes.push({ sp, off: i / n, ang: (i / n) * Math.PI * 2, rad: 0.42 + (i % 3) * 0.07, sp_: 0.16 + (i % 4) * 0.05, s: 0.05 + (i % 3) * 0.025 });
   }
   const tick = (t, dt, ph = 0) => {
     const f = Math.floor(t * 9 + ph * 3);
@@ -1376,10 +1383,16 @@ function buildAuthorityBackGroup(m) {
     smoke.rotation.z = Math.sin(t * 0.5 + ph) * 0.08;
     const fl = 0.82 + 0.18 * Math.sin(t * 13 + ph * 2) * Math.sin(t * 7.3 + ph);
     fireFront.material.opacity = 0.95 * fxK * fl; fireBack.material.opacity = 0.9 * fxK * (1.8 - fl) * 0.55;
-    for (const e of motes) {
+    sideL.material.map = assets.fire[(f + 1) % 4]; sideR.material.map = assets.fire[(f + 3) % 4]; frontWrap.material.map = assets.fire[(f + 2) % 4];
+    const wrapPulse = 1 + Math.sin(t * 4.2 + ph) * 0.06;
+    sideL.scale.setScalar(0.8 * wrapPulse); sideR.scale.setScalar(0.8 * (2 - wrapPulse)); frontWrap.scale.setScalar(0.72 * wrapPulse);
+    sideL.material.opacity = 0.55 * fxK * fl; sideR.material.opacity = 0.55 * fxK * (1.8 - fl) * 0.55; frontWrap.material.opacity = 0.3 * fxK * fl;
+    for (const e of motes) { // faíscas de energia subindo EM VOLTA do corpo
       const k = (t * e.sp_ + e.off) % 1;
-      e.sp.position.set(e.x + Math.sin(t * 2 + e.off * 9) * 0.1, -0.2 + k * size * 0.95, -0.06);
-      e.sp.material.opacity = Math.sin(Math.PI * k) * 0.95; e.sp.scale.setScalar(e.s * (1.2 - k * 0.6));
+      const ang = e.ang + t * 1.6;
+      e.sp.position.set(Math.cos(ang) * e.rad, -0.35 + k * size * 0.95, Math.sin(ang) * e.rad);
+      e.sp.material.opacity = Math.sin(Math.PI * k) * 0.95;
+      e.sp.scale.set(e.s * (1.2 - k * 0.6), e.s * 3.2 * (1.2 - k * 0.6), 1); // risquinho de energia subindo
     }
   };
   return { group, rings: [], orbiters: [], tick };

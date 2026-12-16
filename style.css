@@ -654,3 +654,16 @@ button.mi-counter{cursor:pointer}
 .mi-shortcuts button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 3px;border:1px solid #4c1d95;border-radius:15px;background:rgba(10,6,40,.75);color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer;min-width:0}
 .mi-shortcuts span{font-size:24px;line-height:1}
 @media(max-width:430px){.mi-avatar-round{width:132px;height:132px}.mi-id-center .mi-name{font-size:20px}.mi-side b{font-size:20px}.mi-counter b{font-size:16px}.mi-counter small{font-size:10.5px}.mi-shortcuts button{font-size:11px;padding:12px 2px}}
+
+/* Selo-moldura da autoridade — SÓ na Informação/Minha info (imagem do Gilberto) */
+.auth-selo{position:relative;width:190px;margin:20px auto 8px;text-align:center;filter:drop-shadow(0 0 18px var(--selo-cor))}
+.auth-selo-coroa{position:absolute;top:-26px;left:50%;transform:translateX(-50%);font-size:40px;z-index:3;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.auth-selo-oval{position:relative;width:168px;height:198px;margin:0 auto;border-radius:50%;padding:9px;background:var(--selo-grad);box-shadow:inset 0 0 0 3px rgba(255,255,255,.75),inset 0 0 0 7px rgba(0,0,0,.35),0 0 26px var(--selo-cor)}
+.auth-selo-oval::before{content:'';position:absolute;inset:-13px;border-radius:50%;border:3px dashed var(--selo-cor);opacity:.75;animation:authSeloGira 14s linear infinite}
+.auth-selo-oval::after{content:'✦ ✦ ✦';position:absolute;left:50%;bottom:8px;transform:translateX(-50%);color:#fff;font-size:13px;letter-spacing:8px;text-shadow:0 0 8px var(--selo-cor);z-index:2}
+@keyframes authSeloGira{to{transform:rotate(360deg)}}
+.auth-selo-energia{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.5),transparent 55%),var(--selo-grad);opacity:.9;overflow:hidden}
+.auth-selo-foto{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-sizing:border-box}
+.auth-selo-personagem{position:relative;z-index:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:86px;text-shadow:0 4px 18px rgba(0,0,0,.55)}
+.auth-selo-faixa{position:relative;z-index:3;margin:-24px auto 0;width:fit-content;max-width:230px;padding:7px 26px;background:var(--selo-grad);color:#fff;font-weight:900;font-size:17px;text-shadow:0 1px 4px rgba(0,0,0,.65);clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.auth-selo-gema{width:22px;height:22px;margin:7px auto 0;background:var(--selo-grad);transform:rotate(45deg);border:2px solid #fff;box-shadow:0 0 14px var(--selo-cor)}

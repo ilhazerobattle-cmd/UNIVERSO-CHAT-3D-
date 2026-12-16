@@ -53,6 +53,21 @@ const authGradStyle = (cargo) => AUTH_GRAD[cargo]
   ? `background:${AUTH_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;filter:drop-shadow(0 0 6px ${COR[cargo]}66)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
   : `color:${COR[cargo || 0] || COR[0]};font-weight:700`;
 const authBg = (cargo) => AUTH_GRAD[cargo] || COR[cargo || 0] || COR[0];
+// Selo-moldura da autoridade (oval ornamentado, coroa, faixa e gema, personagem
+// no meio) — SÓ na Informação/Minha info, pedido do Gilberto igual da imagem dele.
+const AUTH_SELO_ICON = ['🧭','🍃','🎖️','🔮','☀️','💎','👑','🤍','🖤','🌙','🔥','🌌','🔥','❄️','🌅','🌊','🌋','💿','⚡'];
+function authSeloHtml(p, authName) {
+  const cargo = Math.min(18, Math.max(0, Number(p.cargo) || 0));
+  const inner = p.photo?.avatar
+    ? `<img class="auth-selo-foto" src="${photoSrc(p.name, 'avatar', p.photo.v)}" alt="Personagem de ${esc(p.name)}">`
+    : `<div class="auth-selo-personagem">${AUTH_SELO_ICON[cargo]}</div>`;
+  return `<div class="auth-selo" style="--selo-grad:${AUTH_GRAD[cargo]};--selo-cor:${COR[cargo]}" aria-label="Selo da autoridade ${esc(authName)}">
+    <div class="auth-selo-coroa">👑</div>
+    <div class="auth-selo-oval"><div class="auth-selo-energia"></div>${inner}</div>
+    <div class="auth-selo-faixa">${AUTH_SELO_ICON[cargo]} ${esc(authName)}</div>
+    <div class="auth-selo-gema"></div>
+  </div>`;
+}
 const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura', 'Galáxia Cósmica', 'Fogo Vivo', 'Gelo Cristal', 'Pôr do Sol', 'Oceano Profundo', 'Lava Vulcânica', 'Holográfico', 'Neon Pulsante'];
 const BOLAS = { verde: ['🟢', 0], vermelha: ['🔴', 0], eletrica: ['⚡', 30], branca: ['⚪', 50], amarela: ['🟡', 120], fogo: ['🔥', 200], cosmica: ['🌌', 0] };
 // Bola preta removida; prata → branca, gold → amarela, fire → fogo; 🌌 Cósmica é exclusiva do 4º lugar (não vendida).
@@ -65,6 +80,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '44', date: '16/12/2026', tag: 'Novidades', title: 'Autoridade envolta do personagem + selo na Informação', items: [
+    ['🔥', 'Agora a autoridade envolve o personagem inteiro no planeta, igual energia de transformação: chama/efeito atrás, dos lados e na frente, com faíscas subindo em volta do corpo — cada autoridade com seu tema!'],
+    ['🏅', 'Na Informação ganhou o selo-moldura da sua autoridade: oval ornamentado, coroa em cima, faixa com o nome, gema brilhando e seu personagem no meio.'],
+    ['⭐', 'Ninguém perde nada: estrelas, autoridades e auras de item continuam iguais!'],
+  ] },
   { ver: '43', date: '16/12/2026', tag: 'Novidades', title: 'Todas as autoridades com efeito e aura própria', items: [
     ['✨', 'Agora TODAS as autoridades têm nome em gradiente e aura própria, cada uma diferente: Viajante com poeira estelar, Sentinela com folhas, Comandante com anéis, Arconte com névoa arcana, Celestial com raios de sol e Arquiteto com cristais.'],
     ['👑', 'O Dono ganhou o efeito mais imponente: vermelho→ouro real com coroa. Branca cintila, Preta tem fumaça escura, Azul Escuro chamas da noite e Laranja Escura brasas.'],
@@ -5670,7 +5690,7 @@ function profileModalHtml() {
     <div class="mi-auth">
       <div class="mi-auth-title">⭐ <span style="${authGradStyle(p.cargo || 0)}">${esc(authName)}</span> <span>›</span></div>
       <div class="mi-auth-pills"><span>🏆 ${(p.ownedIds || []).length} item(ns) na mochila</span><span>⭐ ${p.stars} estrela(s) de autoridade</span></div>
-      <div class="mi-bigstar">☆</div>
+      ${authSeloHtml(p, authName)}
     </div>
     <div class="mi-bio-line">${p.bio ? esc(p.bio) : 'Conte sobre você aqui'}</div>
     <div class="mi-lines">
