@@ -212,28 +212,28 @@ const CARGO_COLORS = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#e
 const CARGO_NAMES = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura', 'Galáxia Cósmica', 'Fogo Vivo', 'Gelo Cristal', 'Pôr do Sol', 'Oceano Profundo', 'Lava Vulcânica', 'Holográfico', 'Neon Pulsante'];
 // TODAS as autoridades: plaquinha e nome em gradiente próprio, cada uma diferente.
 const CARGO_GRAD = {
-  0: 'linear-gradient(90deg,#64748b,#cbd5e1,#94a3b8)', // Viajante: cinza-azulado→prata
-  1: 'linear-gradient(90deg,#15803d,#22c55e,#6ee7b7)', // Sentinela: verde→menta
-  2: 'linear-gradient(90deg,#0369a1,#06b6d4,#a5f3fc)', // Comandante: ciano→azul claro
-  3: 'linear-gradient(90deg,#7e22ce,#a855f7,#e9d5ff)', // Arconte: roxo→lilás
-  4: 'linear-gradient(90deg,#b45309,#f59e0b,#fde68a)', // Celestial: âmbar→dourado claro
-  5: 'linear-gradient(90deg,#be185d,#ec4899,#f9a8d4)', // Arquiteto: rosa→magenta
-  6: 'linear-gradient(90deg,#991b1b,#ef4444,#fbbf24,#fff7cc)', // Dono: vermelho→ouro real
-  7: 'linear-gradient(90deg,#cbd5e1,#ffffff,#e2e8f0,#ffffff)', // Branca: branco→prata cintilante
-  8: 'linear-gradient(90deg,#52525b,#18181b,#a1a1aa)', // Preta: preto→cinza fumê (legível)
-  9: 'linear-gradient(90deg,#172554,#2563eb,#93c5fd)', // Azul Escuro: azul→noite profunda
-  10: 'linear-gradient(90deg,#7c2d12,#ea580c,#fbbf24)', // Laranja Escura: queimado→âmbar escuro
+  0: 'linear-gradient(90deg,#94a3b8,#e2e8f0,#a5b4fc)', // Viajante: cinza-azulado→prata
+  1: 'linear-gradient(90deg,#22c55e,#4ade80,#a7f3d0)', // Sentinela: verde→menta
+  2: 'linear-gradient(90deg,#22d3ee,#67e8f9,#bae6fd)', // Comandante: ciano→azul claro
+  3: 'linear-gradient(90deg,#c084fc,#e879f9,#f5d0fe)', // Arconte: roxo→lilás
+  4: 'linear-gradient(90deg,#fbbf24,#fde047,#fef08a)', // Celestial: âmbar→dourado claro
+  5: 'linear-gradient(90deg,#f472b6,#fb7185,#fbcfe8)', // Arquiteto: rosa→magenta
+  6: 'linear-gradient(90deg,#f87171,#fbbf24,#fef08a)', // Dono: vermelho→ouro real
+  7: 'linear-gradient(90deg,#e2e8f0,#ffffff,#cbd5e1)', // Branca: branco→prata cintilante
+  8: 'linear-gradient(90deg,#d4d4d8,#ffffff,#a1a1aa)', // Preta: preto→cinza fumê (legível)
+  9: 'linear-gradient(90deg,#60a5fa,#93c5fd,#dbeafe)', // Azul Escuro: azul→noite profunda
+  10: 'linear-gradient(90deg,#fb923c,#fbbf24,#fde68a)', // Laranja Escura: queimado→âmbar escuro
   11: 'linear-gradient(90deg,#a855f7,#3b82f6,#ec4899)',
   12: 'linear-gradient(90deg,#ef4444,#f97316,#facc15)',
   13: 'linear-gradient(90deg,#38bdf8,#bae6fd,#ffffff)',
   14: 'linear-gradient(90deg,#ec4899,#fb923c,#a855f7)',
   15: 'linear-gradient(90deg,#0369a1,#0ea5e9,#34d399)',
-  16: 'linear-gradient(90deg,#7f1d1d,#ef4444,#fbbf24)',
+  16: 'linear-gradient(90deg,#f87171,#fb923c,#fde047)',
   17: 'linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#38bdf8,#a855f7,#ec4899)',
   18: 'linear-gradient(90deg,#22ffcc,#ff2fb3,#22d3ee)',
 };
 const cargoGradStyle = (cargo) => CARGO_GRAD[cargo]
-  ? `background:${CARGO_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;border-color:${CARGO_COLORS[cargo]};filter:drop-shadow(0 0 5px ${CARGO_COLORS[cargo]}88)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
+  ? `background:${CARGO_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;border-color:${CARGO_COLORS[cargo]};filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 4px ${CARGO_COLORS[cargo]}aa)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
   : `color:${CARGO_COLORS[cargo || 0] || '#94a3b8'}`;
 
 function resolveSuitColor(m, theme) {
@@ -3966,16 +3966,16 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const supOnly = !!m.sup && !(m.cargo || 0);
     const rankColor = supOnly ? '#facc15' : (CARGO_COLORS[m.cargo || 0] || '#94a3b8');
     const rankName = supOnly ? '⭐ Supervisor' : (CARGO_NAMES[m.cargo || 0] || 'Viajante');
-    const rankStyle = supOnly ? `color:${rankColor}` : cargoGradStyle(m.cargo || 0);
+    const rankStyle = supOnly ? `color:${rankColor};text-shadow:0 1px 2px #000,0 0 4px #000` : cargoGradStyle(m.cargo || 0);
     const nmColor = /^#[0-9a-fA-F]{3,8}$/.test(m.nameColor || '') ? m.nameColor : rankColor;
-    const nmStyle = (!m.nameColor && !supOnly && CARGO_GRAD[m.cargo || 0]) ? cargoGradStyle(m.cargo || 0) : `color:${nmColor}`;
+    const nmStyle = (!m.nameColor && !supOnly && CARGO_GRAD[m.cargo || 0]) ? cargoGradStyle(m.cargo || 0) : `color:${nmColor};text-shadow:0 1px 2px #000,0 0 4px #000`;
     const nmSafe = String(m.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const isTyp = typingSet.has(m.name);
 
     ent.lbl.innerHTML =
       (isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
-      `<span class="av3d-rank" style="${rankStyle}">${rankName}</span>` +
-      `<span class="av3d-nm" style="${nmStyle}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${nmSafe}</span>`;
+      `<span class="av3d-rank" style="border-color:${rankColor}"><b class="av3d-txt" style="${rankStyle}">${rankName}</b></span>` +
+      `<span class="av3d-nm" style="border-color:${rankColor}99"><b class="av3d-txt" style="${nmStyle}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${nmSafe}</b></span>`;
   }
 
   function safeMesh(m) {

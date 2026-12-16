@@ -29,28 +29,28 @@ const $ = (s) => document.querySelector(s);
 const COR = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c', '#a855f7', '#f97316', '#7dd3fc', '#fb923c', '#0ea5e9', '#ef4444', '#e879f9', '#22ffcc'];
 // TODAS as autoridades: nome em gradiente/efeito próprio, cada uma diferente.
 const AUTH_GRAD = {
-  0: 'linear-gradient(90deg,#64748b,#cbd5e1,#94a3b8)', // Viajante: cinza-azulado→prata
-  1: 'linear-gradient(90deg,#15803d,#22c55e,#6ee7b7)', // Sentinela: verde→menta
-  2: 'linear-gradient(90deg,#0369a1,#06b6d4,#a5f3fc)', // Comandante: ciano→azul claro
-  3: 'linear-gradient(90deg,#7e22ce,#a855f7,#e9d5ff)', // Arconte: roxo→lilás
-  4: 'linear-gradient(90deg,#b45309,#f59e0b,#fde68a)', // Celestial: âmbar→dourado claro
-  5: 'linear-gradient(90deg,#be185d,#ec4899,#f9a8d4)', // Arquiteto: rosa→magenta
-  6: 'linear-gradient(90deg,#991b1b,#ef4444,#fbbf24,#fff7cc)', // Dono: vermelho→ouro real
-  7: 'linear-gradient(90deg,#cbd5e1,#ffffff,#e2e8f0,#ffffff)', // Branca: branco→prata cintilante
-  8: 'linear-gradient(90deg,#52525b,#18181b,#a1a1aa)', // Preta: preto→cinza fumê (legível)
-  9: 'linear-gradient(90deg,#172554,#2563eb,#93c5fd)', // Azul Escuro: azul→noite profunda
-  10: 'linear-gradient(90deg,#7c2d12,#ea580c,#fbbf24)', // Laranja Escura: queimado→âmbar escuro
+  0: 'linear-gradient(90deg,#94a3b8,#e2e8f0,#a5b4fc)', // Viajante: cinza-azulado→prata
+  1: 'linear-gradient(90deg,#22c55e,#4ade80,#a7f3d0)', // Sentinela: verde→menta
+  2: 'linear-gradient(90deg,#22d3ee,#67e8f9,#bae6fd)', // Comandante: ciano→azul claro
+  3: 'linear-gradient(90deg,#c084fc,#e879f9,#f5d0fe)', // Arconte: roxo→lilás
+  4: 'linear-gradient(90deg,#fbbf24,#fde047,#fef08a)', // Celestial: âmbar→dourado claro
+  5: 'linear-gradient(90deg,#f472b6,#fb7185,#fbcfe8)', // Arquiteto: rosa→magenta
+  6: 'linear-gradient(90deg,#f87171,#fbbf24,#fef08a)', // Dono: vermelho→ouro real
+  7: 'linear-gradient(90deg,#e2e8f0,#ffffff,#cbd5e1)', // Branca: branco→prata cintilante
+  8: 'linear-gradient(90deg,#d4d4d8,#ffffff,#a1a1aa)', // Preta: preto→cinza fumê (legível)
+  9: 'linear-gradient(90deg,#60a5fa,#93c5fd,#dbeafe)', // Azul Escuro: azul→noite profunda
+  10: 'linear-gradient(90deg,#fb923c,#fbbf24,#fde68a)', // Laranja Escura: queimado→âmbar escuro
   11: 'linear-gradient(90deg,#a855f7,#3b82f6,#ec4899)', // Galáxia Cósmica
   12: 'linear-gradient(90deg,#ef4444,#f97316,#facc15)', // Fogo Vivo
   13: 'linear-gradient(90deg,#38bdf8,#bae6fd,#ffffff)', // Gelo Cristal
   14: 'linear-gradient(90deg,#ec4899,#fb923c,#a855f7)', // Pôr do Sol
   15: 'linear-gradient(90deg,#0369a1,#0ea5e9,#34d399)', // Oceano Profundo
-  16: 'linear-gradient(90deg,#7f1d1d,#ef4444,#fbbf24)', // Lava Vulcânica
+  16: 'linear-gradient(90deg,#f87171,#fb923c,#fde047)', // Lava Vulcânica
   17: 'linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#38bdf8,#a855f7,#ec4899)', // Holográfico
   18: 'linear-gradient(90deg,#22ffcc,#ff2fb3,#22d3ee)', // Neon Pulsante
 };
 const authGradStyle = (cargo) => AUTH_GRAD[cargo]
-  ? `background:${AUTH_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;filter:drop-shadow(0 0 6px ${COR[cargo]}66)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
+  ? `background:${AUTH_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 5px ${COR[cargo]}aa)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
   : `color:${COR[cargo || 0] || COR[0]};font-weight:700`;
 const authBg = (cargo) => AUTH_GRAD[cargo] || COR[cargo || 0] || COR[0];
 // Selo-moldura da autoridade (oval ornamentado, coroa, faixa e gema, personagem
@@ -80,6 +80,10 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '45', date: '16/12/2026', tag: 'Correção', title: 'Nome bem visível no planeta', items: [
+    ['👀', 'Arrumado o nome apagado: a plaquinha acima do personagem voltou com fundo escuro forte, letras maiores e contorno, pra ler a autoridade e o nick em qualquer planeta, claro ou escuro.'],
+    ['✨', 'As cores das autoridades ficaram mais vivas e com sombra, no planeta, no chat, no perfil, no ranking e na faixa do selo da Informação.'],
+  ] },
   { ver: '44', date: '16/12/2026', tag: 'Novidades', title: 'Autoridade envolta do personagem + selo na Informação', items: [
     ['🔥', 'Agora a autoridade envolve o personagem inteiro no planeta, igual energia de transformação: chama/efeito atrás, dos lados e na frente, com faíscas subindo em volta do corpo — cada autoridade com seu tema!'],
     ['🏅', 'Na Informação ganhou o selo-moldura da sua autoridade: oval ornamentado, coroa em cima, faixa com o nome, gema brilhando e seu personagem no meio.'],
