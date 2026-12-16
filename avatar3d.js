@@ -206,8 +206,24 @@ const CHAR_THEMES = {
   borboleta_f: { g: 'f', skin: 0xf9d7c4, hair: 0xc084fc, baseSuit: 0x5eead4, eyes: 0x14b8a6, accent: 0xf472b6 },
 };
 
-const CARGO_COLORS = ['#38bdf8', '#34d399', '#60a5fa', '#c084fc', '#fb923c', '#f472b6', '#facc15', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c'];
-const CARGO_NAMES = ['Explorador', 'Guardião', 'Patrulheiro', 'Mestre', 'Celeste', 'Visionário', 'Fundador', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura'];
+// Plaquinha do planeta UNIFICADA com a autoridade de verdade (mesmo nome e
+// mesma cor do chat/perfil/ranking — antes 0..6 usavam nome/cor diferentes).
+const CARGO_COLORS = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c', '#a855f7', '#f97316', '#7dd3fc', '#fb923c', '#0ea5e9', '#ef4444', '#e879f9', '#22ffcc'];
+const CARGO_NAMES = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura', 'Galáxia Cósmica', 'Fogo Vivo', 'Gelo Cristal', 'Pôr do Sol', 'Oceano Profundo', 'Lava Vulcânica', 'Holográfico', 'Neon Pulsante'];
+// Autoridades especiais 11..18: plaquinha e nome em gradiente.
+const CARGO_GRAD = {
+  11: 'linear-gradient(90deg,#a855f7,#3b82f6,#ec4899)',
+  12: 'linear-gradient(90deg,#ef4444,#f97316,#facc15)',
+  13: 'linear-gradient(90deg,#38bdf8,#bae6fd,#ffffff)',
+  14: 'linear-gradient(90deg,#ec4899,#fb923c,#a855f7)',
+  15: 'linear-gradient(90deg,#0369a1,#0ea5e9,#34d399)',
+  16: 'linear-gradient(90deg,#7f1d1d,#ef4444,#fbbf24)',
+  17: 'linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#38bdf8,#a855f7,#ec4899)',
+  18: 'linear-gradient(90deg,#22ffcc,#ff2fb3,#22d3ee)',
+};
+const cargoGradStyle = (cargo) => CARGO_GRAD[cargo]
+  ? `background:${CARGO_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;border-color:${CARGO_COLORS[cargo]};filter:drop-shadow(0 0 5px ${CARGO_COLORS[cargo]}88)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
+  : `color:${CARGO_COLORS[cargo || 0] || '#94a3b8'}`;
 
 function resolveSuitColor(m, theme) {
   if (m.outfit) {
@@ -1049,6 +1065,15 @@ const FLAME_THEMES = [
   { core: '#111111', mid: '#27272a', out: '#000000', smoke: '#000000', size: 2.7, tongues: 22, ember: 0x9ca3af }, // 8 Preta (fumaça negra + brasas cinzentas)
   { core: '#dbeafe', mid: '#1e40af', out: '#172554', smoke: '#0f172a', size: 2.85, tongues: 24, ember: 0x60a5fa }, // 9 Azul Escuro
   { core: '#ffedd5', mid: '#c2410c', out: '#7c2d12', smoke: '#431407', size: 3.0, tongues: 26, ember: 0xf97316 }, // 10 Laranja Escura
+  // Especiais 11..18: aura própria do elemento (fx), nada de bolinha.
+  { core: '#c084fc', mid: '#a855f7', out: '#1e1b4b', smoke: '#170b33', size: 3.05, tongues: 10, ember: 0xe879f9, fx: 'galaxia', fxB: '#38bdf8', fxC: '#ec4899' }, // 11 Galáxia Cósmica
+  { core: '#fff7cc', mid: '#f97316', out: '#991b1b', smoke: '#2a0a04', size: 3.05, tongues: 26, ember: 0xfacc15, fx: 'fogo' }, // 12 Fogo Vivo
+  { core: '#bae6fd', mid: '#38bdf8', out: '#075985', smoke: '#0c2a44', size: 3.05, tongues: 10, ember: 0xe0f2fe, fx: 'gelo', fxB: '#38bdf8', fxC: '#ffffff' }, // 13 Gelo Cristal
+  { core: '#fde68a', mid: '#fb923c', out: '#86198f', smoke: '#330a2e', size: 3.1, tongues: 10, ember: 0xfda4af, fx: 'sol', fxB: '#ec4899', fxC: '#a855f7' }, // 14 Pôr do Sol
+  { core: '#a5f3fc', mid: '#0ea5e9', out: '#164e63', smoke: '#062a38', size: 3.1, tongues: 10, ember: 0x67e8f9, fx: 'oceano', fxB: '#34d399', fxC: '#0369a1' }, // 15 Oceano Profundo
+  { core: '#fde68a', mid: '#dc2626', out: '#450a0a', smoke: '#000000', size: 3.15, tongues: 24, ember: 0xf97316, fx: 'lava', fxB: '#fbbf24', fxC: '#7f1d1d' }, // 16 Lava Vulcânica
+  { core: '#f0abfc', mid: '#e879f9', out: '#312e81', smoke: '#1e1b4b', size: 3.15, tongues: 10, ember: 0xfacc15, fx: 'holo', fxB: '#38bdf8', fxC: '#22c55e' }, // 17 Holográfico
+  { core: '#5eead4', mid: '#14b8a6', out: '#831843', smoke: '#2a0a24', size: 3.2, tongues: 10, ember: 0xff2fb3, fx: 'neon', fxB: '#ff2fb3', fxC: '#22d3ee' }, // 18 Neon Pulsante
 ];
 const _flameCache = new Map();
 let _emberTex = null;
@@ -1078,14 +1103,128 @@ function flameCanvas(th, frame) {
       c.moveTo(bx + px * w, by + py * w);
       c.quadraticCurveTo(bx + px * w * 1.6 + dx * L * 0.55 + px * bend * 0.3, by + py * w * 1.6 + dy * L * 0.55 + py * bend * 0.3, tx, ty);
       c.quadraticCurveTo(bx - px * w * 1.6 + dx * L * 0.55 + px * bend * 0.9, by - py * w * 1.6 + dy * L * 0.55 + py * bend * 0.9, bx - px * w, by - py * w);
-      c.closePath(); c.globalAlpha = 0.5; c.fillStyle = g; c.fill();
-      if (layer === 2) { c.globalAlpha = 0.28; c.fillStyle = hot; c.fill(); }
+      c.closePath(); c.globalAlpha = th.fx && th.fx !== 'fogo' ? 0.2 : 0.5; c.fillStyle = g; c.fill();
+      if (layer === 2) { c.globalAlpha = th.fx && th.fx !== 'fogo' ? 0.1 : 0.28; c.fillStyle = hot; c.fill(); }
     }
   }
   c.globalAlpha = 1;
   const glow = c.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
   glow.addColorStop(0, th.mid + '99'); glow.addColorStop(1, th.mid + '00');
   c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, R * 0.6, 0, Math.PI * 2); c.fill();
+  // Autoridades especiais: o EFEITO do elemento desenhado por cima das
+  // chamas (estrelas girando, cristais, raios, ondas, lava, anéis, neon).
+  // Canvas cacheado em 4 quadros — custo zero por frame no Moto G9.
+  if (th.fx && th.fx !== 'fogo') {
+    const B = th.fxB || th.mid, C = th.fxC || th.core, ph = frame / 4;
+    c.lineCap = 'round';
+    if (th.fx === 'galaxia') {
+      for (let arm = 0; arm < 3; arm++) {
+        c.strokeStyle = [th.mid, B, C][arm]; c.globalAlpha = 0.85; c.lineWidth = 7 - arm;
+        c.shadowColor = c.strokeStyle; c.shadowBlur = 9; c.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const t = i / 24, ang = arm * 2.1 + ph * Math.PI * 2 + t * 3.6, r = 8 + t * R * 0.82;
+          const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.9;
+          if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+      c.shadowBlur = 0;
+      for (let i = 0; i < 26; i++) { // estrelas de 4 pontas
+        const ang = rnd() * Math.PI * 2, r = R * (0.25 + rnd() * 0.7);
+        const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.92, s2 = 3 + rnd() * 6;
+        c.globalAlpha = 0.55 + rnd() * 0.45; c.fillStyle = i % 3 ? '#ffffff' : C;
+        c.beginPath(); c.moveTo(x, y - s2); c.quadraticCurveTo(x, y, x + s2, y); c.quadraticCurveTo(x, y, x, y + s2); c.quadraticCurveTo(x, y, x - s2, y); c.quadraticCurveTo(x, y, x, y - s2); c.fill();
+      }
+    } else if (th.fx === 'gelo') {
+      for (let i = 0; i < 9; i++) { // cristais de gelo apontando pra fora
+        const ang = -Math.PI / 2 + (i / 8 - 0.5) * 2.5 + (rnd() - 0.5) * 0.15;
+        const r0 = R * 0.34, len = R * (0.42 + rnd() * 0.3), w = 7 + rnd() * 7;
+        const bx = cx + Math.cos(ang) * r0, by = cy + Math.sin(ang) * r0;
+        const tx = cx + Math.cos(ang) * (r0 + len), ty = cy + Math.sin(ang) * (r0 + len);
+        const px = -Math.sin(ang), py = Math.cos(ang);
+        c.globalAlpha = 0.8; c.fillStyle = i % 2 ? B : '#e0f2fe';
+        c.beginPath(); c.moveTo(bx + px * w, by + py * w); c.lineTo(tx, ty); c.lineTo(bx - px * w, by - py * w); c.closePath(); c.fill();
+        c.globalAlpha = 0.9; c.strokeStyle = '#ffffff'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(bx, by); c.lineTo(tx, ty); c.stroke();
+      }
+      for (let i = 0; i < 18; i++) { // flocos caindo (quadro desloca)
+        const x = cx + (rnd() - 0.5) * R * 1.7, y = cy - R * 0.85 + ((rnd() + ph) % 1) * R * 1.6, s2 = 3 + rnd() * 5;
+        c.globalAlpha = 0.75; c.strokeStyle = '#ffffff'; c.lineWidth = 1.8;
+        for (let k = 0; k < 3; k++) { const a2 = k * Math.PI / 3; c.beginPath(); c.moveTo(x - Math.cos(a2) * s2, y - Math.sin(a2) * s2); c.lineTo(x + Math.cos(a2) * s2, y + Math.sin(a2) * s2); c.stroke(); }
+      }
+    } else if (th.fx === 'sol') {
+      for (let i = 0; i < 12; i++) { // raios quentes do pôr do sol
+        const ang = (i / 12) * Math.PI * 2 + ph * 0.5, r0 = R * 0.42, len = R * (i % 2 ? 0.34 : 0.52);
+        const bx = cx + Math.cos(ang) * r0, by = cy + Math.sin(ang) * r0;
+        const tx = cx + Math.cos(ang) * (r0 + len), ty = cy + Math.sin(ang) * (r0 + len);
+        const px = -Math.sin(ang) * 8, py = Math.cos(ang) * 8;
+        c.globalAlpha = 0.75; c.fillStyle = [th.mid, B, C][i % 3];
+        c.beginPath(); c.moveTo(bx + px, by + py); c.lineTo(tx, ty); c.lineTo(bx - px, by - py); c.closePath(); c.fill();
+      }
+      const sg = c.createRadialGradient(cx, cy, 0, cx, cy, R * 0.5);
+      sg.addColorStop(0, '#fff7ccdd'); sg.addColorStop(0.55, th.mid + '88'); sg.addColorStop(1, B + '00');
+      c.globalAlpha = 1; c.fillStyle = sg; c.beginPath(); c.arc(cx, cy, R * 0.5, 0, Math.PI * 2); c.fill();
+    } else if (th.fx === 'oceano') {
+      for (let wv = 0; wv < 4; wv++) { // ondas empilhadas balançando
+        const y0 = cy + R * 0.55 - wv * R * 0.3, amp = 9 + wv * 2;
+        c.globalAlpha = 0.8 - wv * 0.12; c.strokeStyle = [C, th.mid, B, '#a5f3fc'][wv]; c.lineWidth = 7 - wv;
+        c.shadowColor = th.mid; c.shadowBlur = 7; c.beginPath();
+        for (let x = cx - R * 0.92; x <= cx + R * 0.92; x += 6) {
+          const y = y0 + Math.sin((x - cx) / 26 + ph * Math.PI * 2 + wv * 1.4) * amp;
+          if (x === cx - R * 0.92) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+      c.shadowBlur = 0;
+      for (let i = 0; i < 16; i++) { // bolhas subindo (anel com brilho, não bolinha cheia)
+        const x = cx + (rnd() - 0.5) * R * 1.5, y = cy + R * 0.7 - ((rnd() + ph) % 1) * R * 1.55, r = 3 + rnd() * 7;
+        c.globalAlpha = 0.85; c.strokeStyle = '#cffafe'; c.lineWidth = 2;
+        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#ffffff'; c.beginPath(); c.arc(x - r * 0.35, y - r * 0.35, Math.max(1.2, r * 0.22), 0, Math.PI * 2); c.fill();
+      }
+    } else if (th.fx === 'lava') {
+      for (let i = 0; i < 8; i++) { // lava escorrendo das laterais
+        const x = cx + (i / 7 - 0.5) * R * 1.35 + (rnd() - 0.5) * 10;
+        const y0 = cy - R * (0.35 + rnd() * 0.4), len = R * (0.5 + rnd() * 0.55) * (0.75 + ph * 0.4);
+        const grd = c.createLinearGradient(x, y0, x, y0 + len);
+        grd.addColorStop(0, B); grd.addColorStop(0.5, th.mid); grd.addColorStop(1, C);
+        c.globalAlpha = 0.92; c.strokeStyle = grd; c.lineWidth = 6 + rnd() * 6;
+        c.shadowColor = th.mid; c.shadowBlur = 10; c.beginPath();
+        c.moveTo(x, y0); c.quadraticCurveTo(x + (rnd() - 0.5) * 22, y0 + len * 0.55, x + (rnd() - 0.5) * 14, y0 + len); c.stroke();
+        c.fillStyle = B; c.beginPath(); c.arc(x, y0 + len, 4.5, 0, Math.PI * 2); c.fill();
+      }
+      c.shadowBlur = 0;
+      for (let i = 0; i < 20; i++) { // faíscas
+        const x = cx + (rnd() - 0.5) * R * 1.7, y = cy + (rnd() - 0.65) * R * 1.6;
+        c.globalAlpha = 0.6 + rnd() * 0.4; c.fillStyle = i % 2 ? B : '#f97316';
+        c.beginPath(); c.arc(x, y, 1.6 + rnd() * 2.4, 0, Math.PI * 2); c.fill();
+      }
+    } else if (th.fx === 'holo') {
+      const rainbow = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7', '#ec4899'];
+      for (let ring = 0; ring < 3; ring++) { // anéis arco-íris metálicos girando
+        const r = R * (0.52 + ring * 0.2), seg = 14;
+        for (let i = 0; i < seg; i++) {
+          const a0 = (i / seg) * Math.PI * 2 + ph * Math.PI * 2 * (ring % 2 ? -1 : 1);
+          c.globalAlpha = 0.9; c.strokeStyle = rainbow[(i + ring * 2) % rainbow.length]; c.lineWidth = 8 - ring * 2;
+          c.shadowColor = c.strokeStyle; c.shadowBlur = 8;
+          c.beginPath(); c.arc(cx, cy, r, a0, a0 + (Math.PI * 2 / seg) * 0.82); c.stroke();
+        }
+      }
+      c.shadowBlur = 0;
+    } else if (th.fx === 'neon') {
+      for (let ring = 0; ring < 3; ring++) { // anel de luz pulsante (quadro = pulso)
+        const pulse = 0.86 + Math.sin(ph * Math.PI * 2 + ring * 1.1) * 0.14;
+        const r = R * (0.45 + ring * 0.24) * pulse;
+        c.globalAlpha = 0.95 - ring * 0.18; c.strokeStyle = [th.mid, B, C][ring]; c.lineWidth = 7 - ring * 1.6;
+        c.shadowColor = c.strokeStyle; c.shadowBlur = 16;
+        c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+        c.globalAlpha *= 0.55; c.lineWidth = 2.4; c.strokeStyle = '#ffffff';
+        c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+      }
+      c.shadowBlur = 0;
+    }
+    c.globalAlpha = 1;
+  }
   return cv;
 }
 function smokeCanvas(th, variant) {
@@ -1117,7 +1256,7 @@ function emberTexture() {
 
 function buildAuthorityBackGroup(m) {
   if (m.showAuth === false) return null;
-  const cargo = Math.min(10, Math.max(0, Number(m.cargo) || 0));
+  const cargo = Math.min(18, Math.max(0, Number(m.cargo) || 0));
   if (cargo === 0) return null;
   const th = FLAME_THEMES[cargo];
   const assets = flameAssets(cargo);
@@ -1126,15 +1265,16 @@ function buildAuthorityBackGroup(m) {
   const size = th.size;
   const geo = new THREE.PlaneGeometry(size, size);
   const mk = (map, additive, opacity) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
-  const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], false, 0.7)); smoke.position.set(0, 0.2, -0.04); smoke.scale.setScalar(1.08);
-  const fireBack = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.9)); fireBack.position.set(0, 0.2, -0.02); fireBack.scale.setScalar(1.0);
-  const fireFront = new THREE.Mesh(geo, mk(assets.fire[0], true, 0.95)); fireFront.position.set(0, 0.2, 0); fireFront.scale.setScalar(0.82);
+  const fxK = th.fx && th.fx !== 'fogo' ? 0.7 : 1; // especial: elemento aparece, chama vira fundo
+  const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], false, 0.7 * fxK)); smoke.position.set(0, 0.2, -0.04); smoke.scale.setScalar(1.08);
+  const fireBack = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.9 * fxK)); fireBack.position.set(0, 0.2, -0.02); fireBack.scale.setScalar(1.0);
+  const fireFront = new THREE.Mesh(geo, mk(assets.fire[0], true, 0.95 * fxK)); fireFront.position.set(0, 0.2, 0); fireFront.scale.setScalar(0.82);
   group.add(smoke, fireBack, fireFront);
 
   // brasas subindo
   const motes = [];
   const emberMat = new THREE.SpriteMaterial({ map: emberTexture(), color: th.ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const n = 5 + cargo * 2;
+  const n = Math.min(26, 5 + cargo * 2); // teto leve pro Moto G9 mesmo nas especiais
   for (let i = 0; i < n; i++) {
     const sp = new THREE.Sprite(emberMat.clone()); sp.position.z = -0.06; group.add(sp);
     motes.push({ sp, off: i / n, x: (((i * 37) % 100) / 100 - 0.5) * size * 0.55, sp_: 0.16 + (i % 4) * 0.05, s: 0.05 + (i % 3) * 0.025 });
@@ -1148,7 +1288,7 @@ function buildAuthorityBackGroup(m) {
     fireFront.rotation.z = Math.sin(t * 1.7 + ph) * 0.05; fireBack.rotation.z = Math.sin(t * 1.3 + ph + 2) * -0.06;
     smoke.rotation.z = Math.sin(t * 0.5 + ph) * 0.08;
     const fl = 0.82 + 0.18 * Math.sin(t * 13 + ph * 2) * Math.sin(t * 7.3 + ph);
-    fireFront.material.opacity = 0.95 * fl; fireBack.material.opacity = 0.9 * (1.8 - fl) * 0.55;
+    fireFront.material.opacity = 0.95 * fxK * fl; fireBack.material.opacity = 0.9 * fxK * (1.8 - fl) * 0.55;
     for (const e of motes) {
       const k = (t * e.sp_ + e.off) % 1;
       e.sp.position.set(e.x + Math.sin(t * 2 + e.off * 9) * 0.1, -0.2 + k * size * 0.95, -0.06);
@@ -3725,15 +3865,17 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     ent.lbl.className = 'av3d-lbl' + (canAct ? ' can' : '') + ((m.cargo || 0) === 6 ? ' owner' : '');
     const supOnly = !!m.sup && !(m.cargo || 0);
     const rankColor = supOnly ? '#facc15' : (CARGO_COLORS[m.cargo || 0] || '#94a3b8');
-    const rankName = supOnly ? '⭐ Supervisor' : (CARGO_NAMES[m.cargo || 0] || 'Explorador');
+    const rankName = supOnly ? '⭐ Supervisor' : (CARGO_NAMES[m.cargo || 0] || 'Viajante');
+    const rankStyle = supOnly ? `color:${rankColor}` : cargoGradStyle(m.cargo || 0);
     const nmColor = /^#[0-9a-fA-F]{3,8}$/.test(m.nameColor || '') ? m.nameColor : rankColor;
+    const nmStyle = (!m.nameColor && !supOnly && CARGO_GRAD[m.cargo || 0]) ? cargoGradStyle(m.cargo || 0) : `color:${nmColor}`;
     const nmSafe = String(m.name || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     const isTyp = typingSet.has(m.name);
 
     ent.lbl.innerHTML =
       (isTyp ? `<div class="av3d-typ"><i></i><i></i><i></i></div>` : '') +
-      `<span class="av3d-rank" style="color:${rankColor}">${rankName}</span>` +
-      `<span class="av3d-nm" style="color:${nmColor}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${nmSafe}</span>`;
+      `<span class="av3d-rank" style="${rankStyle}">${rankName}</span>` +
+      `<span class="av3d-nm" style="${nmStyle}">${m.vip ? '👑' : ''}${m.jail ? '🔒' : ''}${nmSafe}</span>`;
   }
 
   function safeMesh(m) {

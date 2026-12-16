@@ -26,8 +26,23 @@ const load3DAll = () => Promise.all([
 ]).then(([, a, z, b, c, f, cv, sc, rt]) => { soccerMod = sc; ratoMod = rt; avatarMod = a; zombieMod = z; bowlingMod = b; cannonMod = c; fishingMod = f; caveMod = cv; });
 
 const $ = (s) => document.querySelector(s);
-const COR = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c'];
-const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura'];
+const COR = ['#94a3b8', '#22c55e', '#06b6d4', '#a855f7', '#f59e0b', '#ec4899', '#ef4444', '#ffffff', '#d4d4d8', '#3b82f6', '#ea580c', '#a855f7', '#f97316', '#7dd3fc', '#fb923c', '#0ea5e9', '#ef4444', '#e879f9', '#22ffcc'];
+// Autoridades especiais 11..18: nome em gradiente/efeito (não cor sólida).
+const AUTH_GRAD = {
+  11: 'linear-gradient(90deg,#a855f7,#3b82f6,#ec4899)', // Galáxia Cósmica
+  12: 'linear-gradient(90deg,#ef4444,#f97316,#facc15)', // Fogo Vivo
+  13: 'linear-gradient(90deg,#38bdf8,#bae6fd,#ffffff)', // Gelo Cristal
+  14: 'linear-gradient(90deg,#ec4899,#fb923c,#a855f7)', // Pôr do Sol
+  15: 'linear-gradient(90deg,#0369a1,#0ea5e9,#34d399)', // Oceano Profundo
+  16: 'linear-gradient(90deg,#7f1d1d,#ef4444,#fbbf24)', // Lava Vulcânica
+  17: 'linear-gradient(90deg,#ef4444,#f97316,#facc15,#22c55e,#38bdf8,#a855f7,#ec4899)', // Holográfico
+  18: 'linear-gradient(90deg,#22ffcc,#ff2fb3,#22d3ee)', // Neon Pulsante
+};
+const authGradStyle = (cargo) => AUTH_GRAD[cargo]
+  ? `background:${AUTH_GRAD[cargo]};-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800;filter:drop-shadow(0 0 6px ${COR[cargo]}66)${cargo === 18 ? ';animation:authPulse 1.6s ease-in-out infinite' : ''}`
+  : `color:${COR[cargo || 0] || COR[0]};font-weight:700`;
+const authBg = (cargo) => AUTH_GRAD[cargo] || COR[cargo || 0] || COR[0];
+const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura', 'Galáxia Cósmica', 'Fogo Vivo', 'Gelo Cristal', 'Pôr do Sol', 'Oceano Profundo', 'Lava Vulcânica', 'Holográfico', 'Neon Pulsante'];
 const BOLAS = { verde: ['🟢', 0], vermelha: ['🔴', 0], eletrica: ['⚡', 30], branca: ['⚪', 50], amarela: ['🟡', 120], fogo: ['🔥', 200], cosmica: ['🌌', 0] };
 // Bola preta removida; prata → branca, gold → amarela, fire → fogo; 🌌 Cósmica é exclusiva do 4º lugar (não vendida).
 const ARMAS = { pistola: ['🔫', 1, 0], espingarda: ['🧨', 2, 40], metralhadora: ['⚡', 3, 100] };
@@ -39,6 +54,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '42', date: '16/12/2026', tag: 'Novidades', title: '8 autoridades especiais com efeito e aura própria', items: [
+    ['🌌', 'Novas autoridades acima da Laranja Escura, com nome em gradiente: Galáxia Cósmica (1.800⭐), Fogo Vivo (2.400⭐), Gelo Cristal (3.200⭐), Pôr do Sol (4.200⭐) e Oceano Profundo (5.500⭐).'],
+    ['🌋', 'E mais: Lava Vulcânica (7.200⭐), Holográfico arco-íris (9.500⭐) e Neon Pulsante (12.500⭐), a autoridade máxima nova.'],
+    ['✨', 'Cada autoridade especial tem aura própria do elemento atrás do personagem no planeta: estrelas girando, chamas vivas, cristais de gelo, raios do pôr do sol, ondas do oceano, lava, anéis arco-íris e anel neon pulsante. Quem já tem estrela suficiente sobe sozinho, ninguém perde nada!'],
+  ] },
   { ver: '41', date: '16/12/2026', tag: 'Novidades', title: 'Salão VIP: Palácio nas Nuvens', items: [
     ['👑', 'O Salão VIP virou o Palácio nas Nuvens: salão de mármore branco e ouro, colunas e arcos altos, lustres de cristal brilhando e cortinas brancas.'],
     ['🌌', 'No fundo tem uma varanda aberta pro espaço, com nuvens embaixo e um planeta azul no céu estrelado. O tapete vermelho leva até o trono dourado.'],
@@ -562,6 +582,7 @@ let lastTypingSent = 0, typingStopTimer = null, typingActive = false;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeColor = (c, fb = '#e2e8f0') => (/^#[0-9a-fA-F]{6}$/.test(c || '') ? c : fb);
 const nameStyleAttr = (color, cargo = 0) => {
+  if (!color && AUTH_GRAD[cargo]) return authGradStyle(cargo); // especial: gradiente (cor personalizada continua mandando)
   const c = safeColor(color, COR[cargo || 0]);
   return color ? `color:${c};text-shadow:0 0 8px ${c}55` : `color:${c}`;
 };
@@ -2740,6 +2761,14 @@ const AUTH_DESC = [
   'Fumaça negra densa + brasas cinzentas atrás do personagem',
   'Chamas azul-escuras profundas + brasas azuis atrás do personagem',
   'Chamas laranja-escuras intensas + brasas incandescentes atrás do personagem',
+  '🌌 Galáxia Cósmica: névoa roxa/azul/rosa com estrelas girando atrás do personagem (1.800⭐)',
+  '🔥 Fogo Vivo: chamas vivas vermelho→laranja→amarelo subindo atrás do personagem (2.400⭐)',
+  '❄️ Gelo Cristal: cristais de gelo e flocos brilhando atrás do personagem (3.200⭐)',
+  '🌅 Pôr do Sol: brilho quente rosa/laranja/roxo com raios atrás do personagem (4.200⭐)',
+  '🌊 Oceano Profundo: ondas e bolhas azul→verde atrás do personagem (5.500⭐)',
+  '🌋 Lava Vulcânica: fumaça negra, lava escorrendo e faíscas atrás do personagem (7.200⭐)',
+  '💿 Holográfico: anéis arco-íris metálicos girando atrás do personagem (9.500⭐)',
+  '💡 Neon Pulsante: anel de luz neon que pulsa atrás do personagem (12.500⭐)',
 ];
 // Menu separado a pedido do Gilberto: Roupas só com Personagens/Roupas/Trajes
 // e Itens só com Acessórios/Auras/Autoridade/Pets/Ferramentas.
@@ -2810,19 +2839,19 @@ function menuBagHtml(u, section = bagSection()) {
       return `<div class="citem ${on ? 'on' : ''}"><div class="row"><span class="swatch" style="background:${esc(i.color || '#22d3ee')}"></span><b>${i.emoji || '🌀'} ${esc(i.name)}</b></div><button class="${on ? '' : 'sec'} w" data-a="equip" data-id="${esc(i.id)}">${on ? 'Desativar aura' : 'Ativar aura'}</button></div>`;
     }).join('')}</div>` : '<div class="muted">Nenhuma skin de aura ainda. Compre na aba ✨ Auras da Loja ou ganhe em baús!</div>';
   } else if (S.bagTab === 'autoridade') {
-    const c = Math.min(10, Math.max(0, Number(u.cargo) || 0));
+    const c = Math.min(18, Math.max(0, Number(u.cargo) || 0));
     const shown = u.showAuth !== false;
     const need = Number(u.progressNeed) || 0;
-    const next = u.nextCargo == null ? null : Math.min(10, Math.max(0, Number(u.nextCargo) || 0));
+    const next = u.nextCargo == null ? null : Math.min(18, Math.max(0, Number(u.nextCargo) || 0));
     const pct = need ? Math.min(100, Math.floor(((Number(u.progress) || 0) / need) * 100)) : 0;
-    const nextCor = next == null ? COR[c] : COR[next];
+    const nextCor = next == null ? COR[c] : COR[next]; const nextBg = next == null ? authBg(c) : authBg(next);
     const progress = next != null && need
-      ? `<div class="mt"><b>${c === 6 ? `Autoridade conquistada: <span style="color:${COR[u.earnedCargo || 0]}">${esc(CARGOS[u.earnedCargo || 0])}</span> · ` : ''}Próxima autoridade: <span style="color:${nextCor}">${esc(CARGOS[next])}</span> — ${pct}%</b></div>
-         <div style="height:10px;background:rgba(148,163,184,.25);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pct}%;background:${nextCor};transition:width .4s"></div></div>
-         <div class="muted mt" style="font-size:12px">Chegue a 100% jogando (boliche, zumbi, pesca, canhão, futebol, caverna, fugas) e com estrelas (1 estrela = 10 pontos). Dá para subir por todas as autoridades jogando, até Laranja Escura. ⭐ ${u.stars || 0} estrela(s).</div>`
+      ? `<div class="mt"><b>${c === 6 ? `Autoridade conquistada: <span style="${authGradStyle(u.earnedCargo || 0)}">${esc(CARGOS[u.earnedCargo || 0])}</span> · ` : ''}Próxima autoridade: <span style="${authGradStyle(next)}">${esc(CARGOS[next])}</span> — ${pct}%</b></div>
+         <div style="height:10px;background:rgba(148,163,184,.25);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${pct}%;background:${nextBg};transition:width .4s"></div></div>
+         <div class="muted mt" style="font-size:12px">Chegue a 100% jogando (boliche, zumbi, pesca, canhão, futebol, caverna, fugas) e com estrelas (1 estrela = 10 pontos). Dá para subir por todas as autoridades jogando, até Neon Pulsante — as especiais têm nome em gradiente e aura do elemento! ⭐ ${u.stars || 0} estrela(s).</div>`
       : `<div class="muted mt">🏆 Autoridade máxima conquistada! 🔥 Sua aura de chamas animadas aparece atrás do personagem.</div>`;
     body = `<div class="bio-box">
-      <div class="row between"><b>🔥 Aura de autoridade: <span style="color:${COR[c]}">${esc(CARGOS[c])}</span></b><span class="st-pill ${shown ? 'on' : 'off'}">${shown ? 'VISÍVEL' : 'OCULTO'}</span></div>
+      <div class="row between"><b>🔥 Aura de autoridade: <span style="${authGradStyle(c)}">${esc(CARGOS[c])}</span></b><span class="st-pill ${shown ? 'on' : 'off'}">${shown ? 'VISÍVEL' : 'OCULTO'}</span></div>
       <div class="muted mt">${esc(AUTH_DESC[c] || AUTH_DESC[0])}</div>
       ${progress}
       <div class="row mt">
@@ -2832,7 +2861,7 @@ function menuBagHtml(u, section = bagSection()) {
     </div>
     <div class="muted mt" style="margin-bottom:6px">Pré-visualizar níveis de autoridade no modelo 3D acima (gire para ver atrás):</div>
     <div class="cgrid">${CARGOS.map((nm, idx) => `<div class="citem ${c === idx ? 'on' : ''}">
-      <div class="row"><span class="swatch" style="background:${COR[idx]}"></span><b>${esc(nm)}</b></div>
+      <div class="row"><span class="swatch" style="background:${authBg(idx)}"></span><b style="${authGradStyle(idx)}">${esc(nm)}</b></div>
       <span class="muted">${esc(AUTH_DESC[idx])}</span>
       <button class="sec w" data-a="previewauth" data-c="${idx}">🧍 Testar no 3D</button>
     </div>`).join('')}</div>`;
@@ -3242,7 +3271,7 @@ async function loadTop() {
   loadCalendario();
   const r = await api({ type: 'top' }); const m = $('#main'); if (S.tab !== 'events') return;
   if (!r.top) { m.innerHTML = `<h2>🔔 Eventos</h2><div class="card muted">${esc(r.error || 'Não foi possível carregar.')}</div>`; return; }
-  m.innerHTML = `<h2>🔔 Eventos</h2><div id="calbox">${calendarioHtml()}</div><h3>🏆 Ranking de autoridade</h3><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span class="muted">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
+  m.innerHTML = `<h2>🔔 Eventos</h2><div id="calbox">${calendarioHtml()}</div><h3>🏆 Ranking de autoridade</h3><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div>${r.top.map((x, i) => `<button type="button" class="top-row-btn" data-a="viewuser" data-n="${esc(x.name)}"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} <b style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</b>${verBadgeHtml(x.verified)} <span style="${authGradStyle(x.cargo)}">${CARGOS[x.cargo]}</span></span><span>⭐ ${x.stars}</span></button>`).join('')}`;
 }
 const eventsHtml = () => `<h2>🔔 Eventos</h2><div id="calbox">${calendarioHtml()}</div><h3>🏆 Ranking de autoridade</h3><div class="card">🏆 Quem chegar a <b>1.000 pontos (100 ⭐)</b> ganha o conjunto exclusivo <b>Mestre do Ranking</b>: traje dourado, coroa com estrela e aura dourada.</div><div class="card muted">Carregando…</div>`;
 // Lista pública de autoridades (Menu → Autoridade): nome, autoridade, % para a próxima.
@@ -3250,8 +3279,8 @@ function authRowHtml(x) {
   const cor = COR[x.cargo] || COR[0];
   const bar = x.next == null
     ? '<span class="muted">🏆 autoridade máxima</span>'
-    : `<span style="display:inline-block;vertical-align:middle;width:90px;height:8px;background:rgba(148,163,184,.25);border-radius:5px;overflow:hidden"><span style="display:block;height:100%;width:${x.pct}%;background:${COR[x.next] || cor}"></span></span> <b>${x.pct}%</b> <span class="muted">para ${esc(CARGOS[x.next])}</span>`;
-  return `<div class="sitem" style="${x.me ? 'background:rgba(250,204,21,.12);border-radius:8px;padding:6px' : ''}"><div><span class="muted">${x.pos}.</span> <button type="button" class="name-btn" data-a="viewuser" data-n="${esc(x.name)}" style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</button>${verBadgeHtml(x.verified)}${x.online ? ' <span title="online">🟢</span>' : ''} <span style="color:${cor};font-weight:700">${esc(CARGOS[x.cargo])}</span> <span class="muted">⭐ ${x.stars}</span></div><div style="font-size:13px;margin-top:2px">${bar}</div></div>`;
+    : `<span style="display:inline-block;vertical-align:middle;width:90px;height:8px;background:rgba(148,163,184,.25);border-radius:5px;overflow:hidden"><span style="display:block;height:100%;width:${x.pct}%;background:${authBg(x.next)}"></span></span> <b>${x.pct}%</b> <span class="muted">para <span style="${authGradStyle(x.next)}">${esc(CARGOS[x.next])}</span></span>`;
+  return `<div class="sitem" style="${x.me ? 'background:rgba(250,204,21,.12);border-radius:8px;padding:6px' : ''}"><div><span class="muted">${x.pos}.</span> <button type="button" class="name-btn" data-a="viewuser" data-n="${esc(x.name)}" style="${nameStyleAttr(x.nameColor, x.cargo)}">${esc(x.name)}</button>${verBadgeHtml(x.verified)}${x.online ? ' <span title="online">🟢</span>' : ''} <span style="${authGradStyle(x.cargo)}">${esc(CARGOS[x.cargo])}</span> <span class="muted">⭐ ${x.stars}</span></div><div style="font-size:13px;margin-top:2px">${bar}</div></div>`;
 }
 function authListHtml() {
   const d = S.authList;
@@ -4331,7 +4360,7 @@ const A = {
   },
   previewauth: (d) => {
     if (!preview3d || !S.me) return toast('Prévia 3D ainda está carregando.');
-    const c = Math.min(10, Math.max(0, +d.c || 0));
+    const c = Math.min(18, Math.max(0, +d.c || 0));
     preview3d.update({ ...S.me, cargo: c, stars: Math.max(S.me.stars || 0, c === 0 ? 5 : 10), showAuth: true });
     $('#preview3d')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     toast(`👑 Prévia da autoridade ${CARGOS[c]} atrás do personagem!`);
@@ -5609,7 +5638,7 @@ function profileModalHtml() {
     </div>
     <div class="mi-id mi-id-center">
       <div class="mi-name"><span style="${nameStyleAttr(p.nameColor, p.cargo)}">${p.vip ? '👑' : ''}${esc(p.name)}</span>${p.verifyStatus === 'real' ? '<span class="mi-ver" title="Pessoa Real">✔</span>' : ''}</div>
-      <div class="mi-seal">⭐ ${esc(authName)}${p.stars ? ` · ${p.stars}⭐` : ''} <span>👥 ${p.friendsCount}</span></div>
+      <div class="mi-seal">⭐ <span style="${authGradStyle(p.cargo || 0)}">${esc(authName)}</span>${p.stars ? ` · ${p.stars}⭐` : ''} <span>👥 ${p.friendsCount}</span></div>
       <div class="mi-sub">${p.bio ? esc(p.bio) : 'Nome não informado'}</div>
       <div class="mi-sub">📍 Cidade não informada</div>
       <div class="mi-rel"><span>${p.guild ? `🛡️ [${esc(p.guild.tag)}] ${esc(p.guild.name)}` : 'Sem guilda'}</span><span>${fam.spouse ? `💍 ${esc(fam.spouse.name)}` : (p.g === 'f' ? 'Solteira' : 'Solteiro')}</span></div>
@@ -5623,7 +5652,7 @@ function profileModalHtml() {
     </div>` : ''}
     ${albumHtml}
     <div class="mi-auth">
-      <div class="mi-auth-title">⭐ ${esc(authName)} <span>›</span></div>
+      <div class="mi-auth-title">⭐ <span style="${authGradStyle(p.cargo || 0)}">${esc(authName)}</span> <span>›</span></div>
       <div class="mi-auth-pills"><span>🏆 ${(p.ownedIds || []).length} item(ns) na mochila</span><span>⭐ ${p.stars} estrela(s) de autoridade</span></div>
       <div class="mi-bigstar">☆</div>
     </div>

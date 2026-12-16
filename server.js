@@ -22,25 +22,28 @@ const DEV_NAME = (!ENV_DEV_NAME || /^(seunome|ibertox|admin|dono)$/i.test(ENV_DE
 // Senha do Dono: SÓ vem da variável de ambiente DEV_PASS (nunca escrita no código).
 const DEV_PASS = (process.env.DEV_PASS || '').trim();
 const isValidOwnerPass = (pw) => !!DEV_PASS && pw === DEV_PASS;
-const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura'];
+const CARGOS = ['Viajante', 'Sentinela', 'Comandante', 'Arconte', 'Celestial', 'Arquiteto', 'Dono', 'Branca', 'Preta', 'Azul Escuro', 'Laranja Escura', 'Galáxia Cósmica', 'Fogo Vivo', 'Gelo Cristal', 'Pôr do Sol', 'Oceano Profundo', 'Lava Vulcânica', 'Holográfico', 'Neon Pulsante'];
 const R = { GUARD: 1, MOD: 2, IMP: 3, SOB: 4, ARQ: 5, DEV: 6 };
-const MAX_CARGO = 10; // 0..6 antigos + 4 autoridades novas (7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura)
+const MAX_CARGO = 18; // 0..6 antigos + prestígio 7..10 + 8 autoridades especiais de efeito 11..18 (Galáxia Cósmica..Neon Pulsante)
 // Autoridade do Dono: savedCargo = guarda do Dono (sempre 6 = Dono, poder
 // máximo); earnedCargo = autoridade CONQUISTADA jogando (Viajante..Arquiteto e
-// prestígio Branca..Laranja Escura, nunca 6), que é para onde ele cai no
+// prestígio Branca..Neon Pulsante, nunca 6), que é para onde ele cai no
 // /sairdono. As duas ficam salvas na conta e NUNCA são apagadas por
 // /sairdono, /dono, reinício ou restauração de backup.
 // Progresso de autoridade: sobe jogando (ações dos minijogos) e com estrelas,
 // por TODAS as autoridades de prestígio. O Dono (6) nunca é automático — é só
 // do Gilberto — então o caminho pula do Arquiteto (5) para a Branca (7):
 // Viajante→Sentinela→Comandante→Arconte→Celestial→Arquiteto→Branca→Preta→
-// Azul Escuro→Laranja Escura.
-const AUTO_PATH = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10];
+// Azul Escuro→Laranja Escura→Galáxia Cósmica→Fogo Vivo→Gelo Cristal→
+// Pôr do Sol→Oceano Profundo→Lava Vulcânica→Holográfico→Neon Pulsante.
+const AUTO_PATH = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
 // Pontos para sair de cada autoridade rumo à próxima (1 estrela = 10 pontos).
 // Acumulado em estrelas: Sentinela 10 · Comandante 30 · Arconte 70 ·
 // Celestial 140 · Arquiteto 250 · Branca 410 · Preta 630 · Azul Escuro 930 ·
-// Laranja Escura 1330.
-const AUTO_NEED = { 0: 100, 1: 200, 2: 400, 3: 700, 4: 1100, 5: 1600, 7: 2200, 8: 3000, 9: 4000 };
+// Laranja Escura 1330 · Galáxia Cósmica 1800 · Fogo Vivo 2400 ·
+// Gelo Cristal 3200 · Pôr do Sol 4200 · Oceano Profundo 5500 ·
+// Lava Vulcânica 7200 · Holográfico 9500 · Neon Pulsante 12500.
+const AUTO_NEED = { 0: 100, 1: 200, 2: 400, 3: 700, 4: 1100, 5: 1600, 7: 2200, 8: 3000, 9: 4000, 10: 4700, 11: 6000, 12: 8000, 13: 10000, 14: 13000, 15: 17000, 16: 23000, 17: 30000 };
 const STAR_POINTS = 10;                       // 1 estrela = 10 pontos de progresso
 const PLAY_POINTS = 1;                        // 1 ação de jogo = 1 ponto
 const PLAY_POINT_GAP_MS = 2000;               // limite: no máximo 1 ponto a cada 2s por jogador
@@ -58,8 +61,8 @@ function normalizeOwnerAuthority(u) {
   // Conta IIBERTOX só nasce com a senha do Dono: o nome prova a marca mesmo em
   // conta antiga (de antes da marca isOwner existir).
   u.isOwner = !!u.isOwner || normNameKey(u.name) === normNameKey(DEV_NAME);
-  // Autoridade conquistada: prestígio 0..10, nunca Dono (6). Guarda antiga
-  // 7..10 era prestígio guardado — dobra para a conquistada, sem perder nada.
+  // Autoridade conquistada: prestígio 0..18, nunca Dono (6). Guarda antiga
+  // 7..18 era prestígio guardado — dobra para a conquistada, sem perder nada.
   let earned = Math.min(MAX_CARGO, Math.max(0, Math.trunc(Number(u.earnedCargo) || 0)));
   if (earned === R.DEV) earned = R.ARQ;
   const saved = validSavedCargo(u.savedCargo);
@@ -68,14 +71,14 @@ function normalizeOwnerAuthority(u) {
   if ((Number(u.stars) || 0) * STAR_POINTS >= AUTO_NEED[0]) earned = Math.max(earned, R.GUARD);
   u.earnedCargo = earned;
   // A guarda do Dono é sempre o cargo Dono (6), poder máximo. O prestígio
-  // 7..10 vive na autoridade conquistada, para onde o /sairdono cai — assim
+  // 7..18 vive na autoridade conquistada, para onde o /sairdono cai — assim
   // voltar com /dono nunca deixa o Dono sem poderes.
   u.savedCargo = u.isOwner ? R.DEV : 0;
   if (u.isOwner && u.cargo === R.DEV) u.savedVip = u.savedVip || !!u.vip;
   return u;
 }
-// Cargo 7-10 é só aparência/prestígio: o poder máximo continua sendo o Dono (6).
-// Para permissões, quem tem 7-10 vale como Arquiteto (5) — nunca como Dono.
+// Cargo 7-18 é só aparência/prestígio: o poder máximo continua sendo o Dono (6).
+// Para permissões, quem tem 7-18 vale como Arquiteto (5) — nunca como Dono.
 const permCargo = (c) => (c === R.DEV ? R.DEV : Math.min(c || 0, R.ARQ));
 const TYPES = ['chat', 'prison', 'vip', 'bowling', 'cannon', 'zombie', 'fishing', 'cave', 'soccer', 'rato'];
 
@@ -1399,7 +1402,7 @@ function addProgress(u, pts, opts = {}) {
     if (!opts.silent) addMail(u, `🎖️ Você chegou a 100% e subiu para ${CARGOS[eff]}!`);
     next = nextAutoCargo(eff);
   }
-  if (next == null) u.progress = 0; // Laranja Escura: autoridade máxima
+  if (next == null) u.progress = 0; // Neon Pulsante: autoridade máxima
   if (donoMode) u.earnedCargo = eff;
   else {
     u.cargo = eff;
@@ -1436,11 +1439,25 @@ function creditStarProgress(u) {
 // ranking e a tela de Autoridade mostrarem a autoridade certa.
 function migrateAllAuthorityProgress() {
   let changed = false;
+  // Autoridades especiais 11..18 (v94): quem estava travado no teto antigo
+  // (Laranja Escura, progresso zerado pelo teto) recebe de volta o crédito
+  // das estrelas que já tinha e sobe retroativamente. Roda uma única vez
+  // (marcador no db) e só para quem está no teto antigo — rebaixamento
+  // manual de quem está abaixo não é desfeito, ninguém desce.
+  const especialPendente = !db.authEspecialV94;
   for (const u of Object.values(db.users || {})) {
     if (!u || typeof u !== 'object') continue;
     normalizeOwnerAuthority(u);
     if (creditStarProgress(u)) changed = true;
+    if (especialPendente && effCargo(u) === 10) {
+      const credit = Math.max(0, (Number(u.stars) || 0) * STAR_POINTS - reachCost(10) - (Number(u.progress) || 0));
+      if (credit > 0 && addProgress(u, credit, { silent: true })) {
+        changed = true;
+        addMail(u, `🎖️ Novas autoridades especiais chegaram! Suas ⭐ ${u.stars} estrelas valeram: sua autoridade subiu para ${CARGOS[effCargo(u)]}!`);
+      }
+    }
   }
+  if (especialPendente) { db.authEspecialV94 = true; changed = true; }
   if (changed) saveNow();
   return changed;
 }
@@ -2782,7 +2799,7 @@ const HELP_OWNER = [
   '/gerarvip <nome> — Gera código VIP INFINITO e manda no correio do jogador (resgata em Menu → Configuração)',
   '/anuncio <mensagem> — Envia anúncio global em todas as salas',
   '/festa — Lança uma festa surpresa na sala (só o Dono, mensagem aleatória)',
-  '/promover <nome> <cargo> — Promove jogador (0..10, exceto 6 que é só o Dono; 7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura)',
+  '/promover <nome> <cargo> — Promove jogador (0..18, exceto 6 que é só o Dono; 7 Branca, 8 Preta, 9 Azul Escuro, 10 Laranja Escura, 11 Galáxia Cósmica, 12 Fogo Vivo, 13 Gelo Cristal, 14 Pôr do Sol, 15 Oceano Profundo, 16 Lava Vulcânica, 17 Holográfico, 18 Neon Pulsante)',
   '/banir <nome> [motivo] — Bane a conta e desconecta imediatamente',
   '/desbanir <nome> — Remove banimento da conta',
   '/estrelas <nome> <qtd> — Soma ou remove ⭐ estrelas de autoridade',
@@ -3191,9 +3208,9 @@ function command(k, u, text) {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
     const raw = a.slice(1).join(' ') || '';
     const n = /^\d+$/.test(raw) ? parseInt(raw) : CARGOS.findIndex((x) => norm(x) === norm(raw));
-    if (n < 0 || n > MAX_CARGO || n === R.DEV) return reply('Cargo inválido. Use 0..10 (exceto 6, que é só o Dono) ou o nome: Viajante, Sentinela, Comandante, Arconte, Celestial, Arquiteto, Branca, Preta, Azul Escuro, Laranja Escura.');
+    if (n < 0 || n > MAX_CARGO || n === R.DEV) return reply('Cargo inválido. Use 0..18 (exceto 6, que é só o Dono) ou o nome: Viajante, Sentinela, Comandante, Arconte, Celestial, Arquiteto, Branca, Preta, Azul Escuro, Laranja Escura, Galáxia Cósmica, Fogo Vivo, Gelo Cristal, Pôr do Sol, Oceano Profundo, Lava Vulcânica, Holográfico, Neon Pulsante.');
     guardOwnerAuthority(t); // promover/rebaixar o Dono não apaga a autoridade guardada
-    // Prestígio 7..10 vira autoridade conquistada; a guarda do Dono continua 6.
+    // Prestígio 7..18 vira autoridade conquistada; a guarda do Dono continua 6.
     t.cargo = n; t.earnedCargo = n; t.progress = 0; // manual: progresso recomeça
     addMail(t, `👑 O Dono ${u.name} definiu seu cargo para ${CARGOS[n]}!`);
     save(); pushMe(t.key); pushRoom(online.get(t.key)?.room);
