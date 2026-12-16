@@ -1295,16 +1295,26 @@ const pushMove = (room, name, pos, mover) => {
   if (!room) return;
   for (const [k, o] of online) if (o.room === room && !(mover && hiddenFrom(mover, db.users[k]))) send(o.res, 'move', { room, name, x: pos.x, z: pos.z, ry: pos.ry });
 };
-// Correio sem conversa "Notificações": aviso do sistema (sem remetente) NÃO vira
-// mensagem na caixa de entrada — era a conversa 🔔 Notificações que ficava no topo
-// do Correio recebendo aviso repetido (coleção, autoridade, prisão etc.). Só entra
-// no correio o que é de pessoa (from/to/mine/famReq) ou marcado important (código
-// VIP/presente/conta/caverna, pedido Pix para o Dono, planeta vendido, feedback):
-// esses aparecem em Menu → Configuração, sem criar a conversa de novo.
+// Correio: aviso comum do sistema (coleção, autoridade, prisão etc.) NÃO vira
+// mensagem — era isso que repetia e fez o Gilberto pedir pra tirar a conversa
+// 🔔 Notificações em 14/12. Em 16/12 ele pediu a notificação DE VOLTA só pros
+// códigos: o que é marcado important (código VIP/presente/conta/caverna, pedido
+// Pix para o Dono, planeta vendido, feedback, recarga recusada) entra com
+// sys:true e aparece na conversa 🔔 Notificações do Correio (e continua em
+// Menu → Configuração). Cada código entra UMA vez: se o mesmo código já está
+// na caixa, não duplica. Aviso sem important continua fora da caixa.
 const addMail = (u, txt, extra = {}) => {
   const dePessoa = extra.from || extra.to || extra.mine || extra.famReq;
   if (!dePessoa && !extra.important) return;
   const { important, ...rest } = extra;
+  if (important) {
+    rest.sys = true;
+    const code = String(rest.code || '').trim().toUpperCase();
+    if (code) {
+      rest.code = code;
+      if ((u.mail || []).some((m) => String(m.code || '').toUpperCase() === code)) return; // código repetido não entra de novo
+    }
+  }
   u.mail.push({ txt, ts: Date.now(), ...rest });
   trimMail(u);
 };
@@ -3377,18 +3387,18 @@ function command(k, u, text) {
     let code; do { code = 'GIFT-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.giftCodes[code] || db.caveRedeemCodes?.[code]);
     db.giftCodes[code] = { key: t.key, coins, uc, chests, used: false, createdAt: Date.now() };
     const parts = [coins && `${coins} Cosmos`, uc && `${uc} UniGema(s)`, chests && `${chests} baú(s)`].filter(Boolean).join(', ');
-    addMail(t, `🎁 Você ganhou um presente: ${parts}.\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.`, { important: true });
+    addMail(t, `🎁 Você ganhou um presente: ${parts}.\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.`, { important: true, code });
     save(); pushMe(t.key);
-    return reply(`Código ${code} guardado em Menu → Configuração de ${t.name}: ${parts}.`);
+    return reply(`Código ${code} enviado para Correio → 🔔 Notificações de ${t.name} (também em Configuração): ${parts}.`);
   }
   if (c === 'gerarvip') {
     if (!need(R.DEV)) return; const t = target(); if (!t) return;
     db.vipCodes ||= {};
     let code; do { code = 'VIP-' + crypto.randomBytes(4).toString('hex').toUpperCase(); } while (db.vipCodes[code] || db.giftCodes?.[code] || db.caveRedeemCodes?.[code]);
     db.vipCodes[code] = { key: t.key, used: false, createdAt: Date.now(), by: u.name };
-    addMail(t, `👑 Você ganhou um código VIP INFINITO!\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.\nEsse VIP é permanente: não expira e não é de 3 dias. O código é só seu e só pode ser usado uma vez.`, { important: true });
+    addMail(t, `👑 Você ganhou um código VIP INFINITO!\nCódigo: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código.\nEsse VIP é permanente: não expira e não é de 3 dias. O código é só seu e só pode ser usado uma vez.`, { important: true, code });
     save(); pushMe(t.key);
-    return reply(`👑 Código VIP infinito guardado em Menu → Configuração de ${t.name}. Ele resgata lá mesmo.`);
+    return reply(`👑 Código VIP infinito enviado para Correio → 🔔 Notificações de ${t.name} (também em Configuração).`);
   }
   if (c === 'darmoedas') {
     if (!need(R.DEV)) return; const t = target(); const n = Math.max(-100000, Math.min(100000, parseInt(a[1]) || 0)); if (!t || !n) return reply('Uso: /darmoedas nome valor');
@@ -4761,8 +4771,8 @@ function handleAction(d, ip = '') {
             grantTierPrize(u, (c.relic && c.turns <= 6) ? 4 : c.relic ? 3 : c.turns <= 6 ? 2 : 1, rewards);
             let code; do { code = 'CAVERNA-' + crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.caveRedeemCodes[code]);
             db.caveRedeemCodes[code] = { key: k, createdAt: Date.now(), used: false };
-            addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código. Este código é só seu.`, { important: true });
-            rewards.push('📬 Código guardado em Menu → Configuração → 🎟️ Resgatar código.');
+            addMail(u, `🎟️ Código da Caverna do Guardião: ${code}\nResgate em Menu → Configuração → 🎟️ Resgatar código. Este código é só seu.`, { important: true, code });
+            rewards.push('📬 Código enviado para Correio → 🔔 Notificações (também fica em Menu → Configuração).');
           } else rewards.push('⏳ Você escapou! Recompensas da caverna ficam disponíveis a cada 5 minutos.');
         } else if (c.chase >= 5) { c.stage = 'lost'; c.result = 'O Guardião bloqueou a saída. Tente novamente!'; }
         else rewards.push(`🏃 Continue correndo! ${c.escapeSteps}/2 passos para escapar.`);

@@ -80,6 +80,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '46', date: '16/12/2026', tag: 'Novidades', title: 'Notificação de códigos de volta no Correio', items: [
+    ['🔔', 'A conversa Notificações voltou no Correio, mas SÓ com códigos e avisos importantes: código da Caverna do Guardião, código VIP, presente e recuperação.'],
+    ['🎟️', 'Cada código aparece uma vez só, com botão de copiar e de resgatar. Aviso repetido de coleção não volta!'],
+    ['⚙️', 'Os códigos continuam guardados também em Menu → Configuração → Códigos e avisos importantes.'],
+  ] },
   { ver: '45', date: '16/12/2026', tag: 'Correção', title: 'Nome bem visível no planeta', items: [
     ['👀', 'Arrumado o nome apagado: a plaquinha acima do personagem voltou com fundo escuro forte, letras maiores e contorno, pra ler a autoridade e o nick em qualquer planeta, claro ou escuro.'],
     ['✨', 'As cores das autoridades ficaram mais vivas e com sombra, no planeta, no chat, no perfil, no ranking e na faixa do selo da Informação.'],
@@ -1192,11 +1197,37 @@ function markMailSeen() {
   const maxTs = (S.me?.mail || []).reduce((mx, m) => Math.max(mx, m.ts || 0), S.mailSeen || 0);
   if (maxTs > S.mailSeen) { S.mailSeen = maxTs; LS.set('uc_mail_seen', String(maxTs)); }
 }
+
+// 🔔 Notificações só de códigos (voltou em 16/12 a pedido do Gilberto):
+// código da Caverna/VIP/presente/conta e aviso importante de verdade.
+// Aviso comum do sistema (coleção etc.) continua fora — era o que repetia.
+const CODE_MAIL_RE = /código|VIP-|GIFT-|CAVERNA-|Pedido #|foi vendido|Feedback #|pedido de recarga #\d+ foi recusado/i;
+function isCodeMail(m) { return !!m && !m.from && !m.to && !m.mine && (m.sys === true || CODE_MAIL_RE.test(m.txt || '')); }
+function mailCodeOf(m) {
+  if (m?.code) return String(m.code).toUpperCase();
+  const t = String(m?.txt || '');
+  const mm = t.match(/\b(?:VIP|GIFT|CAVERNA)-[A-Z0-9]+\b/i);
+  if (mm) return mm[0].toUpperCase();
+  const acc = t.match(/código da conta[^:]*:\s*([A-Za-z0-9-]{4,})/i);
+  return acc ? acc[1].toUpperCase() : '';
+}
+function codeMailItems(mail) {
+  const seen = new Set(), out = [];
+  for (const m of (Array.isArray(mail) ? mail : [])) {
+    if (!isCodeMail(m)) continue;
+    const k = mailCodeOf(m) || String(m.txt || '').trim();
+    if (seen.has(k)) continue; // mesmo código nunca aparece duas vezes
+    seen.add(k); out.push(m);
+  }
+  return out.sort((p, q) => (p.ts || 0) - (q.ts || 0));
+}
 function unreadMailCount() {
   if (!S.me?.mail) return 0;
-  // Só mensagem de pessoa conta no aviso: aviso do sistema não notifica mais
-  // (era a conversa Notificações repetindo) e quem está silenciado não avisa.
-  return S.me.mail.filter((m) => m.from && !m.mine && (m.ts || 0) > S.mailSeen && !mailMutedName(m.from)).length;
+  // Mensagem de pessoa + código novo na 🔔 Notificações contam no selo.
+  // Aviso comum do sistema não conta (era o que repetia) e silenciado não avisa.
+  const pessoas = S.me.mail.filter((m) => m.from && !m.mine && (m.ts || 0) > S.mailSeen && !mailMutedName(m.from)).length;
+  const codigos = codeMailItems(S.me.mail).filter((m) => (m.ts || 0) > S.mailSeen).length;
+  return pessoas + codigos;
 }
 function updateBadges() {
   const setB = (name, count) => {
@@ -2020,9 +2051,15 @@ function mailFamBar() {
 }
 function mailConvos() {
   const map = new Map();
+  // 🔔 Notificações: só códigos/avisos importantes (antigos de Configuração entram também, sem duplicar)
+  const codigos = codeMailItems(S.me?.mail);
+  if (codigos.length) {
+    map.set('__sys', { k: '__sys', name: '🔔 Notificações', sys: true, msgs: codigos,
+      unread: codigos.filter((m) => (m.ts || 0) > mailReadTs('__sys')).length });
+  }
   for (const x of (Array.isArray(S.me?.mail) ? S.me.mail : [])) {
     const name = x.from || x.to || '';
-    if (!name) continue; // aviso do sistema não vira conversa (sem "Notificações" no Correio, nem a antiga)
+    if (!name) continue; // aviso comum do sistema não vira conversa (só código, na 🔔 acima)
     const k = mailKey(name);
     let c = map.get(k);
     if (!c) { c = { k, name, sys: false, msgs: [], unread: 0 }; map.set(k, c); }
@@ -2041,7 +2078,7 @@ function mailConvos() {
     c.msgs.sort((p, q) => (p.ts || 0) - (q.ts || 0));
     if (ts > mailReadTs(k) && !mailMutedName(r.name)) c.unread++;
   }
-  return [...map.values()].sort((p, q) => (q.msgs.at(-1).ts || 0) - (p.msgs.at(-1).ts || 0));
+  return [...map.values()].sort((p, q) => (q.sys ? 1 : 0) - (p.sys ? 1 : 0) || (q.msgs.at(-1).ts || 0) - (p.msgs.at(-1).ts || 0));
 }
 // Opções da mensagem do PV, abertas tocando no horário dela:
 // enviar presente para a pessoa da conversa e denunciar a mensagem.
@@ -2055,7 +2092,22 @@ function pvMsgOptionsHtml(x, idx) {
   </div>`;
 }
 const mailList = () => {
-  if (S.mailThread && S.mailThread !== '__sys') {
+  if (S.mailThread === '__sys') {
+    const msgs = codeMailItems(S.me?.mail);
+    if (msgs.length) mailMarkRead('__sys', msgs.at(-1).ts || 0);
+    if (!msgs.length) return '<div class="card muted">Nenhum código ainda. Quando você ganhar um código (Caverna do Guardião, VIP, presente), ele aparece aqui.</div>';
+    let lastDay = '', out = '<div class="card muted" style="margin-bottom:8px">🔔 Só códigos e avisos importantes aparecem aqui — cada código uma vez só.</div>';
+    for (const x of msgs) {
+      const day = new Date(x.ts).toDateString();
+      if (day !== lastDay) { lastDay = day; out += `<div class="pv-day">${esc(mailDay(x.ts).includes(':') ? 'Hoje' : mailDay(x.ts))}</div>`; }
+      const code = mailCodeOf(x);
+      const resgatavel = /^(VIP|GIFT|CAVERNA)-/.test(code);
+      const hora = new Date(x.ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      out += `<div class="pv-b them"><div style="white-space:pre-wrap;word-break:break-word">${esc(x.txt || '')}</div>${code ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="sec" data-a="copycodemail" data-c="${esc(code)}">📋 Copiar código</button>${resgatavel ? `<button type="button" data-a="redeemcodemail" data-c="${esc(code)}">🎁 Resgatar</button>` : ''}</div>` : ''}<div class="pv-t" style="text-align:right">${hora}</div></div>`;
+    }
+    return out;
+  }
+  if (S.mailThread) {
     const c = mailConvos().find((z) => z.k === S.mailThread);
     const msgs = c ? c.msgs : [];
     if (c) mailMarkRead(c.k, msgs.at(-1).ts || 0);
@@ -2078,6 +2130,11 @@ const mailList = () => {
   if (!convos.length) return '<div class="card muted">Nenhuma conversa ainda. Toque no ✏️ para escrever para alguém.</div>';
   return convos.map((c) => {
     const last = c.msgs.at(-1);
+    if (c.sys) return `<div class="pv-row" data-a="mailopensys">
+      <div class="pv-av" style="background:linear-gradient(135deg,#7c3aed,#db2777)">🔔</div>
+      <div class="pv-mid"><div class="pv-name">🔔 Notificações</div><div class="pv-prev${c.unread ? ' un' : ''}">${esc(mailPreview(last))}</div></div>
+      <div class="pv-side"><span class="pv-time">${esc(mailDay(last.ts))}</span>${c.unread ? `<span class="pv-dot">${c.unread > 99 ? '99+' : c.unread}</span>` : ''}</div>
+    </div>`;
     const marca = `${mailMutedName(c.name) ? ' 🔇' : ''}${mailBlockedName(c.name) ? ' 🚫' : ''}`;
     return `<div class="pv-row" data-a="mailopen" data-n="${esc(c.name)}">
       ${mailAvatar(c.name)}
@@ -2112,18 +2169,19 @@ const mailComposer = (withTo) => `<div class="pv-compose">
     <div class="row"><input type="text" id="mtxt" maxlength="200" placeholder="Mensagem..." autocomplete="off" style="flex:1"><button class="sec" data-a="pickphoto">📷 Foto</button><button id="mic" class="${S.rec ? 'rec' : 'sec'}" data-a="mic">${S.rec ? '⏹ Parar' : '🎤 Gravar'}</button><button data-a="sendmail">Enviar</button></div>
     <div id="vinfo" class="muted">${S.voice ? `🎤 Áudio pronto (${Math.round(S.voice.dur)}s) <button class="sec" data-a="delvoice">✕</button>` : ''}</div>
   </div>`;
-// Códigos e avisos importantes que antes caíam na conversa "Notificações":
-// agora ficam guardados aqui, em Menu → Configuração (sem conversa no Correio).
-// Só o importante aparece; aviso antigo repetido da caixa antiga não volta.
+// Códigos e avisos importantes: aparecem na 🔔 Notificações do Correio e
+// continuam guardados aqui, em Menu → Configuração (mesma lista, sem duplicar).
 function importantMailHtml(u) {
-  const itens = (Array.isArray(u?.mail) ? u.mail : [])
-    .filter((m) => !m.from && !m.to && !m.mine && /código|VIP-|GIFT-|CAVERNA-|Pedido #|foi vendido|Feedback #|pedido de recarga #\d+ foi recusado/i.test(m.txt || ''))
-    .slice(-10).reverse();
+  const itens = codeMailItems(u?.mail).slice(-10).reverse();
   if (!itens.length) return '';
-  return `<div class="card"><b>🎟️ Códigos e avisos importantes recebidos</b><div class="muted" style="margin:4px 0 8px">Código VIP, presente, da caverna e avisos de dinheiro ficam guardados aqui.</div>${itens.map((m) => `<div style="border-top:1px solid var(--line);padding:8px 0;white-space:pre-wrap;word-break:break-word">${esc(m.txt)}<div class="muted" style="font-size:12px;margin-top:2px">${esc(mailDay(m.ts))}</div></div>`).join('')}</div>`;
+  return `<div class="card"><b>🎟️ Códigos e avisos importantes recebidos</b><div class="muted" style="margin:4px 0 8px">Código VIP, presente, da caverna e avisos de dinheiro ficam guardados aqui e na 🔔 Notificações do Correio.</div>${itens.map((m) => `<div style="border-top:1px solid var(--line);padding:8px 0;white-space:pre-wrap;word-break:break-word">${esc(m.txt)}<div class="muted" style="font-size:12px;margin-top:2px">${esc(mailDay(m.ts))}</div></div>`).join('')}</div>`;
 }
 function mailHtml() {
-  if (S.mailThread && S.mailThread !== '__sys') {
+  if (S.mailThread === '__sys') {
+    return `<div class="pv-head"><button class="sec" data-a="mailback">←</button><div class="pv-av" style="background:linear-gradient(135deg,#7c3aed,#db2777)">🔔</div><b class="pv-name">🔔 Notificações</b></div>
+    <div id="maillist" class="pv-thread">${mailList()}</div>`;
+  }
+  if (S.mailThread) {
     return `<div class="pv-head"><button class="sec" data-a="mailback">←</button>${mailAvatar(S.mailThreadName)}<b class="pv-name">${esc(S.mailThreadName)}${mailMutedName(S.mailThreadName) ? ' 🔇' : ''}${mailBlockedName(S.mailThreadName) ? ' 🚫' : ''}</b><button type="button" class="sec" data-a="pvtogglegift" style="margin-left:auto">🎁 Presente</button><button type="button" class="pv-dots" data-a="mailmenu" data-n="${esc(S.mailThreadName)}" title="Opções da conversa" aria-label="Opções da conversa">⋮</button></div>
     ${mailMenuHtml(S.mailThreadName)}
     ${S.pvGiftOpen && S.me ? `<div class="card" id="giftbox-pv">${giftHtml(S.me, S.mailThreadName, 'pv')}</div>` : ''}
@@ -4877,6 +4935,14 @@ const A = {
     S.pvGiftOpen = false; S.pvMsgMenu = null; S.mailMenu = null; S.giftSel.pv = [];
     render();
     mailRefresh();
+  },
+  mailopensys: () => { S.mailThread = '__sys'; S.mailThreadName = '🔔 Notificações'; S.mailCompose = false; S.pvGiftOpen = false; S.pvMsgMenu = null; S.mailMenu = null; render(); mailRefresh(); updateBadges(); },
+  copycodemail: async (d) => { if (await copyText(d.c || '')) toast('📋 Código copiado!'); else toast('Código: ' + (d.c || '')); },
+  redeemcodemail: (d) => {
+    S.tab = 'menu'; S.menuView = 'configuracao'; S.mailThread = null; S.mailThreadName = '';
+    render();
+    setTimeout(() => { const inp = $('#redeemcode'); if (inp) { inp.value = d.c || ''; inp.focus(); inp.scrollIntoView({ block: 'center' }); } }, 30);
+    toast('🎟️ Código pronto pra resgatar: toca em Resgatar.');
   },
   mailback: () => { S.mailThread = null; S.mailThreadName = ''; S.voice = null; S.pvGiftOpen = false; S.pvMsgMenu = null; S.mailMenu = null; S.giftSel.pv = []; render(); },
   mailnew: () => { S.mailCompose = !S.mailCompose; render(); if (S.mailCompose) setTimeout(() => $('#mto')?.focus(), 20); },
