@@ -823,8 +823,9 @@ function pruneInfoFavorites(u) {
 // Preços em UniGemas (R$ 1,00 = 1 UG). 1 hora = R$ 0,90. Dono usa de graça.
 const GHOST_PLANS = { 1: { hours: 1, price: 0.9 }, 24: { hours: 24, price: 9 } };
 const GHOST_MAX_MS = 48 * 3600 * 1000;
-const ghostOn = (x) => (x?.ghostUntil || 0) > Date.now();
+const ghostOn = (x) => (x?.ghostUntil || 0) > Date.now() && (x?.cargo || 0) >= 1;
 // Fica escondido de quem tem cargo igual ou menor; autoridade maior ainda enxerga.
+// Usuário comum (cargo 0) NUNCA fica invisível, mesmo com ghostUntil velho salvo.
 const hiddenFrom = (x, viewer) => ghostOn(x) && !!viewer && x.key !== viewer.key && permCargo(viewer.cargo) < R.DEV && permCargo(viewer.cargo) <= permCargo(x.cargo);
 // ---------- Guilda oficial "Moderadores" (líder: o Dono) ----------
 // Idempotente: cria a guilda se não existir e garante que o Dono (DEV_NAME) seja o líder.
@@ -1118,6 +1119,26 @@ const pushFeedbacks = () => {
   for (const [k, o] of online) send(o.res, 'feedbacks', feedbacksForUser(db.users[k]));
 };
 
+// Ponto de nascimento no planeta: pertinho do centro, dentro do campo de visão
+// da câmera do celular. Antes ninguém tinha posição ao entrar e cada aparelho
+// inventava um lugar num círculo largo — o outro nascia fora da tela ou atrás
+// da câmera e parecia invisível. Agora o servidor dá a posição e todos veem igual.
+const SPAWN_SLOTS = [
+  [0, 0.35], [0.7, 0.35], [-0.7, 0.35], [1.4, 0.1], [-1.4, 0.1],
+  [0.7, -0.45], [-0.7, -0.45], [0, -0.7], [1.4, -0.8], [-1.4, -0.8],
+  [0.35, 1.05], [-0.35, 1.05], [1.05, 1.0], [-1.05, 1.0], [0, -1.45],
+  [0.8, -1.45], [-0.8, -1.45], [1.7, -1.5], [-1.7, -1.5], [0, 1.7],
+];
+function spawnPos(room, selfKey) {
+  const taken = [...online].filter(([k, o]) => k !== selfKey && o.room === room && o.pos).map(([, o]) => o.pos);
+  for (const [x, z] of SPAWN_SLOTS) {
+    if (!taken.some((p) => Math.hypot(p.x - x, p.z - z) < 0.45)) return { x, z, ry: 0 };
+  }
+  const i = taken.length;
+  const a = i * 2.39996; // espiral dourada, sem empilhar todo mundo no mesmo ponto
+  const r = Math.min(3.2, 0.55 * Math.sqrt(i));
+  return { x: Math.round(Math.cos(a) * r * 100) / 100, z: Math.round(Math.sin(a) * r * 100) / 100, ry: 0 };
+}
 const members = (room, viewer) => [...online].filter(([k, o]) => o.room === room && db.users[k] && !hiddenFrom(db.users[k], viewer)).map(([k, o]) => ({
   ...pub(db.users[k]),
   sup: !!(db.planets.find((p) => p.n === room)?.supervisors || []).includes(k),
@@ -1289,7 +1310,7 @@ function moveTo(k, room) {
   const o = online.get(k); if (!o) return;
   if (db.users[k]?.driving) { releaseDriving(k); pushDecor(o.room); }
   const old = o.room, wasTyping = (o.typingUntil || 0) > 0;
-  o.typingUntil = 0; o.pos = null; o.room = room;
+  o.typingUntil = 0; o.room = room; o.pos = spawnPos(room, k);
   send(o.res, 'moved', { room });
   pushRoom(old); pushRoom(room); pushPlanets();
   if (wasTyping && old) pushTyping(old);
@@ -3192,7 +3213,7 @@ function command(k, u, text) {
     for (const key of targets) {
       const targetOnline = online.get(key);
       if (!targetOnline) continue;
-      targetOnline.pos = null; targetOnline.typingUntil = 0;
+      targetOnline.pos = targetOnline.room ? spawnPos(targetOnline.room, key) : null; targetOnline.typingUntil = 0;
       sendTo(key, 'unbug', { room: targetOnline.room || null });
       if (targetOnline.room) { pushRoom(targetOnline.room); pushTyping(targetOnline.room); }
     }
@@ -3546,7 +3567,7 @@ function handleAction(d, ip = '') {
 
   switch (d.type) {
     case 'unbug': {
-      o.pos = null; o.typingUntil = 0;
+      o.pos = o.room ? spawnPos(o.room, k) : null; o.typingUntil = 0;
       sendTo(k, 'unbug', { room: o.room || null });
       if (o.room) { pushRoom(o.room); pushTyping(o.room); }
       return { ok: true };
@@ -3751,7 +3772,7 @@ function handleAction(d, ip = '') {
         target.prison = null;
         const destination = db.planets.some((p) => p.n === target.prisonReturnRoom) ? target.prisonReturnRoom : (db.planets.find((p) => p.t === 'chat') || db.planets[0]).n;
         target.prisonReturnRoom = null;
-        if (targetOnline) { const oldRoom = targetOnline.room; targetOnline.room = destination; targetOnline.pos = null; pushRoom(oldRoom); pushRoom(destination); send(targetOnline.res, 'moved', { room: destination }); }
+        if (targetOnline) { const oldRoom = targetOnline.room; targetOnline.room = destination; targetOnline.pos = spawnPos(destination, targetKey); pushRoom(oldRoom); pushRoom(destination); send(targetOnline.res, 'moved', { room: destination }); }
         save(); pushPlanets(); pushMe(targetKey);
         return { ok: true, msg: `${target.name} foi solto e voltou para ${destination}.` };
       }
@@ -3813,7 +3834,7 @@ function handleAction(d, ip = '') {
         target.prison = { by: u.name, byCargo: permCargo(u.cargo), reason: `${isOwner ? 'Dono' : 'Supervisor'} do planeta ${planet.n}`, ts: Date.now(), planet: planet.n, until: mins > 0 ? Date.now() + mins * 60000 : null };
         const oldRoom = targetOnline.room;
         const prisao = db.planets.find((p) => p.t === 'prison');
-        targetOnline.room = prisao ? prisao.n : oldRoom; targetOnline.pos = null;
+        targetOnline.room = prisao ? prisao.n : oldRoom; targetOnline.pos = spawnPos(targetOnline.room, targetKey);
         if (prisao) send(targetOnline.res, 'moved', { room: prisao.n });
         const how = mins > 0 ? `por ${fmtDur(mins)}` : 'até ser solto';
         say(oldRoom, null, `🔒 ${target.name} foi preso ${how} por ${u.name}.`, true);
@@ -3838,7 +3859,8 @@ function handleAction(d, ip = '') {
       if (o.room !== p.n && db.users[k]?.driving) { releaseDriving(k); pushDecor(o.room); }
       const old = o.room, wasTyping = (o.typingUntil || 0) > 0;
       if (!u.guiaVisto) { u.guiaVisto = true; save(); guiaEnviar(p.n); }
-      if (old !== p.n) { o.typingUntil = 0; o.pos = null; o.action = null; }
+      if (old !== p.n) { o.typingUntil = 0; o.action = null; o.pos = spawnPos(p.n, k); }
+      else if (!o.pos) o.pos = spawnPos(p.n, k);
       o.room = p.n; pushRoom(old); pushRoom(p.n); pushPlanets();
       if (wasTyping && old && old !== p.n) pushTyping(old);
       return { ok: true, planet: { n: p.n, t: p.t, decor: decorView(p.decor || [], k) }, game: gameState(o, u, p.t), members: members(p.n, u), typing: typingUsers(p.n, u) };

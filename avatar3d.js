@@ -3658,13 +3658,30 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   const avatars = new Map(); // name -> { member, mesh, x, z, ry, tx, tz, try, sig, lbl, bubEl, typEl }
 
   function memberSig(m) {
-    return [m.g, m.char, m.cargo, m.stars, m.showAuth !== false, m.vip, m.outfit, m.traje, m.acc, m.aura, m.pet, !!m.sup].join('|');
+    return [m.g, m.char, m.cargo, m.stars, m.showAuth !== false, m.vip, m.outfit, m.traje, m.penteado, m.acc, m.aura, m.pet, !!m.sup, m.nameColor, !!m.jail, m.guildTag].join('|');
   }
 
-  function defaultSlot(index, total) {
-    const ang = (index / Math.max(1, total)) * Math.PI * 2;
-    const rad = total <= 1 && !novato ? 0 : 1.75;
-    return { x: Math.cos(ang) * rad, z: Math.sin(ang) * rad, ry: -ang + Math.PI / 2 };
+  // Nascimento pertinho do centro (mesmos pontos do servidor): quem entra aparece
+  // na frente da câmera. O círculo largo antigo jogava o outro pra fora da tela
+  // ou atrás da câmera no celular — parecia invisível.
+  const SPAWN_SLOTS = [
+    [0, 0.35], [0.7, 0.35], [-0.7, 0.35], [1.4, 0.1], [-1.4, 0.1],
+    [0.7, -0.45], [-0.7, -0.45], [0, -0.7], [1.4, -0.8], [-1.4, -0.8],
+    [0.35, 1.05], [-0.35, 1.05], [1.05, 1.0], [-1.05, 1.0], [0, -1.45],
+    [0.8, -1.45], [-0.8, -1.45], [1.7, -1.5], [-1.7, -1.5], [0, 1.7],
+  ];
+  function defaultSlot(index) {
+    const s = SPAWN_SLOTS[index % SPAWN_SLOTS.length];
+    const lap = Math.floor(index / SPAWN_SLOTS.length);
+    return { x: s[0] + lap * 0.18, z: s[1] - lap * 0.18, ry: 0 };
+  }
+  // Posição vinda da rede: só aceita número finito dentro do palco.
+  function safePos(pos, index) {
+    const x = Number(pos?.x), z = Number(pos?.z), ry = Number(pos?.ry);
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return defaultSlot(index);
+    const r = Math.hypot(x, z), max = 4.4;
+    const k = r > max ? max / r : 1;
+    return { x: x * k, z: z * k, ry: Number.isFinite(ry) ? ry : 0 };
   }
 
   // ---------- Guia Estelar (antigo Botzinho): personagem de apoio que anda sozinho no planeta Novato (só visual) ----------
@@ -3718,10 +3735,25 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
   }
 
   function safeMesh(m) {
-    try { return buildCharacterMesh(m, false); } catch (err) {
+    let mesh = null;
+    try { mesh = buildCharacterMesh(m, false); } catch (err) {
       console.error('avatar:', m.name, err);
-      return buildCharacterMesh({ name: m.name, g: m.g }, false); // versão básica, sem itens
+      try { mesh = buildCharacterMesh({ name: m.name, g: m.g }, false); } catch { mesh = null; } // versão básica, sem itens
     }
+    if (!mesh || !mesh.children?.length) {
+      // Último recurso: boneco simples, mas NUNCA invisível por item quebrado.
+      mesh = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.55, 6, 12), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.6 }));
+      body.position.y = 0.62;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), new THREE.MeshStandardMaterial({ color: 0xf2c49b, roughness: 0.7 }));
+      head.position.y = 1.28;
+      mesh.add(body, head);
+      mesh.userData.anim = null;
+    }
+    mesh.visible = true;
+    mesh.scale.setScalar(1);
+    mesh.traverse((o) => { o.visible = true; if (o.isMesh) o.frustumCulled = false; });
+    return mesh;
   }
 
   function syncMembers(list, selfName, selfCargo) {
@@ -3731,11 +3763,12 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     const arr = Array.isArray(list) ? list : [];
 
     arr.forEach((m, idx) => {
+     try {
       if (!m?.name) return;
       seen.add(m.name);
       const sig = memberSig(m);
       let ent = avatars.get(m.name);
-      const slot = m.pos || defaultSlot(idx, arr.length);
+      const slot = safePos(m.pos, idx);
 
       if (!ent) {
         const mesh = safeMesh(m);
@@ -3788,12 +3821,26 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
           ent.sig = sig;
         }
         if (m.pos && m.name !== curMyName) {
-          ent.tx = m.pos.x;
-          ent.tz = m.pos.z;
-          ent.try = m.pos.ry || 0;
+          const sp = safePos(m.pos, idx);
+          ent.tx = sp.x;
+          ent.tz = sp.z;
+          ent.try = sp.ry;
+          // Longe demais (troca de planeta/teleporte): aparece já no lugar,
+          // sem atravessar o palco nem ficar escondido atrás da câmera.
+          if (Math.hypot(ent.tx - ent.x, ent.tz - ent.z) > 2.2) { ent.x = ent.tx; ent.z = ent.tz; ent.ry = ent.try; }
         }
+        if (m.pos && m.name === curMyName) {
+          // Nasceu/trocou de planeta: o servidor manda o ponto de nascimento.
+          // Se estamos longe dele, é troca de planeta — pula pra lá na hora.
+          const sp = safePos(m.pos, idx);
+          if (Math.hypot(sp.x - ent.x, sp.z - ent.z) > 1.6) {
+            ent.x = ent.tx = sp.x; ent.z = ent.tz = sp.z; ent.ry = ent.try = sp.ry;
+          }
+        }
+        ent.mesh.visible = true;
       }
       updateLabelContent(ent);
+     } catch (err) { console.error('syncMembers:', m?.name, err); } // um avatar com problema não derruba os outros
     });
 
     for (const [name, ent] of avatars) {
@@ -4053,12 +4100,16 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     camera.updateMatrixWorld(true);
     for (const ent of avatars.values()) {
       proj.set(ent.x, ent.mesh.userData.supGroup ? 2.2 : 1.56, ent.z).project(camera);
-      if (proj.z > 1) {
+      // Atrás da câmera o proj.z passa de 1 e o x/y inverte: esconde só nesse caso.
+      // Fora do enquadramento lateral, o nome fica preso na borda — a pessoa
+      // nunca some por completo, dá pra saber pra que lado ela está.
+      const behind = proj.z > 1;
+      if (behind) {
         ent.lbl.style.display = 'none';
       } else {
         ent.lbl.style.display = 'flex';
-        const sx = (proj.x * 0.5 + 0.5) * w;
-        const sy = (-proj.y * 0.5 + 0.5) * h;
+        const sx = Math.max(42, Math.min(w - 42, (proj.x * 0.5 + 0.5) * w));
+        const sy = Math.max(44, Math.min(h - 6, (-proj.y * 0.5 + 0.5) * h));
         ent.lbl.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -100%)`;
       }
     }
@@ -4111,9 +4162,10 @@ export function mountStage(container, { planetType = 'chat', planetName = '', me
     setMemberPos(name, x, z, ry) {
       const ent = avatars.get(name);
       if (!ent || name === curMyName) return;
-      ent.tx = x;
-      ent.tz = z;
-      if (Number.isFinite(ry)) ent.try = ry;
+      const sp = safePos({ x, z, ry }, 0);
+      ent.tx = sp.x;
+      ent.tz = sp.z;
+      ent.try = sp.ry;
     },
     setTyping(names) {
       typingSet = new Set(Array.isArray(names) ? names : []);

@@ -39,6 +39,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '39', date: '15/12/2026', tag: 'Correção', title: 'Ninguém mais invisível nos planetas', items: [
+    ['👀', 'Arrumamos o bug dos usuários invisíveis: quem entra no planeta nasce pertinho do centro, na frente de todo mundo, com o nome aparecendo.'],
+    ['🪐', 'Trocou de planeta, trocou de traje, penteado, pet ou aura: o personagem continua aparecendo para os outros.'],
+    ['📱', 'O visual 3D agora carrega do próprio jogo, sem depender de site de fora — menos chance de o planeta abrir sem ninguém.'],
+  ] },
   { ver: '38', date: '15/12/2026', tag: 'Novidades', title: 'Minha info com foto no meio e álbum de fotos', items: [
     ['📸', 'A Minha info ficou tipo o design: amigos de um lado, foto redonda grande no meio e fotos do outro.'],
     ['🖼️', 'Logo embaixo de Proteger a conta tem o álbum de fotos, com as fotos aparecendo de verdade.'],
@@ -1037,8 +1042,15 @@ function disposeRat3D() {
 function disposeGames3D() {
   disposeZombie3D(); disposeBowling3D(); disposeCannon3D(); disposeFishing3D(); disposeCave3D(); disposeSoccer3D(); disposeRat3D();
 }
+let last3DRetry = 0;
 function sync3D() {
   const st = $('#stage');
+  // Se o módulo 3D falhou ao carregar uma vez (rede), tenta de novo em vez
+  // de ficar sem avatar nenhum no planeta até recarregar a página.
+  if (!avatarMod && Date.now() - last3DRetry > 4000) {
+    last3DRetry = Date.now();
+    load3DAll().catch(() => {}).then(() => { if (avatarMod) sync3D(); });
+  }
   if (S.key && S.me && S.tab === 'room' && S.room && !S.showGame && st) {
     disposePreview3D();
     if (!stage3d || stageElRef !== st) {
