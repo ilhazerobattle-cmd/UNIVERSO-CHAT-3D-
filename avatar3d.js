@@ -1104,48 +1104,69 @@ function softColor(hex, k = 0.18) {
   return '#' + h(r) + h(g) + h(b);
 }
 function softTheme(th) {
-  return { ...th, core: softColor(th.core, 0.18), mid: softColor(th.mid), out: softColor(th.out, 0.24),
-    smoke: softColor(th.smoke, 0.24), fxB: th.fxB ? softColor(th.fxB, 0.24) : th.fxB, fxC: th.fxC ? softColor(th.fxC, 0.24) : th.fxC };
+  return { ...th, core: softColor(th.core, 0.08), mid: softColor(th.mid, 0.1), out: softColor(th.out, 0.14),
+    smoke: softColor(th.smoke, 0.14), fxB: th.fxB ? softColor(th.fxB, 0.14) : th.fxB, fxC: th.fxC ? softColor(th.fxC, 0.14) : th.fxC };
 }
 function flameCanvas(thRaw, frame) {
   const th = softTheme(thRaw);
   const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const c = cv.getContext('2d'); const rnd = seededRand(1000 + frame * 77 + th.tongues);
+  const c = cv.getContext('2d'); const rnd = seededRand(1000 + th.tongues * 13);
   const cx = N / 2, cy = N * 0.58, R = N * 0.48;
+  const ph = frame / 4 * Math.PI * 2;
   try { c.filter = 'blur(1px)'; } catch {}
-  c.globalCompositeOperation = 'lighter';
-  const g = c.createRadialGradient(cx, cy, R * 0.18, cx, cy, R);
-  g.addColorStop(0, th.mid + 'b3'); g.addColorStop(0.45, th.mid + '73'); g.addColorStop(0.8, th.out + '4d'); g.addColorStop(1, th.out + '00');
-  const hot = c.createRadialGradient(cx, cy, R * 0.18, cx, cy, R * 0.8);
-  hot.addColorStop(0, th.core + '59'); hot.addColorStop(1, th.core + '00');
-  const maxA = 2.2;
-  for (let layer = 0; layer < 3; layer++) {
-    const k = layer === 0 ? 1 : layer === 1 ? 0.74 : 0.5;
-    for (let i = 0; i < th.tongues; i++) {
-      const a = ((i + 0.5) / th.tongues - 0.5) * 2 * maxA + (rnd() - 0.5) * 0.14;
-      const side = Math.abs(a) / maxA;
-      const L = R * (0.72 + 0.34 * rnd()) * (1 - 0.18 * side) * k;
-      const dx = Math.sin(a), dy = -Math.cos(a), px = -dy, py = dx;
-      const r0 = R * 0.18, bx = cx + dx * r0, by = cy + dy * r0, w = R * (0.1 + 0.05 * rnd()) * (0.6 + 0.4 * k);
-      const bend = (rnd() - 0.5) * R * 0.5;
-      const tx = cx + dx * L + px * bend, ty = cy + dy * L + py * bend;
-      c.beginPath();
-      c.moveTo(bx + px * w, by + py * w);
-      c.quadraticCurveTo(bx + px * w * 1.6 + dx * L * 0.55 + px * bend * 0.3, by + py * w * 1.6 + dy * L * 0.55 + py * bend * 0.3, tx, ty);
-      c.quadraticCurveTo(bx - px * w * 1.6 + dx * L * 0.55 + px * bend * 0.9, by - py * w * 1.6 + dy * L * 0.55 + py * bend * 0.9, bx - px * w, by - py * w);
-      c.closePath(); c.globalAlpha = th.fx && th.fx !== 'fogo' ? 0.11 : 0.24; c.fillStyle = g; c.fill();
-      if (layer === 2) { c.globalAlpha = th.fx && th.fx !== 'fogo' ? 0.06 : 0.14; c.fillStyle = hot; c.fill(); }
+  // Labareda ANIMADA atras do personagem, igual da versao antiga (print do
+  // Gilberto 16/12): silhueta de chama com pontas subindo e balancando,
+  // nucleo claro embaixo no meio, personagem totalmente visivel na frente.
+  // Saturacao baixa/suave igual Galaxy: cores pastel, transparente.
+  const baseY = N * 0.94;
+  const tongueSeed = Array.from({length: 9}, () => 0.75 + rnd() * 0.45);
+  const drawFlame = (scale, color, alpha, swayK) => {
+    const wHalf = N * 0.40 * scale;
+    const topY = N * (0.94 - 0.88 * scale);
+    // corpo solido da labareda (gota larga) + pontas por cima
+    const swayTop = Math.sin(ph * 1.3) * N * 0.03 * swayK;
+    c.beginPath();
+    c.moveTo(cx - wHalf, baseY);
+    c.bezierCurveTo(cx - wHalf * 1.08, baseY - (baseY - topY) * 0.45, cx - wHalf * 0.42, topY + (baseY - topY) * 0.28, cx + swayTop, topY);
+    c.bezierCurveTo(cx + wHalf * 0.42, topY + (baseY - topY) * 0.28, cx + wHalf * 1.08, baseY - (baseY - topY) * 0.45, cx + wHalf, baseY);
+    c.quadraticCurveTo(cx, baseY + N * 0.03, cx - wHalf, baseY);
+    c.closePath();
+    const gb = c.createLinearGradient(0, topY, 0, baseY);
+    gb.addColorStop(0, color + 'd9'); gb.addColorStop(0.55, color + 'f2'); gb.addColorStop(1, color + 'ff');
+    c.globalAlpha = alpha; c.fillStyle = gb; c.fill(); c.globalAlpha = 1;
+    c.beginPath();
+    c.moveTo(cx - wHalf, baseY);
+    const tips = 7;
+    for (let i = 0; i < tips; i++) {
+      const u = i / (tips - 1);              // 0 esquerda .. 1 direita
+      const x = cx + (u - 0.5) * 2 * wHalf;
+      const centerK = 1 - Math.abs(u - 0.5) * 1.15; // meio mais alto
+      const wave = Math.sin(ph + i * 1.7) * 0.10 + Math.sin(ph * 2 + i * 3.1) * 0.05;
+      const h = (0.45 + 0.55 * centerK) * tongueSeed[i % tongueSeed.length] * (1 + wave);
+      const tipY = baseY - (baseY - topY) * h;
+      const tipX = x + Math.sin(ph + i * 2.3) * N * 0.035 * swayK + (u - 0.5) * N * 0.03;
+      const valleyX = x + wHalf / tips;
+      const valleyY = baseY - (baseY - topY) * h * 0.45;
+      c.quadraticCurveTo(x - wHalf / tips * 0.7, tipY + (baseY - tipY) * 0.45, tipX, tipY);
+      if (i < tips - 1) c.quadraticCurveTo(tipX + wHalf / tips * 0.8, tipY + (baseY - tipY) * 0.5, valleyX, valleyY);
     }
-  }
-  c.globalAlpha = 1;
-  const glow = c.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
-  glow.addColorStop(0, th.mid + '44'); glow.addColorStop(1, th.mid + '00');
-  c.fillStyle = glow; c.beginPath(); c.arc(cx, cy, R * 0.6, 0, Math.PI * 2); c.fill();
+    c.quadraticCurveTo(cx + wHalf * 1.05, baseY - N * 0.18 * scale, cx + wHalf * 0.82, baseY);
+    c.quadraticCurveTo(cx, baseY + N * 0.03, cx - wHalf, baseY);
+    c.closePath();
+    const g = c.createLinearGradient(0, topY, 0, baseY);
+    g.addColorStop(0, color + 'cc'); g.addColorStop(0.55, color + 'e6'); g.addColorStop(1, color + 'f2');
+    c.globalAlpha = alpha; c.fillStyle = g; c.fill(); c.globalAlpha = 1;
+  };
+  c.globalCompositeOperation = 'source-over';
+  drawFlame(1.0, th.out, 0.88, 1);        // contorno externo suave
+  drawFlame(0.82, th.mid, 0.92, 1.25);    // corpo da chama na cor do tema
+  drawFlame(0.48, th.core, 0.72, 1.5);    // nucleo claro igual do print antigo
   // Autoridades especiais: o EFEITO do elemento desenhado por cima das
   // chamas (estrelas girando, cristais, raios, ondas, lava, anéis, neon).
   // Canvas cacheado em 4 quadros — custo zero por frame no Moto G9.
   if (th.fx && th.fx !== 'fogo') {
     const B = th.fxB || th.mid, C = th.fxC || th.core, ph = frame / 4;
+    c.save(); c.beginPath(); c.ellipse(cx, N * 0.55, N * 0.34, N * 0.44, 0, 0, Math.PI * 2); c.clip(); // efeito do tema dentro da labareda
     c.lineCap = 'round';
     if (th.fx === 'galaxia') {
       for (let arm = 0; arm < 3; arm++) {
@@ -1330,10 +1351,10 @@ function flameCanvas(thRaw, frame) {
       for (let i=0;i<7;i++){ const x=cx+(i/6-0.5)*R*1.2, y0=cy+R*0.62, len=R*(0.3+rnd()*0.35);
         c.globalAlpha=0.8; c.strokeStyle=C; c.lineWidth=5; c.beginPath(); c.moveTo(x,y0); c.quadraticCurveTo(x+10,y0-len*0.6,x-6,y0-len); c.stroke(); }
     }
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; c.restore();
   }
   c.globalCompositeOperation = 'destination-out';
-  c.fillStyle = 'rgba(0,0,0,0.2)'; c.fillRect(0, 0, N, N);
+  c.fillStyle = 'rgba(0,0,0,0)'; c.fillRect(0, 0, N, N);
   c.globalCompositeOperation = 'source-over';
   return cv;
 }
@@ -1371,52 +1392,46 @@ function buildAuthorityBackGroup(m) {
   const th = FLAME_THEMES[cargo]; if (!th) return null;
   const assets = flameAssets(cargo);
   const group = new THREE.Group();
-  // Autoridade ENVOLTA do personagem igual das fotos: energia suave ao redor
-  // do corpo, SATURAÇÃO BAIXA e transparente (igual Galaxy) — personagem,
-  // roupa e rosto bem visíveis, frente quase nada pra não atrapalhar a vista.
+  // Autoridade ANIMADA igual da versao antiga (print do Gilberto 16/12):
+  // labareda atras do personagem, subindo e balancando, personagem bem
+  // visivel na frente. Saturacao baixa/suave igual Galaxy, sem atrapalhar.
   group.position.set(0, 0.48, 0);
-  const size = th.size * 0.94;
+  const size = th.size * 1.1;
   const geo = new THREE.PlaneGeometry(size, size);
-  const tint = new THREE.Color(softColor(th.mid, 0.1)).lerp(new THREE.Color(0xffffff), 0.45); // cor pastel do tema, saturação baixa
-  const mk = (map, additive, opacity, colored) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, ...(colored ? { color: tint } : {}) });
-  const fxK = th.fx && th.fx !== 'fogo' ? 0.82 : 0.9; // suave: elemento aparece, chama vira fundo leve
-  const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], false, 0.34 * fxK)); smoke.position.set(0, 0.2, -0.34); smoke.scale.setScalar(1.08);
-  const fireBack = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.78 * fxK, true)); fireBack.position.set(0, 0.2, -0.3); fireBack.scale.setScalar(1.0);
-  const fireFront = new THREE.Mesh(geo, mk(assets.fire[0], true, 0.62 * fxK)); fireFront.position.set(0, 0.2, -0.24); fireFront.scale.setScalar(0.82);
-  // laterais + frente leve: fecha a energia em volta do corpo
-  const sideL = new THREE.Mesh(geo, mk(assets.fire[2], true, 0.42 * fxK, true)); sideL.position.set(-0.3, 0.18, -0.02); sideL.rotation.y = 1.05; sideL.scale.setScalar(0.8);
-  const sideR = new THREE.Mesh(geo, mk(assets.fire[3], true, 0.42 * fxK, true)); sideR.position.set(0.3, 0.18, -0.02); sideR.rotation.y = -1.05; sideR.scale.setScalar(0.8);
-  const frontWrap = new THREE.Mesh(geo, mk(assets.fire[1], true, 0.09 * fxK, true)); frontWrap.position.set(0, 0.12, 0.34); frontWrap.scale.setScalar(0.72);
-  group.add(smoke, fireBack, sideL, sideR, frontWrap); // sem camada duplicada na frente: não branqueia nem cobre o personagem
+  const mk = (map, opacity) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], 0.26)); smoke.position.set(0, 0.16, -0.38); smoke.scale.setScalar(1.05);
+  const fireBack = new THREE.Mesh(geo, mk(assets.fire[0], 0.92)); fireBack.position.set(0, 0.18, -0.32);
+  const fireInner = new THREE.Mesh(geo, mk(assets.fire[2], 0.55)); fireInner.position.set(0, 0.1, -0.27); fireInner.scale.setScalar(0.86);
+  group.add(smoke, fireBack, fireInner); // so atras: nada na frente/lados cobrindo o personagem
 
-  // brasas subindo
+  // brasinhas subindo nas bordas da labareda
   const motes = [];
   const emberMat = new THREE.SpriteMaterial({ map: emberTexture(), color: th.ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const n = Math.min(14, 4 + cargo); // poucas e translúcidas, teto leve pro Moto G9
+  const n = Math.min(12, 4 + cargo);
   for (let i = 0; i < n; i++) {
     const sp = new THREE.Sprite(emberMat.clone()); group.add(sp);
-    motes.push({ sp, off: i / n, ang: (i / n) * Math.PI * 2, rad: 0.42 + (i % 3) * 0.07, sp_: 0.16 + (i % 4) * 0.05, s: 0.035 + (i % 3) * 0.018 });
+    motes.push({ sp, off: i / n, side: i % 2 ? 1 : -1, rad: 0.34 + (i % 3) * 0.09, sp_: 0.18 + (i % 4) * 0.05, s: 0.03 + (i % 3) * 0.016 });
   }
   const tick = (t, dt, ph = 0) => {
-    const f = Math.floor(t * 9 + ph * 3);
-    fireFront.material.map = assets.fire[f % 4]; fireBack.material.map = assets.fire[(f + 2) % 4];
+    const f = Math.floor(t * 10 + ph * 3); // quadros da chama: pontas sobem/balancam
+    fireBack.material.map = assets.fire[f % 4];
+    fireInner.material.map = assets.fire[(f + 2) % 4];
     smoke.material.map = assets.smoke[Math.floor(t * 1.2 + ph) % 2];
-    const pulse = 1 + Math.sin(t * 3.1 + ph) * 0.045;
-    fireFront.scale.setScalar(0.82 * pulse); fireBack.scale.setScalar(1.0 * (1 + Math.sin(t * 2.3 + ph + 1) * 0.05));
-    fireFront.rotation.z = Math.sin(t * 1.7 + ph) * 0.05; fireBack.rotation.z = Math.sin(t * 1.3 + ph + 2) * -0.06;
-    smoke.rotation.z = Math.sin(t * 0.5 + ph) * 0.08;
-    const fl = 0.82 + 0.18 * Math.sin(t * 13 + ph * 2) * Math.sin(t * 7.3 + ph);
-    fireFront.material.opacity = 0.62 * fxK * fl; fireBack.material.opacity = 0.78 * fxK * (1.8 - fl) * 0.55;
-    sideL.material.map = assets.fire[(f + 1) % 4]; sideR.material.map = assets.fire[(f + 3) % 4]; frontWrap.material.map = assets.fire[(f + 2) % 4];
-    const wrapPulse = 1 + Math.sin(t * 4.2 + ph) * 0.06;
-    sideL.scale.setScalar(0.8 * wrapPulse); sideR.scale.setScalar(0.8 * (2 - wrapPulse)); frontWrap.scale.setScalar(0.72 * wrapPulse);
-    sideL.material.opacity = 0.42 * fxK * fl; sideR.material.opacity = 0.42 * fxK * (1.8 - fl) * 0.55; frontWrap.material.opacity = 0.09 * fxK * fl;
-    for (const e of motes) { // faíscas de energia subindo EM VOLTA do corpo
+    const rise = 1 + Math.sin(t * 5.2 + ph) * 0.035 + Math.sin(t * 9.1 + ph * 2) * 0.02; // labareda respirando pra cima
+    fireBack.scale.set(1 + Math.sin(t * 3.4 + ph) * 0.025, rise, 1);
+    fireInner.scale.set(0.86 * (1 + Math.sin(t * 4.1 + ph + 1) * 0.03), 0.86 * (2 - rise), 1);
+    fireBack.position.x = Math.sin(t * 2.6 + ph) * 0.035;   // balanco da chama
+    fireInner.position.x = Math.sin(t * 3.3 + ph + 2) * -0.03;
+    fireBack.rotation.z = Math.sin(t * 2.2 + ph) * 0.045;
+    fireInner.rotation.z = Math.sin(t * 2.9 + ph + 1) * -0.05;
+    smoke.rotation.z = Math.sin(t * 0.5 + ph) * 0.06;
+    const fl = 0.9 + 0.1 * Math.sin(t * 11 + ph * 2) * Math.sin(t * 6.7 + ph);
+    fireBack.material.opacity = 0.92 * fl; fireInner.material.opacity = 0.55 * (1.9 - fl);
+    for (const e of motes) {
       const k = (t * e.sp_ + e.off) % 1;
-      const ang = e.ang + t * 1.6;
-      e.sp.position.set(Math.cos(ang) * e.rad, -0.35 + k * size * 0.95, Math.sin(ang) * e.rad);
-      e.sp.material.opacity = Math.sin(Math.PI * k) * 0.42;
-      e.sp.scale.set(e.s * (1.2 - k * 0.6), e.s * 3.2 * (1.2 - k * 0.6), 1); // risquinho de energia subindo
+      e.sp.position.set(e.side * e.rad * (1 - k * 0.35) + Math.sin(t * 3 + e.off * 9) * 0.03, -0.4 + k * size * 1.0, -0.2);
+      e.sp.material.opacity = Math.sin(Math.PI * k) * 0.4;
+      e.sp.scale.set(e.s * (1.2 - k * 0.6), e.s * 3.0 * (1.2 - k * 0.6), 1);
     }
   };
   return { group, rings: [], orbiters: [], tick };
