@@ -80,6 +80,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '50', date: '16/12/2026', tag: 'Visual', title: 'Personagem um pouquinho mais na frente', items: [
+    ['🔥', 'Ajuste fino da autoridade: o personagem ficou um pouquinho mais na frente da chama — véu da frente bem menor, mais baixo e mais transparente, pernas e corpo mais livres.'],
+    ['✨', 'A chama animada continua envolvendo atrás e dos lados, saturação baixa e suave igual Galáxia, sem atrapalhar a vista.'],
+    ['⭐', 'Cada autoridade na sua cor e no seu tema, ninguém perde nada!'],
+  ] },
   { ver: '49', date: '16/12/2026', tag: 'Visual', title: 'Personagem dentro da autoridade', items: [
     ['🔥', 'Do mesmo jeito do print da versão antiga: agora o personagem fica DENTRO da chama da autoridade — labareda animada atrás, pontas dos lados envolvendo o corpo e chama transparente na frente embaixo.'],
     ['✨', 'Saturação baixa e suave igual Galáxia, sem atrapalhar a vista: rosto, roupa e nome bem visíveis dentro da chama.'],

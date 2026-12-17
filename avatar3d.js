@@ -1373,7 +1373,8 @@ function smokeCanvas(thRaw, variant) {
   return cv;
 }
 // Véu da FRENTE (print do Gilberto 16/12, versão antiga): o personagem fica
-// DENTRO da autoridade — a chama envolve o corpo. Este véu é a mesma labareda
+// Personagem um pouquinho mais NA FRENTE (Gilberto 16/12): véu bem menor,
+// mais baixo e mais transparente; chama envolve atrás/lados. Véu é a labareda
 // com o meio apagado em degradê: sobram as pontas dos lados e a chama embaixo
 // na frente das pernas, sem cobrir rosto nem tronco. Saturação baixa/suave.
 function veilCanvas(th, frame) {
@@ -1382,14 +1383,14 @@ function veilCanvas(th, frame) {
   c.drawImage(flameCanvas(th, frame), 0, 0);
   c.globalCompositeOperation = 'destination-out';
   // apaga o centro (rosto/tronco) com borda suave
-  c.save(); c.translate(N / 2, N * 0.40); c.scale(0.55, 1);
-  const g = c.createRadialGradient(0, 0, 0, 0, 0, N * 0.42);
-  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.72, 'rgba(0,0,0,0.96)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, N * 0.42, 0, Math.PI * 2); c.fill(); c.restore();
+  c.save(); c.translate(N / 2, N * 0.44); c.scale(0.68, 1);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, N * 0.48);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.78, 'rgba(0,0,0,0.98)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, N * 0.48, 0, Math.PI * 2); c.fill(); c.restore();
   // apaga o topo: na frente só embaixo e nos lados, igual do print
-  const gt = c.createLinearGradient(0, 0, 0, N * 0.46);
+  const gt = c.createLinearGradient(0, 0, 0, N * 0.60);
   gt.addColorStop(0, 'rgba(0,0,0,1)'); gt.addColorStop(0.75, 'rgba(0,0,0,0.85)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = gt; c.fillRect(0, 0, N, N * 0.46);
+  c.fillStyle = gt; c.fillRect(0, 0, N, N * 0.60);
   c.globalCompositeOperation = 'source-over';
   return cv;
 }
@@ -1427,13 +1428,13 @@ function buildAuthorityBackGroup(m) {
   const fireInner = new THREE.Mesh(geo, mk(assets.fire[2], 0.55)); fireInner.position.set(0, 0.12, -0.27); fireInner.scale.setScalar(0.86);
   // pontas laterais envolvendo: planos estreitos virados, chama dos lados do corpo
   const sideGeo = new THREE.PlaneGeometry(size * 0.62, size * 0.96);
-  const sideL = new THREE.Mesh(sideGeo, mk(assets.veil[1], 0.65));
-  sideL.position.set(-size * 0.22, 0.08, 0.18); sideL.rotation.y = 0.85; sideL.renderOrder = 4;
-  const sideR = new THREE.Mesh(sideGeo, mk(assets.veil[3], 0.65));
-  sideR.position.set(size * 0.22, 0.08, 0.18); sideR.rotation.y = -0.85; sideR.renderOrder = 4;
+  const sideL = new THREE.Mesh(sideGeo, mk(assets.veil[1], 0.5));
+  sideL.position.set(-size * 0.23, 0.08, 0.04); sideL.rotation.y = 0.85; sideL.renderOrder = 4;
+  const sideR = new THREE.Mesh(sideGeo, mk(assets.veil[3], 0.5));
+  sideR.position.set(size * 0.23, 0.08, 0.04); sideR.rotation.y = -0.85; sideR.renderOrder = 4;
   // veu da frente: so embaixo/lados, centro apagado no canvas (rosto livre)
-  const veil = new THREE.Mesh(geo, mk(assets.veil[0], 0.72));
-  veil.position.set(0, 0.1, 0.56); veil.scale.setScalar(0.94); veil.renderOrder = 5;
+  const veil = new THREE.Mesh(geo, mk(assets.veil[0], 0.38));
+  veil.position.set(0, -0.1, 0.56); veil.scale.setScalar(0.82); veil.renderOrder = 5;
   group.add(smoke, fireBack, fireInner, sideL, sideR, veil);
 
   // brasinhas subindo nas bordas da labareda
@@ -1463,12 +1464,12 @@ function buildAuthorityBackGroup(m) {
     const fl = 0.9 + 0.1 * Math.sin(t * 11 + ph * 2) * Math.sin(t * 6.7 + ph);
     fireBack.material.opacity = 0.92 * fl; fireInner.material.opacity = 0.55 * (1.9 - fl);
     // veu da frente e pontas dos lados balancam junto, sempre bem transparentes
-    veil.scale.set(0.94 * (1 + Math.sin(t * 3.8 + ph + 2) * 0.02), 0.94 * (1 + Math.sin(t * 5.6 + ph) * 0.03), 1);
+    veil.scale.set(0.82 * (1 + Math.sin(t * 3.8 + ph + 2) * 0.02), 0.82 * (1 + Math.sin(t * 5.6 + ph) * 0.03), 1);
     veil.position.x = Math.sin(t * 2.9 + ph + 1) * 0.03;
     veil.rotation.z = Math.sin(t * 2.5 + ph + 2) * -0.04;
-    veil.material.opacity = 0.72 * (1.9 - fl);
+    veil.material.opacity = 0.38 * (1.9 - fl);
     sideL.rotation.z = Math.sin(t * 3.1 + ph) * 0.05; sideR.rotation.z = Math.sin(t * 3.1 + ph + 2) * -0.05;
-    sideL.material.opacity = sideR.material.opacity = 0.65 * fl;
+    sideL.material.opacity = sideR.material.opacity = 0.5 * fl;
     for (const e of motes) {
       const k = (t * e.sp_ + e.off) % 1;
       e.sp.position.set(e.side * e.rad * (1 - k * 0.35) + Math.sin(t * 3 + e.off * 9) * 0.03, -0.4 + k * size * 1.0, -0.2);
