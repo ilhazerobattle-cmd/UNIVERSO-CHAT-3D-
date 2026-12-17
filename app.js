@@ -80,6 +80,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '47', date: '16/12/2026', tag: 'Visual', title: 'Aura da autoridade suave, saturação baixa', items: [
+    ['✨', 'A aura da autoridade ficou igual das fotos: envolta do personagem, mas suave, transparente e com saturação baixa, sem atrapalhar a vista.'],
+    ['👀', 'Personagem, roupa, rosto e nome bem visíveis dentro da aura, em planeta claro ou escuro.'],
+    ['⭐', 'Cada autoridade continua com seu tema e sua cor, ninguém perde nada!'],
+  ] },
   { ver: '46', date: '16/12/2026', tag: 'Novidades', title: 'Notificação de códigos de volta no Correio', items: [
     ['🔔', 'A conversa Notificações voltou no Correio, mas SÓ com códigos e avisos importantes: código da Caverna do Guardião, código VIP, presente e recuperação.'],
     ['🎟️', 'Cada código aparece uma vez só, com botão de copiar e de resgatar. Aviso repetido de coleção não volta!'],
