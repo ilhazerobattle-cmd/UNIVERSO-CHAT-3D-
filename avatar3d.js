@@ -1136,15 +1136,15 @@ function flameCanvas(thRaw, frame) {
     c.globalAlpha = alpha; c.fillStyle = gb; c.fill(); c.globalAlpha = 1;
     c.beginPath();
     c.moveTo(cx - wHalf, baseY);
-    const tips = 7;
+    const tips = 9;
     for (let i = 0; i < tips; i++) {
       const u = i / (tips - 1);              // 0 esquerda .. 1 direita
       const x = cx + (u - 0.5) * 2 * wHalf;
-      const centerK = 1 - Math.abs(u - 0.5) * 1.15; // meio mais alto
+      const centerK = 1 - Math.abs(u - 0.5) * 0.85; // ki Dragon Ball: meio alto e pontas dos lados tambem sobem em volta do corpo
       const wave = Math.sin(ph + i * 1.7) * 0.10 + Math.sin(ph * 2 + i * 3.1) * 0.05;
       const h = (0.45 + 0.55 * centerK) * tongueSeed[i % tongueSeed.length] * (1 + wave);
       const tipY = baseY - (baseY - topY) * h;
-      const tipX = x + Math.sin(ph + i * 2.3) * N * 0.035 * swayK + (u - 0.5) * N * 0.03;
+      const tipX = x + Math.sin(ph + i * 2.3) * N * 0.04 * swayK + (u - 0.5) * N * 0.09; // pontas abrem pra fora, em volta do personagem
       const valleyX = x + wHalf / tips;
       const valleyY = baseY - (baseY - topY) * h * 0.45;
       c.quadraticCurveTo(x - wHalf / tips * 0.7, tipY + (baseY - tipY) * 0.45, tipX, tipY);
@@ -1353,6 +1353,20 @@ function flameCanvas(thRaw, frame) {
     }
     c.globalAlpha = 1; c.restore();
   }
+  // Raios de ki nas autoridades fortes (referencia git-saiyan MIT, arte propria):
+  // arcos eletricos em zigue-zague dos lados da chama, mudam a cada quadro.
+  if (th.size >= 2.85 || th.fx === 'dono') {
+    c.lineCap = 'round'; c.shadowColor = th.core; c.shadowBlur = 7;
+    for (let i = 0; i < 4; i++) {
+      const side = i % 2 ? 1 : -1, seed = seededRand(7000 + frame * 131 + i * 17 + th.tongues);
+      let x = cx + side * N * (0.3 + seed() * 0.12), y = baseY - seed() * N * 0.15;
+      c.strokeStyle = i % 2 ? '#ffffff' : th.core; c.globalAlpha = 0.75; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(x, y);
+      for (let k = 0; k < 5; k++) { x += (seed() - 0.5) * N * 0.16; y -= N * (0.1 + seed() * 0.09); c.lineTo(x, y); }
+      c.stroke();
+    }
+    c.shadowBlur = 0; c.globalAlpha = 1;
+  }
   c.globalCompositeOperation = 'destination-out';
   c.fillStyle = 'rgba(0,0,0,0)'; c.fillRect(0, 0, N, N);
   c.globalCompositeOperation = 'source-over';
@@ -1388,9 +1402,9 @@ function veilCanvas(th, frame) {
   g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.78, 'rgba(0,0,0,0.98)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, N * 0.48, 0, Math.PI * 2); c.fill(); c.restore();
   // apaga o topo: na frente só embaixo e nos lados, igual do print
-  const gt = c.createLinearGradient(0, 0, 0, N * 0.60);
-  gt.addColorStop(0, 'rgba(0,0,0,1)'); gt.addColorStop(0.75, 'rgba(0,0,0,0.85)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = gt; c.fillRect(0, 0, N, N * 0.60);
+  const gt = c.createLinearGradient(0, 0, 0, N * 0.42);
+  gt.addColorStop(0, 'rgba(0,0,0,1)'); gt.addColorStop(0.7, 'rgba(0,0,0,0.8)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = gt; c.fillRect(0, 0, N, N * 0.42); // pontas da frente sobem dos lados do corpo, igual ki em volta
   c.globalCompositeOperation = 'source-over';
   return cv;
 }
@@ -1414,13 +1428,15 @@ function buildAuthorityBackGroup(m) {
   const th = FLAME_THEMES[cargo]; if (!th) return null;
   const assets = flameAssets(cargo);
   const group = new THREE.Group();
-  // Personagem DENTRO da autoridade, do mesmo jeito do print da versao antiga
+  // Autoridade AO REDOR do personagem igual Dragon Ball (Gilberto 16/12,
+  // referencia de formato git-saiyan, MIT; arte/codigo proprios):
+  // energia de ki subindo em volta do corpo inteiro. Personagem dentro,
   // (Gilberto 16/12): labareda animada maior que o personagem atras, pontas
   // dos lados envolvendo o corpo e um veu bem transparente na frente embaixo
   // (pernas dentro da chama, rosto/tronco livres). Saturacao baixa/suave
   // igual Galaxy, sem atrapalhar a vista.
   group.position.set(0, 0.48, 0);
-  const size = th.size * 1.18;
+  const size = th.size * 1.26;
   const geo = new THREE.PlaneGeometry(size, size);
   const mk = (map, opacity) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], 0.26)); smoke.position.set(0, 0.16, -0.38); smoke.scale.setScalar(1.05);
@@ -1428,22 +1444,22 @@ function buildAuthorityBackGroup(m) {
   const fireInner = new THREE.Mesh(geo, mk(assets.fire[2], 0.55)); fireInner.position.set(0, 0.12, -0.27); fireInner.scale.setScalar(0.86);
   // pontas laterais envolvendo: planos estreitos virados, chama dos lados do corpo
   const sideGeo = new THREE.PlaneGeometry(size * 0.62, size * 0.96);
-  const sideL = new THREE.Mesh(sideGeo, mk(assets.veil[1], 0.5));
-  sideL.position.set(-size * 0.23, 0.08, 0.04); sideL.rotation.y = 0.85; sideL.renderOrder = 4;
-  const sideR = new THREE.Mesh(sideGeo, mk(assets.veil[3], 0.5));
-  sideR.position.set(size * 0.23, 0.08, 0.04); sideR.rotation.y = -0.85; sideR.renderOrder = 4;
+  const sideL = new THREE.Mesh(sideGeo, mk(assets.veil[1], 0.68));
+  sideL.position.set(-size * 0.21, 0.1, 0.1); sideL.rotation.y = 0.62; sideL.renderOrder = 4;
+  const sideR = new THREE.Mesh(sideGeo, mk(assets.veil[3], 0.68));
+  sideR.position.set(size * 0.21, 0.1, 0.1); sideR.rotation.y = -0.62; sideR.renderOrder = 4;
   // veu da frente: so embaixo/lados, centro apagado no canvas (rosto livre)
-  const veil = new THREE.Mesh(geo, mk(assets.veil[0], 0.38));
-  veil.position.set(0, -0.1, 0.56); veil.scale.setScalar(0.82); veil.renderOrder = 5;
+  const veil = new THREE.Mesh(geo, mk(assets.veil[0], 0.52));
+  veil.position.set(0, -0.02, 0.56); veil.scale.setScalar(0.94); veil.renderOrder = 5;
   group.add(smoke, fireBack, fireInner, sideL, sideR, veil);
 
   // brasinhas subindo nas bordas da labareda
   const motes = [];
   const emberMat = new THREE.SpriteMaterial({ map: emberTexture(), color: th.ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const n = Math.min(12, 4 + cargo);
+  const n = Math.min(18, 8 + cargo);
   for (let i = 0; i < n; i++) {
     const sp = new THREE.Sprite(emberMat.clone()); group.add(sp);
-    motes.push({ sp, off: i / n, side: i % 2 ? 1 : -1, rad: 0.34 + (i % 3) * 0.09, sp_: 0.18 + (i % 4) * 0.05, s: 0.03 + (i % 3) * 0.016 });
+    motes.push({ sp, off: i / n, ang: (i / n) * Math.PI * 2, rad: size * (0.3 + (i % 3) * 0.045), sp_: 0.22 + (i % 4) * 0.06, s: 0.035 + (i % 3) * 0.018 });
   }
   const tick = (t, dt, ph = 0) => {
     const f = Math.floor(t * 10 + ph * 3); // quadros da chama: pontas sobem/balancam
@@ -1464,17 +1480,18 @@ function buildAuthorityBackGroup(m) {
     const fl = 0.9 + 0.1 * Math.sin(t * 11 + ph * 2) * Math.sin(t * 6.7 + ph);
     fireBack.material.opacity = 0.92 * fl; fireInner.material.opacity = 0.55 * (1.9 - fl);
     // veu da frente e pontas dos lados balancam junto, sempre bem transparentes
-    veil.scale.set(0.82 * (1 + Math.sin(t * 3.8 + ph + 2) * 0.02), 0.82 * (1 + Math.sin(t * 5.6 + ph) * 0.03), 1);
+    veil.scale.set(0.94 * (1 + Math.sin(t * 3.8 + ph + 2) * 0.02), 0.94 * (1 + Math.sin(t * 5.6 + ph) * 0.03), 1);
     veil.position.x = Math.sin(t * 2.9 + ph + 1) * 0.03;
     veil.rotation.z = Math.sin(t * 2.5 + ph + 2) * -0.04;
-    veil.material.opacity = 0.38 * (1.9 - fl);
+    veil.material.opacity = 0.52 * (1.9 - fl);
     sideL.rotation.z = Math.sin(t * 3.1 + ph) * 0.05; sideR.rotation.z = Math.sin(t * 3.1 + ph + 2) * -0.05;
-    sideL.material.opacity = sideR.material.opacity = 0.5 * fl;
+    sideL.material.opacity = sideR.material.opacity = 0.68 * fl;
     for (const e of motes) {
       const k = (t * e.sp_ + e.off) % 1;
-      e.sp.position.set(e.side * e.rad * (1 - k * 0.35) + Math.sin(t * 3 + e.off * 9) * 0.03, -0.4 + k * size * 1.0, -0.2);
-      e.sp.material.opacity = Math.sin(Math.PI * k) * 0.4;
-      e.sp.scale.set(e.s * (1.2 - k * 0.6), e.s * 3.0 * (1.2 - k * 0.6), 1);
+      const a = e.ang + t * 0.7; // filetes de ki girando e subindo EM VOLTA do corpo inteiro
+      e.sp.position.set(Math.cos(a) * e.rad * (1 - k * 0.3), -0.45 + k * size * 1.05, Math.sin(a) * e.rad * 0.55);
+      e.sp.material.opacity = Math.sin(Math.PI * k) * 0.5;
+      e.sp.scale.set(e.s * (1.2 - k * 0.6), e.s * 4.2 * (1.2 - k * 0.6), 1);
     }
   };
   return { group, rings: [], orbiters: [], tick };

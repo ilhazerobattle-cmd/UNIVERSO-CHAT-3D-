@@ -80,6 +80,11 @@ const initialSongCache = Object.fromEntries(BUILTIN_SONGS.map((s) => [s.id, s]))
 // Para lançar um patch novo: coloque uma entrada no topo de PATCH_NOTES com "ver" maior.
 // Ao entrar, o jogador vê o patch mais novo uma vez; depois revê em Menu → 📋 Patch notes.
 const PATCH_NOTES = [
+  { ver: '51', date: '16/12/2026', tag: 'Visual', title: 'Autoridade ao redor igual Dragon Ball', items: [
+    ['🔥', 'Agora a autoridade fica AO REDOR do personagem, em volta dele igual Dragon Ball: energia subindo em volta do corpo inteiro, pontas dos lados e filetes de energia girando ao redor.'],
+    ['✨', 'Personagem bem visível no meio, um pouquinho na frente, saturação baixa e suave igual Galáxia, sem atrapalhar a vista.'],
+    ['⭐', 'Cada autoridade na sua cor e no seu tema, ninguém perde nada!'],
+  ] },
   { ver: '50', date: '16/12/2026', tag: 'Visual', title: 'Personagem um pouquinho mais na frente', items: [
     ['🔥', 'Ajuste fino da autoridade: o personagem ficou um pouquinho mais na frente da chama — véu da frente bem menor, mais baixo e mais transparente, pernas e corpo mais livres.'],
     ['✨', 'A chama animada continua envolvendo atrás e dos lados, saturação baixa e suave igual Galáxia, sem atrapalhar a vista.'],
