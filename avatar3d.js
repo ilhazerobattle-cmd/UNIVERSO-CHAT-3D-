@@ -1372,11 +1372,32 @@ function smokeCanvas(thRaw, variant) {
   }
   return cv;
 }
+// Véu da FRENTE (print do Gilberto 16/12, versão antiga): o personagem fica
+// DENTRO da autoridade — a chama envolve o corpo. Este véu é a mesma labareda
+// com o meio apagado em degradê: sobram as pontas dos lados e a chama embaixo
+// na frente das pernas, sem cobrir rosto nem tronco. Saturação baixa/suave.
+function veilCanvas(th, frame) {
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const c = cv.getContext('2d');
+  c.drawImage(flameCanvas(th, frame), 0, 0);
+  c.globalCompositeOperation = 'destination-out';
+  // apaga o centro (rosto/tronco) com borda suave
+  c.save(); c.translate(N / 2, N * 0.40); c.scale(0.55, 1);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, N * 0.42);
+  g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.72, 'rgba(0,0,0,0.96)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, N * 0.42, 0, Math.PI * 2); c.fill(); c.restore();
+  // apaga o topo: na frente só embaixo e nos lados, igual do print
+  const gt = c.createLinearGradient(0, 0, 0, N * 0.46);
+  gt.addColorStop(0, 'rgba(0,0,0,1)'); gt.addColorStop(0.75, 'rgba(0,0,0,0.85)'); gt.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = gt; c.fillRect(0, 0, N, N * 0.46);
+  c.globalCompositeOperation = 'source-over';
+  return cv;
+}
 function flameAssets(cargo) {
   let a = _flameCache.get(cargo);
   if (a) return a;
   const th = FLAME_THEMES[cargo];
-  a = { fire: [0, 1, 2, 3].map((f) => new THREE.CanvasTexture(flameCanvas(th, f))), smoke: [0, 1].map((v) => new THREE.CanvasTexture(smokeCanvas(th, v))) };
+  a = { fire: [0, 1, 2, 3].map((f) => new THREE.CanvasTexture(flameCanvas(th, f))), veil: [0, 1, 2, 3].map((f) => new THREE.CanvasTexture(veilCanvas(th, f))), smoke: [0, 1].map((v) => new THREE.CanvasTexture(smokeCanvas(th, v))) };
   _flameCache.set(cargo, a); return a;
 }
 function emberTexture() {
@@ -1392,17 +1413,28 @@ function buildAuthorityBackGroup(m) {
   const th = FLAME_THEMES[cargo]; if (!th) return null;
   const assets = flameAssets(cargo);
   const group = new THREE.Group();
-  // Autoridade ANIMADA igual da versao antiga (print do Gilberto 16/12):
-  // labareda atras do personagem, subindo e balancando, personagem bem
-  // visivel na frente. Saturacao baixa/suave igual Galaxy, sem atrapalhar.
+  // Personagem DENTRO da autoridade, do mesmo jeito do print da versao antiga
+  // (Gilberto 16/12): labareda animada maior que o personagem atras, pontas
+  // dos lados envolvendo o corpo e um veu bem transparente na frente embaixo
+  // (pernas dentro da chama, rosto/tronco livres). Saturacao baixa/suave
+  // igual Galaxy, sem atrapalhar a vista.
   group.position.set(0, 0.48, 0);
-  const size = th.size * 1.1;
+  const size = th.size * 1.18;
   const geo = new THREE.PlaneGeometry(size, size);
   const mk = (map, opacity) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const smoke = new THREE.Mesh(geo, mk(assets.smoke[0], 0.26)); smoke.position.set(0, 0.16, -0.38); smoke.scale.setScalar(1.05);
-  const fireBack = new THREE.Mesh(geo, mk(assets.fire[0], 0.92)); fireBack.position.set(0, 0.18, -0.32);
-  const fireInner = new THREE.Mesh(geo, mk(assets.fire[2], 0.55)); fireInner.position.set(0, 0.1, -0.27); fireInner.scale.setScalar(0.86);
-  group.add(smoke, fireBack, fireInner); // so atras: nada na frente/lados cobrindo o personagem
+  const fireBack = new THREE.Mesh(geo, mk(assets.fire[0], 0.92)); fireBack.position.set(0, 0.2, -0.32);
+  const fireInner = new THREE.Mesh(geo, mk(assets.fire[2], 0.55)); fireInner.position.set(0, 0.12, -0.27); fireInner.scale.setScalar(0.86);
+  // pontas laterais envolvendo: planos estreitos virados, chama dos lados do corpo
+  const sideGeo = new THREE.PlaneGeometry(size * 0.62, size * 0.96);
+  const sideL = new THREE.Mesh(sideGeo, mk(assets.veil[1], 0.65));
+  sideL.position.set(-size * 0.22, 0.08, 0.18); sideL.rotation.y = 0.85; sideL.renderOrder = 4;
+  const sideR = new THREE.Mesh(sideGeo, mk(assets.veil[3], 0.65));
+  sideR.position.set(size * 0.22, 0.08, 0.18); sideR.rotation.y = -0.85; sideR.renderOrder = 4;
+  // veu da frente: so embaixo/lados, centro apagado no canvas (rosto livre)
+  const veil = new THREE.Mesh(geo, mk(assets.veil[0], 0.72));
+  veil.position.set(0, 0.1, 0.56); veil.scale.setScalar(0.94); veil.renderOrder = 5;
+  group.add(smoke, fireBack, fireInner, sideL, sideR, veil);
 
   // brasinhas subindo nas bordas da labareda
   const motes = [];
@@ -1416,6 +1448,9 @@ function buildAuthorityBackGroup(m) {
     const f = Math.floor(t * 10 + ph * 3); // quadros da chama: pontas sobem/balancam
     fireBack.material.map = assets.fire[f % 4];
     fireInner.material.map = assets.fire[(f + 2) % 4];
+    veil.material.map = assets.veil[(f + 1) % 4];
+    sideL.material.map = assets.veil[(f + 2) % 4];
+    sideR.material.map = assets.veil[f % 4];
     smoke.material.map = assets.smoke[Math.floor(t * 1.2 + ph) % 2];
     const rise = 1 + Math.sin(t * 5.2 + ph) * 0.035 + Math.sin(t * 9.1 + ph * 2) * 0.02; // labareda respirando pra cima
     fireBack.scale.set(1 + Math.sin(t * 3.4 + ph) * 0.025, rise, 1);
@@ -1427,6 +1462,13 @@ function buildAuthorityBackGroup(m) {
     smoke.rotation.z = Math.sin(t * 0.5 + ph) * 0.06;
     const fl = 0.9 + 0.1 * Math.sin(t * 11 + ph * 2) * Math.sin(t * 6.7 + ph);
     fireBack.material.opacity = 0.92 * fl; fireInner.material.opacity = 0.55 * (1.9 - fl);
+    // veu da frente e pontas dos lados balancam junto, sempre bem transparentes
+    veil.scale.set(0.94 * (1 + Math.sin(t * 3.8 + ph + 2) * 0.02), 0.94 * (1 + Math.sin(t * 5.6 + ph) * 0.03), 1);
+    veil.position.x = Math.sin(t * 2.9 + ph + 1) * 0.03;
+    veil.rotation.z = Math.sin(t * 2.5 + ph + 2) * -0.04;
+    veil.material.opacity = 0.72 * (1.9 - fl);
+    sideL.rotation.z = Math.sin(t * 3.1 + ph) * 0.05; sideR.rotation.z = Math.sin(t * 3.1 + ph + 2) * -0.05;
+    sideL.material.opacity = sideR.material.opacity = 0.65 * fl;
     for (const e of motes) {
       const k = (t * e.sp_ + e.off) % 1;
       e.sp.position.set(e.side * e.rad * (1 - k * 0.35) + Math.sin(t * 3 + e.off * 9) * 0.03, -0.4 + k * size * 1.0, -0.2);
