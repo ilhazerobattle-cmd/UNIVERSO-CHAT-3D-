@@ -1591,21 +1591,76 @@ const BAUS_ITENS = {
     ['roupa', 'roupa_xadrez_vermelha'], ['roupa', 'roupa_jaqueta_jeans'],
     ['acessorio', 'bone_estelar'], ['acessorio', 'pingente_lua'],
     ['aura', 'aura_aurora_boreal'],
+    ['roupa', 'roupa_raro_casaco_trovao'],
+    ['roupa', 'roupa_raro_vestido_brisa'],
+    ['acessorio', 'chapeu_raro_cacador_estrelas'],
+    ['acessorio', 'asas_raro_falcao'],
+    ['acessorio', 'mochila_raro_bussola'],
+    ['aura', 'aura_raro_faiscas_azuis'],
+    ['aura', 'aura_raro_petalas_vento'],
+    ['pet', 'pet_raro_lobinho_brisa'],
+    ['pet', 'pet_raro_coruja_vento'],
+    ['penteado', 'cabelo_raro_onda_marinha'],
   ],
   bau_mistico: [
     ['roupa', 'roupa_vestido_lilas'], ['roupa', 'roupa_terno_prata'],
     ['acessorio', 'mascara_raposa'], ['acessorio', 'asas_morcego'],
     ['aura', 'aura_eclipse'],
+    ['roupa', 'roupa_mistico_manto_nevoa'],
+    ['roupa', 'roupa_mistico_vestido_oraculo'],
+    ['acessorio', 'mascara_mistico_lua_crescente'],
+    ['acessorio', 'cajado_mistico_runa'],
+    ['acessorio', 'asas_mistico_mariposa_lunar'],
+    ['aura', 'aura_mistico_runas_girando'],
+    ['aura', 'aura_mistico_nevoa_roxa'],
+    ['pet', 'pet_mistico_gato_oraculo'],
+    ['pet', 'pet_mistico_raposa_nevoa'],
+    ['penteado', 'cabelo_mistico_prata_lunar'],
   ],
   bau_lendario: [
     ['roupa', 'roupa_armadura_dourada'], ['roupa', 'roupa_vestido_aurora'],
     ['acessorio', 'coroa_cristal'], ['acessorio', 'espada_costas'],
     ['aura', 'aura_luz_divina'],
+    ['roupa', 'roupa_lendario_armadura_sol_nascente'],
+    ['roupa', 'roupa_lendario_vestido_rainha_cometa'],
+    ['acessorio', 'coroa_lendario_chamas_eternas'],
+    ['acessorio', 'asas_lendario_dragao_ouro'],
+    ['acessorio', 'espada_lendario_aurora_real'],
+    ['aura', 'aura_lendario_chamas_reais'],
+    ['aura', 'aura_lendario_meteoros_ouro'],
+    ['pet', 'pet_lendario_dragao_aurora'],
+    ['pet', 'pet_lendario_unicornio_sol'],
+    ['penteado', 'cabelo_lendario_chama_dourada'],
   ],
   saco_arvore: [
     ['roupa', 'roupa_casaco_outono'], ['roupa', 'roupa_jaqueta_couro'],
     ['acessorio', 'chapeu_palha'], ['acessorio', 'cesta_flores'],
     ['aura', 'aura_ciclone'],
+    ['roupa', 'roupa_saco_sueter_girassol'],
+    ['roupa', 'roupa_saco_jardineira_floresta'],
+    ['acessorio', 'chapeu_saco_folha_grande'],
+    ['acessorio', 'mochila_saco_cogumelos'],
+    ['acessorio', 'asas_saco_libelula'],
+    ['aura', 'aura_saco_vagalumes_floresta'],
+    ['aura', 'aura_saco_folhas_outono'],
+    ['pet', 'pet_saco_esquilo_castanha'],
+    ['pet', 'pet_saco_joaninha_sorte'],
+    ['penteado', 'cabelo_saco_tranca_flores'],
+  ],
+  // Patch 52: Baú Furacão ganhou itens exclusivos próprios (antes só peça de coleção, repetindo).
+  bau_furacao: [
+    ['roupa', 'roupa_furacao_jaqueta_vento'],
+    ['roupa', 'roupa_furacao_conjunto_tempestade'],
+    ['acessorio', 'oculos_furacao_vento'],
+    ['acessorio', 'capa_furacao_redemoinho'],
+    ['acessorio', 'asas_furacao_aguia_tempestade'],
+    ['acessorio', 'chapeu_furacao_nuvem_preta'],
+    ['aura', 'aura_furacao_redemoinho'],
+    ['aura', 'aura_furacao_raios_circulares'],
+    ['aura', 'aura_furacao_folhas_voando'],
+    ['pet', 'pet_furacao_passaro_tempestade'],
+    ['pet', 'pet_furacao_gatinho_vento'],
+    ['penteado', 'cabelo_furacao_vento_espetado'],
   ],
 };
 // Itens comuns NOVOS do baú comum (baú da hora): 48 itens exclusivos dele (24 + 24 do Patch 37),
@@ -1661,10 +1716,23 @@ const BAU_COMUM_ITENS = [
   ['pet', 'pet_bau2_ourico_brilhante'],
   ['pet', 'pet_bau2_guaxinim_cometa'],
   ['pet', 'pet_bau2_cervo_floresta'],
+  // +12 itens NOVOS (Patch 52): baú comum sem repetir presente.
+  ['roupa', 'roupa_bau3_camiseta_foguete'],
+  ['roupa', 'roupa_bau3_moletom_morango'],
+  ['roupa', 'roupa_bau3_conjunto_oceano'],
+  ['acessorio', 'chapeu_bau3_abacaxi'],
+  ['acessorio', 'mochila_bau3_dinossauro'],
+  ['acessorio', 'asas_bau3_passarinho'],
+  ['aura', 'aura_bau3_girassois'],
+  ['aura', 'aura_bau3_pipocas'],
+  ['aura', 'aura_bau3_ondinhas'],
+  ['pet', 'pet_bau3_patinho_lagoa'],
+  ['pet', 'pet_bau3_ovelhinha_nuvem'],
+  ['pet', 'pet_bau3_sapinho_lago'],
 ];
 const BAU_COMUM_ITEM_CHANCE = 1; // Patch 37: sempre 1 item novo que ainda não tem (sem repetir presente)
 const BAU_COMUM_IDS = BAU_COMUM_ITENS.map(([, id]) => id);
-const BAUS_ITENS_CHANCE = 0.5; // 50% de chance de vir 1 item exclusivo por abertura do baú do evento
+const BAUS_ITENS_CHANCE = 1; // Patch 52: sempre 1 item exclusivo que ainda não tem (sem repetir); coleção completa vira Cosmos
 const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
 // Baú VIP: só jogador VIP abre, grátis a cada 1 hora. O conjunto abaixo é
 // NOVO e exclusivo dele (2 roupas + 2 acessórios + 1 aura, visual dourado de
@@ -1672,7 +1740,7 @@ const CHEST_EVENT_IDS = Object.values(BAUS_ITENS).flat().map(([, id]) => id);
 // bloqueada no 'buycosmetic'. Também não cai no baú comum (ver
 // openChestRewardAura, que exclui estes ids do sorteio de aura).
 const BAU_VIP_COOLDOWN_MS = 60 * 60 * 1000;
-const BAU_VIP_ITEM_CHANCE = 0.75; // 75% de chance de vir 1 item exclusivo VIP que ainda não tem
+const BAU_VIP_ITEM_CHANCE = 1; // Patch 52: sempre 1 item exclusivo VIP que ainda não tem (sem repetir)
 const BAU_VIP_ITENS = [
   ['roupa', 'roupa_vip_terno_safira'], ['roupa', 'roupa_vip_vestido_rubi'],
   ['acessorio', 'cetro_vip_estrela_real'], ['acessorio', 'asas_vip_fenix_dourada'],
@@ -1783,7 +1851,20 @@ const BAU_VIP_ITENS = [
   ['pet', 'pet_vip_lobo_aurora'], // Lobo Aurora
   ['pet', 'pet_vip_dragao_cristal'], // Dragão Cristal
   ['pet', 'pet_vip_gato_cosmico'], // Gato Cósmico
-  ['pet', 'pet_vip_cervo_estelar'], // Cervo Estelar
+  ['pet', 'pet_vip_cervo_estelar'], // Cervo Estelar  // +12 itens NOVOS (Patch 52): Baú VIP sem repetir presente.
+  ['roupa', 'roupa_vip2_armadura_estrela_suprema'],
+  ['roupa', 'roupa_vip2_vestido_galaxia_real'],
+  ['acessorio', 'coroa_vip2_universo_infinito'],
+  ['acessorio', 'asas_vip2_constelacao_viva'],
+  ['acessorio', 'cajado_vip2_criador_estrelas'],
+  ['aura', 'aura_vip2_supernova'],
+  ['aura', 'aura_vip2_jardim_celestial'],
+  ['aura', 'aura_vip2_dragao_energia'],
+  ['pet', 'pet_vip2_dragao_supernova'],
+  ['pet', 'pet_vip2_unicornio_constelacao'],
+  ['pet', 'pet_vip2_fenix_aurora_real'],
+  ['penteado', 'cabelo_vip2_galaxia_dourada'],
+
 ];
 // Peso no sorteio do item exclusivo (padrão 10): supremos (71–80) bem mais
 // raros (2), lendários (31–40) peso 6, exclusivos/raros (61–70) peso 8.
@@ -1813,8 +1894,13 @@ function grantCosmeticReward(u, kind, id, details, rarity) {
     rewardDetail(details, kind, id, s.name, s.emoji, s.color, rarity);
     return `${s.emoji} ${s.name}`;
   }
+  if (kind === 'penteado') {
+    if (!addItem(u, { id: 'penteado:' + id, type: 'penteado', penteadoId: id, name: s.name, emoji: s.emoji })) return null;
+    rewardDetail(details, kind, id, s.name, s.emoji, s.color || '#f472b6', rarity);
+    return `${s.emoji} ${s.name}`;
+  }
   if (kind === 'pet') {
-    if (!addItem(u, { id: 'pet:' + id, type: 'pet', name: s.name, emoji: s.emoji, tier: id.startsWith('pet_bau_') ? 'Baú comum' : 'VIP' })) return null;
+    if (!addItem(u, { id: 'pet:' + id, type: 'pet', name: s.name, emoji: s.emoji, tier: rarity || 'Baú' })) return null;
     rewardDetail(details, kind, id, s.name, s.emoji, s.color || '#facc15', rarity);
     return `${s.emoji} ${s.name}`;
   }
@@ -2171,6 +2257,22 @@ const COSMETICS = {
     roupa_vip_armadura_cristal_lunar: { name: 'Armadura Cristal Lunar', color: '#a5f3fc', price: 400 },
     roupa_vip_vestido_cometa: { name: 'Vestido Cometa', color: '#6366f1', price: 350 },
     roupa_vip_jaqueta_ouro_negro: { name: 'Jaqueta Ouro Negro', color: '#111827', price: 350 },
+    // Itens NOVOS dos baús (Patch 52, sem repetir presente; compra bloqueada).
+    roupa_bau3_camiseta_foguete: { name: 'Camiseta Foguete', color: '#ef4444', price: 95 },
+    roupa_bau3_moletom_morango: { name: 'Moletom Morango', color: '#fb7185', price: 100 },
+    roupa_bau3_conjunto_oceano: { name: 'Conjunto Oceano', color: '#0284c7', price: 105 },
+    roupa_raro_casaco_trovao: { name: 'Casaco Trovão', color: '#334155', price: 160 },
+    roupa_raro_vestido_brisa: { name: 'Vestido Brisa', color: '#5eead4', price: 160 },
+    roupa_mistico_manto_nevoa: { name: 'Manto da Névoa', color: '#64748b', price: 210 },
+    roupa_mistico_vestido_oraculo: { name: 'Vestido Oráculo', color: '#7c3aed', price: 220 },
+    roupa_lendario_armadura_sol_nascente: { name: 'Armadura Sol Nascente', color: '#f97316', price: 300 },
+    roupa_lendario_vestido_rainha_cometa: { name: 'Vestido Rainha Cometa', color: '#6366f1', price: 300 },
+    roupa_saco_sueter_girassol: { name: 'Suéter Girassol', color: '#eab308', price: 140 },
+    roupa_saco_jardineira_floresta: { name: 'Jardineira Floresta', color: '#166534', price: 140 },
+    roupa_furacao_jaqueta_vento: { name: 'Jaqueta do Vento', color: '#0ea5e9', price: 200 },
+    roupa_furacao_conjunto_tempestade: { name: 'Conjunto Tempestade', color: '#334155', price: 210 },
+    roupa_vip2_armadura_estrela_suprema: { name: 'Armadura Estrela Suprema', color: '#facc15', price: 450 },
+    roupa_vip2_vestido_galaxia_real: { name: 'Vestido Galáxia Real', color: '#7c3aed', price: 450 },
   },
   traje: {
     coelho_estelar: { name: 'Traje Coelho Estelar', price: 180 },
@@ -2322,6 +2424,29 @@ const COSMETICS = {
     espada_vip_aurora: { name: 'Espada Aurora', emoji: '⚔️', color: '#2dd4bf', price: 400 },
     portal_vip_arco_iris: { name: 'Portal Arco-Íris', emoji: '🌀', color: '#f472b6', price: 350 },
     mochila_vip_ouro_estelar: { name: 'Mochila Ouro Estelar', emoji: '🎒', color: '#f59e0b', price: 350 },
+    // Itens NOVOS dos baús (Patch 52, sem repetir presente; compra bloqueada).
+    chapeu_bau3_abacaxi: { name: 'Chapéu Abacaxi', emoji: '🍍', color: '#facc15', price: 95 },
+    mochila_bau3_dinossauro: { name: 'Mochila Dinossauro', emoji: '🦖', color: '#22c55e', price: 120 },
+    asas_bau3_passarinho: { name: 'Asas de Passarinho', emoji: '🐦', color: '#38bdf8', price: 135 },
+    chapeu_raro_cacador_estrelas: { name: 'Chapéu Caçador de Estrelas', emoji: '🎩', color: '#1e3a8a', price: 150 },
+    asas_raro_falcao: { name: 'Asas de Falcão', emoji: '🦅', color: '#92400e', price: 180 },
+    mochila_raro_bussola: { name: 'Mochila Bússola', emoji: '🧭', color: '#b45309', price: 155 },
+    mascara_mistico_lua_crescente: { name: 'Máscara Lua Crescente', emoji: '🌙', color: '#312e81', price: 200 },
+    cajado_mistico_runa: { name: 'Cajado Runa Viva', emoji: '🪄', color: '#a855f7', price: 230 },
+    asas_mistico_mariposa_lunar: { name: 'Asas Mariposa Lunar', emoji: '🦋', color: '#c084fc', price: 235 },
+    coroa_lendario_chamas_eternas: { name: 'Coroa Chamas Eternas', emoji: '👑', color: '#f59e0b', price: 320 },
+    asas_lendario_dragao_ouro: { name: 'Asas Dragão de Ouro', emoji: '🐉', color: '#facc15', price: 340 },
+    espada_lendario_aurora_real: { name: 'Espada Aurora Real', emoji: '⚔️', color: '#2dd4bf', price: 320 },
+    chapeu_saco_folha_grande: { name: 'Chapéu Folha Grande', emoji: '🍃', color: '#22c55e', price: 130 },
+    mochila_saco_cogumelos: { name: 'Mochila Cogumelos', emoji: '🍄', color: '#dc2626', price: 145 },
+    asas_saco_libelula: { name: 'Asas de Libélula', emoji: '🪰', color: '#2dd4bf', price: 165 },
+    oculos_furacao_vento: { name: 'Óculos do Vento', emoji: '🥽', color: '#38bdf8', price: 170 },
+    capa_furacao_redemoinho: { name: 'Capa Redemoinho', emoji: '🌀', color: '#06b6d4', price: 200 },
+    asas_furacao_aguia_tempestade: { name: 'Asas Águia da Tempestade', emoji: '🦅', color: '#64748b', price: 230 },
+    chapeu_furacao_nuvem_preta: { name: 'Chapéu Nuvem Preta', emoji: '🌩️', color: '#1e293b', price: 180 },
+    coroa_vip2_universo_infinito: { name: 'Coroa Universo Infinito', emoji: '👑', color: '#a855f7', price: 480 },
+    asas_vip2_constelacao_viva: { name: 'Asas Constelação Viva', emoji: '🪽', color: '#818cf8', price: 480 },
+    cajado_vip2_criador_estrelas: { name: 'Cajado Criador de Estrelas', emoji: '🪄', color: '#fbbf24', price: 470 },
   },
   colecao: {
     colecao_patch_coroa_neve: { name: 'Coroa de Neve Lendária', emoji: '❄️', price: 300 },
@@ -2337,6 +2462,13 @@ const COSMETICS = {
     cabelo_azul_degrade: { name: 'Cabelo Azul Degradê', emoji: '💎', price: 130 },
     cabelo_loiro_ondulado: { name: 'Cabelo Loiro Ondulado', emoji: '⭐', price: 130 },
     cabelo_roxo_chanel: { name: 'Cabelo Roxo Chanel', emoji: '💜', price: 140 },
+    // Itens NOVOS dos baús (Patch 52, sem repetir presente; compra bloqueada).
+    cabelo_raro_onda_marinha: { name: 'Cabelo Onda Marinha', emoji: '🌊', color: '#0ea5e9', price: 150 },
+    cabelo_mistico_prata_lunar: { name: 'Cabelo Prata Lunar', emoji: '🌙', color: '#e2e8f0', price: 190 },
+    cabelo_lendario_chama_dourada: { name: 'Cabelo Chama Dourada', emoji: '🔥', color: '#f59e0b', price: 260 },
+    cabelo_saco_tranca_flores: { name: 'Cabelo Trança de Flores', emoji: '🌸', color: '#92400e', price: 140 },
+    cabelo_furacao_vento_espetado: { name: 'Cabelo Vento Espetado', emoji: '💨', color: '#38bdf8', price: 180 },
+    cabelo_vip2_galaxia_dourada: { name: 'Cabelo Galáxia Dourada', emoji: '🌌', color: '#f59e0b', price: 400 },
   },
   aura: {
     aura_fogo: { name: 'Aura Chama Solar', emoji: '🔥', color: '#f97316', price: 140 },
@@ -2403,6 +2535,24 @@ const COSMETICS = {
     aura_vip_fenix_renascida: { name: 'Aura Fênix Renascida', emoji: '🔥', color: '#f97316', price: 350 },
     aura_vip_jardim_estelar: { name: 'Aura Jardim Estelar', emoji: '🌸', color: '#4ade80', price: 350 },
     aura_vip_eclipse_dourado: { name: 'Aura Eclipse Dourado', emoji: '🌘', color: '#fbbf24', price: 400 },
+    // Itens NOVOS dos baús (Patch 52, sem repetir presente; compra bloqueada).
+    aura_bau3_girassois: { name: 'Aura Girassóis', emoji: '🌻', color: '#facc15', price: 120 },
+    aura_bau3_pipocas: { name: 'Aura Pipocas', emoji: '🍿', color: '#fde68a', price: 115 },
+    aura_bau3_ondinhas: { name: 'Aura Ondinhas', emoji: '🌊', color: '#38bdf8', price: 120 },
+    aura_raro_faiscas_azuis: { name: 'Aura Faíscas Azuis', emoji: '⚡', color: '#38bdf8', price: 190 },
+    aura_raro_petalas_vento: { name: 'Aura Pétalas do Vento', emoji: '🌸', color: '#f9a8d4', price: 185 },
+    aura_mistico_runas_girando: { name: 'Aura Runas Girando', emoji: '🔮', color: '#a855f7', price: 240 },
+    aura_mistico_nevoa_roxa: { name: 'Aura Névoa Roxa', emoji: '🌫️', color: '#8b5cf6', price: 235 },
+    aura_lendario_chamas_reais: { name: 'Aura Chamas Reais', emoji: '🔥', color: '#f97316', price: 330 },
+    aura_lendario_meteoros_ouro: { name: 'Aura Meteoros de Ouro', emoji: '☄️', color: '#fbbf24', price: 330 },
+    aura_saco_vagalumes_floresta: { name: 'Aura Vagalumes da Floresta', emoji: '✨', color: '#a3e635', price: 170 },
+    aura_saco_folhas_outono: { name: 'Aura Folhas de Outono', emoji: '🍂', color: '#f97316', price: 165 },
+    aura_furacao_redemoinho: { name: 'Aura Redemoinho', emoji: '🌀', color: '#22d3ee', price: 240 },
+    aura_furacao_raios_circulares: { name: 'Aura Raios Circulares', emoji: '⚡', color: '#facc15', price: 240 },
+    aura_furacao_folhas_voando: { name: 'Aura Folhas Voando', emoji: '🍃', color: '#4ade80', price: 220 },
+    aura_vip2_supernova: { name: 'Aura Supernova', emoji: '💥', color: '#fb923c', price: 460 },
+    aura_vip2_jardim_celestial: { name: 'Aura Jardim Celestial', emoji: '🌸', color: '#f9a8d4', price: 450 },
+    aura_vip2_dragao_energia: { name: 'Aura Dragão de Energia', emoji: '🐉', color: '#22d3ee', price: 470 },
   },
   // Montarias/companheiros dos 80 itens VIP novos (só Baú VIP; não estão na
   // Loja de UniGemas — compra bloqueada no 'buycosmetic').
@@ -2433,6 +2583,23 @@ const COSMETICS = {
     pet_vip_dragao_cristal: { name: 'Dragão Cristal', emoji: '🐉💎', color: '#67e8f9', price: 350 },
     pet_vip_gato_cosmico: { name: 'Gato Cósmico', emoji: '🐱🌌', color: '#a855f7', price: 350 },
     pet_vip_cervo_estelar: { name: 'Cervo Estelar', emoji: '🦌✨', color: '#fbbf24', price: 350 },
+    // Itens NOVOS dos baús (Patch 52, sem repetir presente; compra bloqueada).
+    pet_bau3_patinho_lagoa: { name: 'Patinho da Lagoa', emoji: '🦆💧', color: '#fde047', price: 130 },
+    pet_bau3_ovelhinha_nuvem: { name: 'Ovelhinha Nuvem', emoji: '🐑☁️', color: '#f8fafc', price: 135 },
+    pet_bau3_sapinho_lago: { name: 'Sapinho do Lago', emoji: '🐸🍃', color: '#4ade80', price: 130 },
+    pet_raro_lobinho_brisa: { name: 'Lobinho da Brisa', emoji: '🐺🍃', color: '#94a3b8', price: 180 },
+    pet_raro_coruja_vento: { name: 'Coruja do Vento', emoji: '🦉💨', color: '#a8a29e', price: 180 },
+    pet_mistico_gato_oraculo: { name: 'Gato Oráculo', emoji: '🐱🔮', color: '#7c3aed', price: 220 },
+    pet_mistico_raposa_nevoa: { name: 'Raposa da Névoa', emoji: '🦊🌫️', color: '#c4b5fd', price: 220 },
+    pet_lendario_dragao_aurora: { name: 'Dragão Aurora Lendário', emoji: '🐲🌅', color: '#fb923c', price: 320 },
+    pet_lendario_unicornio_sol: { name: 'Unicórnio do Sol', emoji: '🦄☀️', color: '#fde68a', price: 320 },
+    pet_saco_esquilo_castanha: { name: 'Esquilo Castanha', emoji: '🐿️🌰', color: '#b45309', price: 160 },
+    pet_saco_joaninha_sorte: { name: 'Joaninha da Sorte', emoji: '🐞🍀', color: '#ef4444', price: 160 },
+    pet_furacao_passaro_tempestade: { name: 'Pássaro da Tempestade', emoji: '🐦⛈️', color: '#38bdf8', price: 220 },
+    pet_furacao_gatinho_vento: { name: 'Gatinho do Vento', emoji: '🐱💨', color: '#bae6fd', price: 210 },
+    pet_vip2_dragao_supernova: { name: 'Dragão Supernova', emoji: '🐲💥', color: '#f97316', price: 460 },
+    pet_vip2_unicornio_constelacao: { name: 'Unicórnio Constelação', emoji: '🦄✨', color: '#c084fc', price: 460 },
+    pet_vip2_fenix_aurora_real: { name: 'Fênix Aurora Real', emoji: '🪶🌈', color: '#34d399', price: 460 },
   },
 };
 
@@ -2607,6 +2774,7 @@ function chestItemsCatalog() {
     { title: '🎁 Baú comum', items: BAU_COMUM_ITENS.map(item) },
     { title: '❄️ Trajes de inverno do baú', items: CHEST_WINTER_IDS.map((id) => item(['roupa', id])) },
     ...Object.entries(BAUS_ITENS).map(([k, items]) => ({ title: `${BAUS_NOVOS[k]?.emoji || '🎁'} ${BAUS_NOVOS[k]?.name || k}`, items: items.map(item) })),
+    { title: '🌪️ Baú Furacão', items: (BAUS_ITENS.bau_furacao || []).map(item) },
     { title: '👑 Baú VIP', items: BAU_VIP_ITENS.map(item) },
     { title: '🎁 Também caem no baú comum', items: [...roupasBau.map(item), ...petsBau, ...auraPool.map((id) => item(['aura', id]))] },
   ];
@@ -2624,9 +2792,10 @@ function openVipChest(u, details = []) {
   grant(u, 'coins', c); out.push(`🪙 ${c} Cosmos`);
   rewardDetail(details, 'cosmos', 'cosmos', `${c} Cosmos`, '🪙', '#f59e0b', 'VIP');
   const pesosVip = { raro: 35, diferenciado: 35, mistico: 20, lendario: 10 };
-  const pc = pieceByWeights(u, pesosVip, details);
+  const pc = pieceByWeights(u, pesosVip, details, true);
   if (pc) out.push(`🧩 ${pc}`);
-  if (Math.random() < 0.35) { const pc2 = pieceByWeights(u, pesosVip, details); if (pc2) out.push(`🧩 ${pc2}`); }
+  else { grant(u, 'coins', 100); out.push('🪙 +100 Cosmos (coleção completa, sem repetir peça)'); rewardDetail(details, 'cosmos', 'cosmos', '100 Cosmos (coleção completa)', '🪙', '#f59e0b', 'VIP'); }
+  if (Math.random() < 0.35) { const pc2 = pieceByWeights(u, pesosVip, details, true); if (pc2) out.push(`🧩 ${pc2}`); }
   const ugRoll = Math.random();
   const ug = ugRoll < 0.15 ? 2 : ugRoll < 0.5 ? 1 : 0; // 50% de chance de UniGema (15% de vir 2)
   if (ug) {
@@ -4204,10 +4373,14 @@ function handleAction(d, ip = '') {
       const out = [], rewardItems = [];
       const n = Math.random() < 0.5 ? 2 : 3;
       for (let i = 0; i < n; i++) {
-        const pc = pieceByWeights(u, PESOS_FURACAO, rewardItems);
+        const pc = pieceByWeights(u, PESOS_FURACAO, rewardItems, true);
         if (pc) out.push(`🧩 ${pc}`);
         else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); rewardDetail(rewardItems, 'cosmos', 'cosmos', '40 Cosmos', '🪙', '#f59e0b', ''); }
       }
+      // Patch 52: item exclusivo do Furacão, só o que ainda não tem.
+      const evF = openBauEventItem(u, 'bau_furacao', rewardItems);
+      if (evF) out.push(`🌪️ ${evF} (item novo do Baú Furacão!)`);
+      else { grant(u, 'coins', 80); out.push('🪙 +80 Cosmos (você já tem todos os itens do Baú Furacão)'); rewardDetail(rewardItems, 'cosmos', 'cosmos', '80 Cosmos (já tem todos os itens do Furacão)', '🪙', '#f59e0b', ''); }
       save(); pushMe(k); return { ok: true, rewards: out, rewardItems };
     }
     case 'colectrocar': {
@@ -4253,14 +4426,15 @@ function handleAction(d, ip = '') {
       u.inv[kind]--;
       const out = [], rewardItems = [];
       for (let i = 0; i < spec.pecas; i++) {
-        const pc = pieceByWeights(u, spec.pesos, rewardItems);
+        const pc = pieceByWeights(u, spec.pesos, rewardItems, true);
         if (pc) out.push(`🧩 ${pc}`);
         else { grant(u, 'coins', 40); out.push('🪙 40 Cosmos (coleção já completa)'); rewardDetail(rewardItems, 'cosmos', 'cosmos', '40 Cosmos', '🪙', '#f59e0b', ''); }
       }
-      // Item exclusivo do baú do evento (50% de chance; só os que o jogador ainda não tem).
+      // Item exclusivo do baú (sempre; só os que o jogador ainda não tem).
       if (Math.random() < BAUS_ITENS_CHANCE) {
         const ev = openBauEventItem(u, kind, rewardItems);
-        if (ev) out.push(`✨ ${ev} (item do evento!)`);
+        if (ev) out.push(`✨ ${ev} (item novo do baú!)`);
+        else { const alt = { bau_raro: 60, bau_mistico: 90, bau_lendario: 150, saco_arvore: 70 }[kind] || 60; grant(u, 'coins', alt); out.push(`🪙 +${alt} Cosmos (você já tem todos os itens deste baú)`); rewardDetail(rewardItems, 'cosmos', 'cosmos', `${alt} Cosmos (já tem todos os itens deste baú)`, '🪙', '#f59e0b', ''); }
       }
       save(); pushMe(k); pushRoom(o.room); return { ok: true, rewards: out, rewardItems };
     }
@@ -4488,9 +4662,9 @@ function handleAction(d, ip = '') {
       const spec = COSMETICS[kind]?.[id];
       if (!spec) return { error: 'Item indisponível.' };
       if (kind === 'roupa' && CHEST_WINTER_IDS.includes(id)) return { error: 'Esse traje de inverno só cai no baú. Abra um baú para tentar a sorte!' };
-      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet' || kind === 'penteado') && CHEST_EVENT_IDS.includes(id)) return { error: 'Esse item só cai no baú do evento. Abra um baú do evento para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_COMUM_IDS.includes(id)) return { error: '🎁 Esse item é exclusivo do baú comum. Abra o baú da hora no Menu para tentar a sorte!' };
-      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
+      if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura' || kind === 'pet' || kind === 'penteado') && BAU_VIP_IDS.includes(id)) return { error: '👑 Esse item é exclusivo do Baú VIP. Sendo VIP, abra o Baú VIP no Menu para tentar a sorte!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RAT_ITEM_IDS.includes(id)) return { error: '🐭 Esse item é exclusivo do minijogo Acertar o Rato. Vença no planeta Acertar o Rato para ganhar!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && RANKING_PRIZE_IDS.includes(id)) return { error: 'Esse item é exclusivo do prêmio de 1.000 pontos no ranking. Chegue a 100 estrelas (1.000 pontos) para ganhar o conjunto Mestre do Ranking!' };
       if ((kind === 'roupa' || kind === 'acessorio' || kind === 'aura') && CALENDAR_ITEM_IDS.includes(id)) return { error: '🎄 Esse item é exclusivo do Calendário de Natal (14 a 25 de dezembro, em Eventos).' };

@@ -175,6 +175,21 @@ const OUTFIT_COLORS = {
   roupa_vip_armadura_cristal_lunar: 0xa5f3fc,
   roupa_vip_vestido_cometa: 0x6366f1,
   roupa_vip_jaqueta_ouro_negro: 0x111827,
+  roupa_bau3_camiseta_foguete: 0xef4444,
+  roupa_bau3_moletom_morango: 0xfb7185,
+  roupa_bau3_conjunto_oceano: 0x0284c7,
+  roupa_raro_casaco_trovao: 0x334155,
+  roupa_raro_vestido_brisa: 0x5eead4,
+  roupa_mistico_manto_nevoa: 0x64748b,
+  roupa_mistico_vestido_oraculo: 0x7c3aed,
+  roupa_lendario_armadura_sol_nascente: 0xf97316,
+  roupa_lendario_vestido_rainha_cometa: 0x6366f1,
+  roupa_saco_sueter_girassol: 0xeab308,
+  roupa_saco_jardineira_floresta: 0x166534,
+  roupa_furacao_jaqueta_vento: 0x0ea5e9,
+  roupa_furacao_conjunto_tempestade: 0x334155,
+  roupa_vip2_armadura_estrela_suprema: 0xfacc15,
+  roupa_vip2_vestido_galaxia_real: 0x7c3aed,
 };
 
 const CHAR_THEMES = {
@@ -312,6 +327,23 @@ const AURA_SPECS = {
   aura_vip_eclipse_dourado: { primary: 0xfbbf24, secondary: 0xffffff, count: 13, shape: 'orb', speed: 2.2 },
   // Aura do Calendário de Natal (faltava o visual: equipada ficava invisível)
   aura_neve_estelar: { primary: 0x38bdf8, secondary: 0xffffff, count: 13, shape: 'star', speed: 1.7 },
+  aura_bau3_girassois: { primary: 0xfacc15, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_bau3_pipocas: { primary: 0xfde68a, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_bau3_ondinhas: { primary: 0x38bdf8, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_raro_faiscas_azuis: { primary: 0x38bdf8, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_raro_petalas_vento: { primary: 0xf9a8d4, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_mistico_runas_girando: { primary: 0xa855f7, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_mistico_nevoa_roxa: { primary: 0x8b5cf6, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_lendario_chamas_reais: { primary: 0xf97316, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_lendario_meteoros_ouro: { primary: 0xfbbf24, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_saco_vagalumes_floresta: { primary: 0xa3e635, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_saco_folhas_outono: { primary: 0xf97316, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_furacao_redemoinho: { primary: 0x22d3ee, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_furacao_raios_circulares: { primary: 0xfacc15, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_furacao_folhas_voando: { primary: 0x4ade80, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_vip2_supernova: { primary: 0xfb923c, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_vip2_jardim_celestial: { primary: 0xf9a8d4, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
+  aura_vip2_dragao_energia: { primary: 0x22d3ee, secondary: 0xffffff, count: 12, shape: 'star', speed: 1.9 },
 };
 
 // ---------- Acessórios dos 80 itens VIP novos ----------
@@ -626,6 +658,23 @@ const AURA_FX_OVERRIDE = {
   aura_vip_fenix_renascida: 'flame', aura_vip_chuva_meteoros: 'meteor',
   aura_vip_particulas_diamante: 'diamond', aura_vip_teletransporte_dourado: 'spark',
   aura_rato_poeira_queijo: 'cheese', aura_rato_queijo_estelar: 'cheese',
+  aura_bau3_girassois: 'petal',
+  aura_bau3_pipocas: 'confetti',
+  aura_bau3_ondinhas: 'bubble',
+  aura_raro_faiscas_azuis: 'bolt',
+  aura_raro_petalas_vento: 'petal',
+  aura_mistico_runas_girando: 'rune',
+  aura_mistico_nevoa_roxa: 'nebula',
+  aura_lendario_chamas_reais: 'flame',
+  aura_lendario_meteoros_ouro: 'meteor',
+  aura_saco_vagalumes_floresta: 'firefly',
+  aura_saco_folhas_outono: 'leaf',
+  aura_furacao_redemoinho: 'swirl',
+  aura_furacao_raios_circulares: 'bolt',
+  aura_furacao_folhas_voando: 'leaf',
+  aura_vip2_supernova: 'meteor',
+  aura_vip2_jardim_celestial: 'petal',
+  aura_vip2_dragao_energia: 'flame',
 };
 // Como cada elemento se move: sobe / cai / orbita / pisca / voa.
 const AURA_FX_MODE = {
@@ -2598,7 +2647,7 @@ export function buildCharacterMesh(member = {}, forGame = false) {
       gEye.position.set(sx * 0.075, 0.23, 0.205);
       headGroup.add(gEye);
     }
-  } else if (m.penteado && ['cabelo_moicano_neon','cabelo_rosa_longo','cabelo_cacheado_black','cabelo_azul_degrade','cabelo_loiro_ondulado','cabelo_roxo_chanel'].includes(m.penteado)) {
+  } else if (m.penteado && ['cabelo_moicano_neon','cabelo_rosa_longo','cabelo_cacheado_black','cabelo_azul_degrade','cabelo_loiro_ondulado','cabelo_roxo_chanel','cabelo_raro_onda_marinha','cabelo_mistico_prata_lunar','cabelo_lendario_chama_dourada','cabelo_saco_tranca_flores','cabelo_furacao_vento_espetado','cabelo_vip2_galaxia_dourada'].includes(m.penteado)) {
     // Penteado comprado troca o cabelo do personagem (design aprovado 15/12)
     const pent = m.penteado;
     const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.65, ...extra });
@@ -2687,6 +2736,24 @@ export function buildCharacterMesh(member = {}, forGame = false) {
         spark.position.set(Math.cos(a) * 0.235, 0.16 + (i % 3) * 0.09, Math.sin(a) * 0.235 - 0.04);
         headGroup.add(spark);
       }
+    } else {
+      // Penteados novos dos baús (Patch 52): cabelo colorido com brilho, cada um na sua cor
+      const PENT_COL = { cabelo_raro_onda_marinha:0x0ea5e9,cabelo_mistico_prata_lunar:0xe2e8f0,cabelo_lendario_chama_dourada:0xf59e0b,cabelo_saco_tranca_flores:0x92400e,cabelo_furacao_vento_espetado:0x38bdf8,cabelo_vip2_galaxia_dourada:0xf59e0b };
+      const col = PENT_COL[pent] || 0xf472b6;
+      cap(col);
+      const back = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.38, 14), mat(col, { emissive: col, emissiveIntensity: 0.22 }));
+      back.position.set(0, 0.06, -0.1);
+      headGroup.add(back);
+      swayParts.push({ mesh: back, baseX: 0, phase: 0.4 });
+      for (let i = -2; i <= 2; i++) {
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22 - Math.abs(i) * 0.025, 6), mat(col, { emissive: col, emissiveIntensity: 0.35 }));
+        spike.position.set(i * 0.07, 0.5 - Math.abs(i) * 0.02, 0.0);
+        spike.rotation.z = -i * 0.3;
+        headGroup.add(spike);
+      }
+      const pin = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), goldMat);
+      pin.position.set(0.18, 0.34, 0.14);
+      headGroup.add(pin);
     }
   } else {
     // Character-specific 3D hairstyles & signature head traits!
